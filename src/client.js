@@ -59,9 +59,6 @@ window.__ModuleLoader__.load({
 		/** @type {Function} — inlined from src/layers.js at build time. */
 		const createLayers = /*__LAYERS__*/null;
 
-		/** @type {Function} — inlined from src/team.js at build time. */
-		const createTeam = /*__TEAM__*/null;
-
 		/** Build stamp, inlined at build time. */
 		const built = /*__BUILT__*/"";
 
@@ -94,7 +91,7 @@ window.__ModuleLoader__.load({
 	 * sheets and the active-skin markers to the mount that owns the
 	 * document now.
 	 */
-	const mount = () => {
+	const mount = (shared) => {
 		const OWNER_KEY = '__dshGlassSkinOwner';
 		let disposed = false;
 		let token = null;
@@ -125,7 +122,12 @@ window.__ModuleLoader__.load({
 		};
 		const sheetIndexById = new Map(sheets.map((sheet, index) => [sheet.id, index]));
 		const sheetIndex = (id) => (id === null || id === undefined ? -1 : sheetIndexById.get(id) ?? -1);
-		const isOurs = (node) => attr(node, 'data-plugin') === PACKAGE && sheetIndex(attr(node, 'data-plugin-css')) >= 0;
+		const activeIds = new Set(sheets.filter((sheet) => sheet.lazy !== true).map((sheet) => sheet.id));
+		if (shared && shared.pendingSheets) {
+			for (const id of shared.pendingSheets) if (sheetIndex(id) >= 0) activeIds.add(id);
+		}
+		const activeSheets = () => sheets.filter((sheet) => activeIds.has(sheet.id));
+		const isOurs = (node) => attr(node, 'data-plugin') === PACKAGE && activeIds.has(attr(node, 'data-plugin-css'));
 		const isHostSheet = (node) => {
 			const name = node === null || node === undefined ? '' : node.nodeName ?? node.tagName ?? '';
 			const upper = String(name).toUpperCase();
@@ -135,16 +137,33 @@ window.__ModuleLoader__.load({
 		};
 		const head = () => document.head ?? document.documentElement ?? null;
 		const childrenOf = (parent) => {
-			const list = parent === null || parent === undefined ? [] : parent.childNodes ?? parent.children;
-			if (Array.isArray(list) === false) return [];
-			return list.filter((node) => node !== null && node !== undefined && (node.nodeType === undefined || node.nodeType === 1));
+			const list = parent === null || parent === undefined ? null : parent.childNodes ?? parent.children;
+			if (list === null || list === undefined || typeof list.length !== 'number') return [];
+			const out = [];
+			for (let i = 0; i < list.length; i++) {
+				const node = list[i];
+				if (node !== null && node !== undefined && (node.nodeType === undefined || node.nodeType === 1)) {
+					out.push(node);
+				}
+			}
+			return out;
+		};
+		const nodesOf = (list) => {
+			if (list === null || list === undefined) return [];
+			if (typeof list.length === 'number') {
+				const out = [];
+				for (let i = 0; i < list.length; i++) out.push(list[i]);
+				return out;
+			}
+			return list;
 		};
 
-		/** The document already shows exactly the declared set, in declared
+		/** The document already shows exactly the active sheet set, in declared
 		 *  order, with no host stylesheet after our block. */
 		const settled = (parent) => {
 			try {
 				const kids = childrenOf(parent);
+				const active = activeSheets();
 				let expected = 0;
 				let firstOurs = -1;
 				const seen = new Set();
@@ -155,52 +174,122 @@ window.__ModuleLoader__.load({
 						if (seen.has(id)) return false;
 						seen.add(id);
 						if (firstOurs === -1) firstOurs = at;
-						if (sheetIndex(id) !== expected) return false;
+						if (expected >= active.length || active[expected].id !== id) return false;
 						expected += 1;
 						continue;
 					}
+					if (attr(node, 'data-plugin') === PACKAGE && sheetIndex(attr(node, 'data-plugin-css')) >= 0) {
+						return false;
+					}
 					if (firstOurs !== -1 && isHostSheet(node)) return false;
 				}
-				return seen.size === sheets.length;
+				return seen.size === active.length;
 			} catch (error) {
 				return false;
 			}
 		};
 
-		/** Reconcile toward the declared set. Writes nothing when settled;
-		 *  drops duplicates before anything else. */
+		/** Reconcile toward the active sheet set. Writes nothing when settled;
+		 *  drops duplicates and avoids moving already-settled sheets. */
 		const raise = (force) => {
 			if (owned() === false) return;
 			const parent = head();
 			if (parent === null || typeof document.createElement !== 'function') return;
 			if (force !== true && document.visibilityState === 'hidden') return;
 			try {
-				const kept = new Set();
+				const kept = new Map();
 				for (const node of childrenOf(parent)) {
 					if (attr(node, 'data-plugin') !== PACKAGE) continue;
 					const id = attr(node, 'data-plugin-css');
 					if (sheetIndex(id) < 0) continue;
-					if (kept.has(id)) {
+					if (!activeIds.has(id) || kept.has(id)) {
 						selfWrites.add(node);
 						node.remove();
 					} else {
-						kept.add(id);
+						kept.set(id, node);
 					}
 				}
 				if (settled(parent)) return;
-				for (const sheet of sheets) {
-					let tag = document.querySelector(`style[data-plugin-css="${sheet.id}"]`);
-					if (tag === null || tag === undefined) {
-						tag = document.createElement('style');
-						tag.dataset.plugin = PACKAGE;
-						tag.dataset.pluginCss = sheet.id;
-						tag.textContent = sheet.css;
+				const active = activeSheets();
+				if (typeof parent.insertBefore === 'function') {
+					const kids = childrenOf(parent);
+					let lastHostIdx = -1;
+					const posById = new Map();
+					for (let at = 0; at < kids.length; at++) {
+						const node = kids[at];
+						if (isHostSheet(node)) lastHostIdx = at;
+						else if (isOurs(node)) posById.set(attr(node, 'data-plugin-css'), at);
 					}
-					selfWrites.add(tag);
-					parent.appendChild(tag);
+					let anchor = null;
+					let anchorOrigIdx = Infinity;
+					for (let i = active.length - 1; i >= 0; i--) {
+						const sheet = active[i];
+						const existing = kept.get(sheet.id);
+						const pos = posById.get(sheet.id);
+						if (existing !== undefined && pos !== undefined && pos > lastHostIdx && pos < anchorOrigIdx) {
+							anchor = existing;
+							anchorOrigIdx = pos;
+							continue;
+						}
+						let tag = existing ?? document.querySelector(`style[data-plugin-css="${sheet.id}"]`);
+						if (tag === null || tag === undefined) {
+							tag = document.createElement('style');
+							tag.dataset.plugin = PACKAGE;
+							tag.dataset.pluginCss = sheet.id;
+							tag.textContent = sheet.css;
+						}
+						selfWrites.add(tag);
+						if (anchor === null) parent.appendChild(tag);
+						else parent.insertBefore(tag, anchor);
+						anchor = tag;
+					}
+				} else {
+					for (const sheet of active) {
+						let tag = kept.get(sheet.id) ?? document.querySelector(`style[data-plugin-css="${sheet.id}"]`);
+						if (tag === null || tag === undefined) {
+							tag = document.createElement('style');
+							tag.dataset.plugin = PACKAGE;
+							tag.dataset.pluginCss = sheet.id;
+							tag.textContent = sheet.css;
+						}
+						selfWrites.add(tag);
+						parent.appendChild(tag);
+					}
 				}
 			} catch (error) {
 				/* the document went away mid-reconcile */
+			}
+		};
+
+		const ensureSheet = (id) => {
+			if (owned() === false || sheetIndex(id) < 0) return;
+			if (!activeIds.has(id)) activeIds.add(id);
+			raise(true);
+		};
+		if (shared) shared.ensureSheet = ensureSheet;
+
+		const checkOptionalSurfaces = () => {
+			if (owned() === false || activeIds.size === sheets.length || typeof document.querySelector !== 'function') return;
+			try {
+				if (!activeIds.has('dsh-glass-theme/settings.css') &&
+					document.querySelector('[data-slot="settings.section"], .AnXs9G_panel, .AnXs9G_overlay')) {
+					ensureSheet('dsh-glass-theme/settings.css');
+				}
+				if (!activeIds.has('dsh-glass-theme/pages.css') &&
+					document.querySelector('[data-global-panel], .V7pFBG_page, .olCj9W_page, .jrmgQW_section, .xeixwq_table, .St8tea_dialog, .J8V0KW_dialog')) {
+					ensureSheet('dsh-glass-theme/pages.css');
+					ensureSheet('dsh-glass-theme/settings.css');
+				}
+				if (!activeIds.has('dsh-glass-theme/workspace.css') &&
+					document.querySelector('.lgwsp-workspace-shell, .lgws-page')) {
+					ensureSheet('dsh-glass-theme/workspace.css');
+				}
+				if (!activeIds.has('dsh-glass-theme/settings-section.css') &&
+					document.querySelector('.lg-settings')) {
+					ensureSheet('dsh-glass-theme/settings-section.css');
+				}
+			} catch (error) {
+				/* stub document without complex selectors */
 			}
 		};
 
@@ -224,12 +313,6 @@ window.__ModuleLoader__.load({
 			else runRepair();
 		};
 
-		/* Another stylesheet arriving is the normal case, not an error: wait
-		 * for the batch to finish (rAF) and only then take the last slot
-		 * back. Records of our own writes are filtered so the observer never
-		 * schedules a repair for the reconcile it just performed. When the
-		 * shell replaces <head> wholesale the observer is re-pointed at the
-		 * new head on the next poll. */
 		let observedHead = null;
 		const observer =
 			typeof MutationObserver === 'function'
@@ -237,7 +320,7 @@ window.__ModuleLoader__.load({
 						if (owned() === false) return;
 						let relevant = false;
 						for (const record of records) {
-							for (const node of record.addedNodes ?? []) {
+							for (const node of nodesOf(record.addedNodes)) {
 								if (selfWrites.has(node)) continue;
 								if (isHostSheet(node) || isOurs(node)) {
 									relevant = true;
@@ -245,7 +328,7 @@ window.__ModuleLoader__.load({
 								}
 							}
 							if (relevant) break;
-							for (const node of record.removedNodes ?? []) {
+							for (const node of nodesOf(record.removedNodes)) {
 								if (selfWrites.has(node)) continue;
 								if (isHostSheet(node) || isOurs(node)) {
 									relevant = true;
@@ -273,36 +356,102 @@ window.__ModuleLoader__.load({
 			}
 		};
 
-		/* Removal cannot be observed as an addition, and a shell rebuild that
-		 * replaces <head> wholesale fires nothing we can hook. A cheap poll
-		 * is the backstop; it reconciles only when the document is wrong, so
-		 * a correct document costs one read per tick. */
+		let observedBody = null;
+		const bodyObserver =
+			typeof MutationObserver === 'function'
+				? new MutationObserver(() => {
+						checkOptionalSurfaces();
+					})
+				: null;
+		const ensureBodyObserving = () => {
+			if (bodyObserver === null || document.body === null || document.body === undefined || document.body === observedBody) return;
+			try {
+				bodyObserver.observe(document.body, { childList: true, subtree: false });
+				observedBody = document.body;
+			} catch (error) {
+				observedBody = null;
+			}
+		};
+
+		/* Observe documentElement for wholesale <head> replacement, and attach
+		 * bodyObserver if document.body arrives after mount. */
+		const rootObserver =
+			typeof MutationObserver === 'function' && document.documentElement !== null && document.documentElement !== undefined
+				? new MutationObserver((records) => {
+						if (owned() === false) return;
+						ensureBodyObserving();
+						const currentHead = head();
+						if (currentHead !== observedHead) {
+							ensureObserving(currentHead);
+							raise(false);
+							return;
+						}
+						for (const record of records) {
+							for (const node of nodesOf(record.addedNodes)) {
+								if (String(node?.nodeName ?? node?.tagName ?? '').toUpperCase() === 'HEAD') {
+									ensureObserving(currentHead);
+									raise(false);
+									return;
+								}
+							}
+						}
+					})
+				: null;
+		if (rootObserver !== null) {
+			try {
+				rootObserver.observe(document.documentElement, { childList: true });
+			} catch (error) {
+				/* documentElement unavailable */
+			}
+		}
+
+		const onVisibility = () => {
+			if (owned() === false || document.visibilityState === 'hidden') return;
+			if (settled(head()) === false) raise(false);
+		};
+		if (typeof document.addEventListener === 'function') {
+			document.addEventListener('visibilitychange', onVisibility);
+		}
+
+		/* Low-frequency visibility-gated fallback ONLY when MutationObserver is unavailable. */
 		const timer =
-			typeof setInterval === 'function' && typeof document.querySelectorAll === 'function'
+			observer === null && typeof setInterval === 'function' && typeof document.querySelectorAll === 'function'
 				? setInterval(() => {
 						if (owned() === false) return;
 						try {
 							if (document.visibilityState === 'hidden') return;
-							ensureObserving(head());
+							ensureBodyObserving();
+							checkOptionalSurfaces();
 							if (settled(head()) === false) raise(false);
 						} catch (error) {
 							/* the document went away mid-poll */
 						}
-					}, 750)
+					}, 5000)
 				: null;
 
 		raise(true);
 		ensureObserving(head());
+		ensureBodyObserving();
+		checkOptionalSurfaces();
 		queueRepair();
 
 		return () => {
 			disposed = true;
 			cancelRepair();
-			if (observer !== null) {
+			if (typeof document.removeEventListener === 'function') {
 				try {
-					observer.disconnect();
+					document.removeEventListener('visibilitychange', onVisibility);
 				} catch (error) {
-					/* already disconnected */
+					/* already removed */
+				}
+			}
+			for (const obs of [observer, rootObserver, bodyObserver]) {
+				if (obs !== null) {
+					try {
+						obs.disconnect();
+					} catch (error) {
+						/* already disconnected */
+					}
 				}
 			}
 			if (timer !== null) {
@@ -316,7 +465,7 @@ window.__ModuleLoader__.load({
 			 * stops its machinery and leaves the document to it. */
 			if (isCurrentOwner() === false) return;
 			try {
-				for (const tag of document.querySelectorAll(`style[data-plugin="${PACKAGE}"]`)) tag.remove();
+				for (const tag of nodesOf(document.querySelectorAll(`style[data-plugin="${PACKAGE}"]`))) tag.remove();
 			} catch (error) {
 				/* the document went away */
 			}
@@ -390,628 +539,6 @@ window.__ModuleLoader__.load({
 			return () => {
 				for (const [type, handler] of events) document.removeEventListener(type, handler, options);
 			};
-		};
-
-		/* ================================================================== *
-		 * Model menu decoration
-		 *
-		 * The picker belongs to dsh-codex-subscription. Its markup, measured:
-		 *
-		 *   div.codexModelSelectMenu                       (fixed, flex column)
-		 *     div.codexModelSelectGroups[role=menu]
-		 *       section[role=group][data-menu-group]       × 6 providers
-		 *         div[data-menu-group-heading]             provider name
-		 *         button.codexModelSelectOption            × N models
-		 *           span.codexModelSelectOptionCopy
-		 *             span.codexModelSelectOptionName      "Fast · x0.34"
-		 *           span.codexModelSelectCheck
-		 *
-		 * Everything below is ADDITIVE: new siblings and new attributes, never a
-		 * rewrite of the plugin's own structure, so a re-render loses at most one
-		 * decoration pass. The poll puts it back.
-		 * ================================================================== */
-
-		/** Attribute names, kept together because the gate reads this file for them. */
-		const ATTR = {
-			header: 'data-lg-header',
-			quick: 'data-lg-quick',
-			chip: 'data-lg-chip',
-			price: 'data-lg-price',
-			state: 'data-lg-state',
-			factor: 'data-lg-factor',
-			sep: 'data-lg-sep',
-			next: 'data-lg-next',
-			mark: 'data-lg-mark',
-			note: 'data-lg-note',
-			toggle: 'data-lg-toggle',
-			provider: 'data-lg-provider',
-			collapsed: 'data-lg-collapsed',
-			filtered: 'data-lg-filtered',
-			mult: 'data-lg-mult',
-			tone: 'data-lg-tone',
-			desc: 'data-lg-desc',
-			sig: 'data-lg-sig',
-		};
-
-		/** `data-lg-chip` carries the provider key; this is its press state. */
-		const CHIP_ON = 'data-lg-on';
-
-		const norm = (value) => value.toLowerCase().replace(/[\s._·\-–—]+/g, '');
-
-		/** Model keys are normalised once, so lookups are exact and case-free. */
-		const descriptionByKey = (() => {
-			const map = new Map();
-			for (const [key, value] of Object.entries(catalog.descriptions)) map.set(norm(key), value);
-			return map;
-		})();
-
-		/**
-		 * The rule tables ship as STRINGS, not regexes, because catalog.js is
-		 * spliced into the bundle as source text and a literal `/…/` there would
-		 * depend on how the splice is escaped. Compiling them once at startup
-		 * keeps that data file plain and the matching fast.
-		 */
-		const compileRules = (rules) => {
-			if (!Array.isArray(rules)) return [];
-			const out = [];
-			for (const rule of rules) {
-				if (rule === null || typeof rule.test !== 'string') continue;
-				let re = null;
-				try {
-					re = new RegExp(rule.test, 'i');
-				} catch {
-					continue;
-				}
-				out.push({ re, text: rule.text });
-			}
-			return out;
-		};
-		const descriptionRules = compileRules(catalog.descriptionRules);
-		const tierRules = compileRules(catalog.tierRules);
-
-		/**
-		 * Three sources, in decreasing authority: the hand-written table (a
-		 * specific model, written by someone who looked it up), then the family
-		 * rules (what the LINE is for), then the tier rules (what its SIZE suffix
-		 * implies). The last two are the reference implementation's approach and
-		 * are what keeps an unfamiliar reseller row from reading as unfinished.
-		 */
-		const descriptionFor = (label) => {
-			const exact = catalog.descriptions[label] ?? descriptionByKey.get(norm(label));
-			if (exact !== undefined) return exact;
-			for (const rule of descriptionRules) if (rule.re.test(label)) return rule.text;
-			for (const rule of tierRules) if (rule.re.test(label)) return rule.text;
-			return '';
-		};
-
-		/** First matching family wins; the catalog lists specific names first. */
-		const familyFor = (label) => {
-			for (const family of catalog.families) if (family.test.test(label)) return family;
-			return null;
-		};
-
-		/** workbuddy folds the price ratio into the label: "Fast · x0.34". */
-		const MULTIPLIER_RE = /^(.*?)\s*·\s*x\s*([\d.]+)\s*$/;
-
-		/* ---- peak / off-peak ------------------------------------------- */
-
-		/**
-		 * DeepSeek's published schedule, evaluated against BEIJING wall clock.
-		 *
-		 *   高峰 = 周一至周五 9:00–12:00、14:00–18:00（北京时间，不含法定节假日）
-		 *   空闲 = 其余时段，价格恰为高峰的一半
-		 *
-		 * The holiday exclusion is real data, not a guess: `catalog.pricing.holidays`
-		 * carries the 中国法定节假日 dates per year, because the published rule
-		 * subtracts them from the weekday window. A year with no table falls back
-		 * to the weekday rule alone — the chip still tells the truth about the
-		 * window, it just stops promising holiday accuracy for that year.
-		 *
-		 * The factor is expressed relative to the CHEAPER baseline, so peak reads
-		 * `2×` and off-peak reads `1×` — the same convention the reference uses.
-		 */
-		const peakCache = { at: 0, value: null };
-
-		const peakInfo = () => {
-			const now = Date.now();
-			if (peakCache.value !== null && now - peakCache.at < 20000) return peakCache.value;
-
-			/* The catalog moved to per-provider schedules (pricing.providers);
-			   this legacy header only ever priced the first-party DeepSeek
-			   account, so resolve that one schedule and fall back to the flat
-			   pre-split shape so an old bundled catalog still renders. */
-			const pricing = catalog.pricing || {};
-			const deepseek = (pricing.providers && pricing.providers.deepseek) || pricing;
-			const offsetMinutes =
-				deepseek.utcOffsetMinutes != null ? deepseek.utcOffsetMinutes :
-				pricing.utcOffsetMinutes != null ? pricing.utcOffsetMinutes : 480;
-			const holidays = deepseek.holidays || pricing.holidays;
-			const { windows, weekdaysOnly, peakFactor, offPeakFactor } = deepseek;
-			const offset = offsetMinutes * 60000;
-
-			const beijing = (ms) => {
-				const date = new Date(ms + offset);
-				const year = date.getUTCFullYear();
-				const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-				const day = String(date.getUTCDate()).padStart(2, '0');
-				return {
-					weekday: date.getUTCDay(),
-					minutes: date.getUTCHours() * 60 + date.getUTCMinutes(),
-					ymd: `${year}-${month}-${day}`,
-					md: `${month}-${day}`,
-					year,
-				};
-			};
-			/** A holiday closes the whole day, so it is off-peak at any hour. */
-			const isHoliday = (stamp) => {
-				const table = holidays && holidays[stamp.year];
-				if (!Array.isArray(table)) return false;
-				return table.indexOf(stamp.md) >= 0;
-			};
-			const isPeak = (ms) => {
-				const stamp = beijing(ms);
-				if (weekdaysOnly && (stamp.weekday === 0 || stamp.weekday === 6)) return false;
-				if (isHoliday(stamp)) return false;
-				for (const [from, to] of windows) if (stamp.minutes >= from && stamp.minutes < to) return true;
-				return false;
-			};
-
-			const peak = isPeak(now);
-			// The next boundary is at most 8 days out (a full week plus the
-			// weekend either side); scan minute by minute rather than encode the
-			// calendar twice.
-			let switchAt = null;
-			let at = Math.floor(now / 60000) * 60000 + 60000;
-			for (let i = 0; i < 60 * 24 * 8 && switchAt === null; i++, at += 60000) {
-				if (isPeak(at) !== peak) switchAt = at;
-			}
-
-			// Why it is off-peak right now, when that is a holiday rather than the
-			// hour: the schedule has three different reasons and a reader who sees
-			// 空闲 at 10:00 on a Wednesday deserves to know which one applies.
-			const today = beijing(now);
-			const reason = isHoliday(today) ? 'holiday' : today.weekday === 0 || today.weekday === 6 ? 'weekend' : 'window';
-
-			/* DeepSeek states its factors from the cheaper baseline (peak 2×,
-			   off 1×); peakFactor now carries the peak side directly, with the
-			   reciprocal kept as the fallback for the old flat shape. */
-			const peakFactorValue = peakFactor != null ? peakFactor : 1 / (offPeakFactor || 0.5);
-			const value = { peak, factor: peak ? peakFactorValue : 1, switchAt, reason };
-			peakCache.value = value;
-			peakCache.at = now;
-			return value;
-		};
-
-		/** Compact Chinese duration: "3 小时 26 分", "1 天 3 小时", "12 分". */
-		const duration = (ms) => {
-			const total = Math.max(0, Math.round(ms / 60000));
-			const days = Math.floor(total / 1440);
-			const hours = Math.floor((total % 1440) / 60);
-			const minutes = total % 60;
-			if (days > 0) return `${days} 天 ${hours} 小时`;
-			if (hours > 0) return `${hours} 小时 ${minutes} 分`;
-			return `${minutes} 分`;
-		};
-
-		/* ---- decoration state ------------------------------------------ */
-
-		/** null = show every provider. Set by the quick-provider chips. */
-		let activeProvider = null;
-
-		/** section element -> true when the user collapsed it this page-life. */
-		const collapsed = new WeakSet();
-
-		const element = (target) => (target instanceof Element ? target : null);
-
-		/* ---- header ---------------------------------------------------- */
-
-		const buildChip = (provider) => {
-			const chip = document.createElement('button');
-			chip.type = 'button';
-			chip.setAttribute(ATTR.chip, provider.key);
-			chip.setAttribute(ATTR.tone, provider.tone);
-			chip.setAttribute('aria-pressed', 'false');
-			chip.title = `${provider.label} · ${provider.note}`;
-
-			const mark = document.createElement('span');
-			mark.setAttribute(ATTR.mark, '');
-			mark.setAttribute('aria-hidden', 'true');
-			mark.textContent = provider.mark;
-
-			const label = document.createElement('span');
-			label.textContent = provider.label;
-
-			chip.append(mark, label);
-			return chip;
-		};
-
-		const buildHeader = (menu) => {
-			const header = document.createElement('div');
-			header.setAttribute(ATTR.header, '');
-
-			const quick = document.createElement('div');
-			quick.setAttribute(ATTR.quick, '');
-			quick.setAttribute('role', 'group');
-			quick.setAttribute('aria-label', '快捷供应商');
-			for (const provider of Object.values(catalog.providers)) quick.append(buildChip(provider));
-
-			const price = document.createElement('div');
-			price.setAttribute(ATTR.price, '');
-			/* The note travels with the DeepSeek schedule in the catalog; the
-			   literal is only the fallback for a catalog without one. */
-			price.title =
-				(catalog.pricing?.providers?.deepseek?.note) ||
-				'高峰：北京时间周一至周五 9:00–12:00、14:00–18:00（中国法定节假日除外）；空闲时段价格为其一半。';
-
-			const state = document.createElement('span');
-			state.setAttribute(ATTR.state, '');
-
-			const factor = document.createElement('span');
-			factor.setAttribute(ATTR.factor, '');
-
-			const sep = document.createElement('span');
-			sep.setAttribute(ATTR.sep, '');
-			sep.setAttribute('aria-hidden', 'true');
-			sep.textContent = '·';
-
-			const next = document.createElement('span');
-			next.setAttribute(ATTR.next, '');
-
-			price.append(state, factor, sep, next);
-			header.append(quick, price);
-			// The plugin's menu is a flex column, so `order` puts the header above
-			// the group list without touching React's own child order.
-			menu.append(header);
-			return header;
-		};
-
-		const renderPrice = (price, show) => {
-			price.hidden = !show;
-			if (!show) return;
-			const info = peakInfo();
-			const state = price.querySelector(`[${ATTR.state}]`);
-			const factor = price.querySelector(`[${ATTR.factor}]`);
-			const next = price.querySelector(`[${ATTR.next}]`);
-			if (state === null || factor === null || next === null) return;
-
-			const label = info.peak ? '高峰' : '空闲';
-			if (state.textContent !== label) state.textContent = label;
-			state.setAttribute(ATTR.tone, info.peak ? 'peak' : 'off');
-
-			// A holiday or a weekend is why the window is open at 10:00 on a
-			// weekday; without the reason the chip reads as a broken clock.
-			const reason = info.peak ? null : info.reason === 'holiday' ? '法定节假日' : info.reason === 'weekend' ? '周末' : null;
-			if (reason === null) state.removeAttribute('data-lg-reason');
-			else state.setAttribute('data-lg-reason', reason);
-
-			const ratio = `≈${Number.isInteger(info.factor) ? info.factor : info.factor.toFixed(1)}×`;
-			if (factor.textContent !== ratio) factor.textContent = ratio;
-
-			const target = info.peak ? '空闲' : '高峰';
-			const text =
-				info.switchAt === null
-					? ''
-					: `${duration(info.switchAt - Date.now())}后转${target}`;
-			if (next.textContent !== text) next.textContent = text;
-		};
-
-		/* ---- group headings -------------------------------------------- */
-
-		/** Direct text children only, so our own injected spans never leak in. */
-		const headingText = (heading) => {
-			let text = '';
-			for (const node of heading.childNodes) if (node.nodeType === 3) text += node.nodeValue;
-			return text.trim();
-		};
-
-		const decorateHeading = (section, heading) => {
-			const name = headingText(heading);
-			const provider = catalog.providers[name] ?? null;
-			if (provider !== null) section.setAttribute(ATTR.provider, provider.key);
-
-			let mark = heading.querySelector(`:scope > [${ATTR.mark}]`);
-			if (mark === null) {
-				mark = document.createElement('span');
-				mark.setAttribute(ATTR.mark, '');
-				mark.setAttribute('aria-hidden', 'true');
-				heading.prepend(mark);
-			}
-			const glyph = provider?.mark ?? '';
-			if (mark.textContent !== glyph) mark.textContent = glyph;
-			mark.setAttribute(ATTR.tone, provider?.tone ?? 'neutral');
-
-			let note = heading.querySelector(`:scope > [${ATTR.note}]`);
-			if (note === null) {
-				note = document.createElement('span');
-				note.setAttribute(ATTR.note, '');
-				heading.append(note);
-			}
-			const noteText = provider?.note ?? '';
-			if (note.textContent !== noteText) note.textContent = noteText;
-
-			let toggle = heading.querySelector(`:scope > [${ATTR.toggle}]`);
-			if (toggle === null) {
-				toggle = document.createElement('button');
-				toggle.type = 'button';
-				toggle.setAttribute(ATTR.toggle, '');
-				toggle.innerHTML =
-					'<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-				heading.append(toggle);
-			}
-			toggle.setAttribute('aria-label', `收起或展开 ${name}`);
-			toggle.setAttribute('aria-expanded', collapsed.has(section) ? 'false' : 'true');
-		};
-
-		/* ---- model rows ------------------------------------------------ */
-
-		/**
-		 * The option's own label, ignoring injected children.
-		 *
-		 * The multiplier badge lives INSIDE the name span so it can sit on the
-		 * same baseline; reading `textContent` would then fold `×0.34` back into
-		 * the label on the next pass and the multiplier would drift into the
-		 * description lookup. Direct text nodes are the label; elements are ours.
-		 */
-		const ownText = (el) => {
-			let text = '';
-			for (const node of el.childNodes) if (node.nodeType === 3) text += node.nodeValue;
-			return text;
-		};
-
-		/** Replace the element's own text, leaving injected children in place. */
-		const setOwnText = (el, text) => {
-			let written = false;
-			for (const node of [...el.childNodes]) {
-				if (node.nodeType !== 3) continue;
-				if (written) node.nodeValue = '';
-				else {
-					node.nodeValue = text;
-					written = true;
-				}
-			}
-			if (!written) el.insertBefore(document.createTextNode(text), el.firstChild);
-		};
-
-		const decorateOption = (option) => {
-			const name = option.querySelector('[class*="codexModelSelectOptionName"]');
-			if (name === null) return;
-			const copy = name.parentElement;
-			if (copy === null) return;
-
-			const full = ownText(name);
-			const match = full.match(MULTIPLIER_RE);
-			const bare = match === null ? full : match[1].trim();
-			const multiplier = match === null ? '' : match[2];
-			// Idempotent: once split, the label no longer matches the pattern, so
-			// this writes at most once per render. React restores the original
-			// text only when the label itself changes.
-			if (full !== bare) setOwnText(name, bare);
-
-			const family = familyFor(bare);
-			let icon = option.querySelector(`:scope > [${ATTR.mark}]`);
-			if (family === null) {
-				if (icon !== null) icon.remove();
-			} else {
-				if (icon === null) {
-					icon = document.createElement('span');
-					icon.setAttribute(ATTR.mark, '');
-					icon.setAttribute('aria-hidden', 'true');
-					option.prepend(icon);
-				}
-				if (icon.textContent !== family.mark) icon.textContent = family.mark;
-				icon.setAttribute(ATTR.tone, family.tone);
-			}
-
-			// Inside the name span, not beside it: `OptionCopy` is a column, so a
-			// sibling badge lands on its own line and stretches the full width.
-			let badge = name.querySelector(`:scope > [${ATTR.mult}]`);
-			if (multiplier === '') {
-				if (badge !== null) badge.remove();
-			} else {
-				if (badge === null) {
-					badge = document.createElement('span');
-					badge.setAttribute(ATTR.mult, '');
-					name.append(badge);
-				}
-				const text = `×${multiplier}`;
-				if (badge.textContent !== text) badge.textContent = text;
-			}
-
-			const description = descriptionFor(bare);
-			let desc = copy.querySelector(`:scope > [${ATTR.desc}]`);
-			if (description === '') {
-				if (desc !== null) desc.remove();
-			} else {
-				if (desc === null) {
-					desc = document.createElement('span');
-					desc.setAttribute(ATTR.desc, '');
-					// The plugin's own description slot, with its own styling. Reusing
-					// the class is the point: the slot exists and is simply never filled
-					// for model rows.
-					desc.className = 'codexModelSelectOptionDescription';
-					copy.append(desc);
-				}
-				if (desc.textContent !== description) desc.textContent = description;
-			}
-		};
-
-		/* ---- one full pass --------------------------------------------- */
-
-		const decorateModelMenu = () => {
-			const menu = document.querySelector('[class~="codexModelSelectMenu"]');
-			if (menu === null) return;
-			const groups = menu.querySelector('[class*="codexModelSelectGroups"]');
-			if (groups === null) return;
-
-			const sections = groups.querySelectorAll('section[data-menu-group]');
-			if (sections.length === 0) return;
-
-			// Signature: re-walking 40 rows on every poll is pointless when nothing
-			// about the list changed. Headings and counts identify a render.
-			const signature = `${sections.length}:${groups.querySelectorAll('[role="menuitemradio"]').length}`;
-			const settled = menu.getAttribute(ATTR.sig) === signature;
-			const header = menu.querySelector(`:scope > [${ATTR.header}]`);
-
-			if (!settled || header === null) {
-				const built = header ?? buildHeader(menu);
-				for (const section of sections) {
-					const heading = section.querySelector('[data-menu-group-heading]');
-					if (heading !== null) decorateHeading(section, heading);
-					for (const option of section.querySelectorAll('button[role="menuitemradio"]')) {
-						decorateOption(option);
-					}
-				}
-				menu.setAttribute(ATTR.sig, signature);
-				renderPrice(built.querySelector(`[${ATTR.price}]`), hasPricing(sections));
-			} else {
-				// The header survives; only the countdown is time-dependent.
-				renderPrice(header.querySelector(`[${ATTR.price}]`), hasPricing(sections));
-			}
-
-			applyFilter(groups, sections);
-		};
-
-		/* This header can only render the DeepSeek clock (see peakInfo), so the
-		   chip is shown exactly when a DeepSeek-account section is present —
-		   not for any provider that merely has a schedule somewhere else. */
-		const hasPricing = (sections) => {
-			for (const section of sections) {
-				const key = section.getAttribute(ATTR.provider);
-				if (key !== null && catalog.pricing?.providers?.deepseek && key === 'deepseek') return true;
-			}
-			return false;
-		};
-
-		const applyFilter = (groups, sections) => {
-			for (const section of sections) {
-				const hide = activeProvider !== null && section.getAttribute(ATTR.provider) !== activeProvider;
-				if (hide) section.setAttribute(ATTR.filtered, '');
-				else section.removeAttribute(ATTR.filtered);
-				if (collapsed.has(section)) section.setAttribute(ATTR.collapsed, '');
-				else section.removeAttribute(ATTR.collapsed);
-			}
-			if (activeProvider === null) groups.removeAttribute(ATTR.provider);
-			else groups.setAttribute(ATTR.provider, activeProvider);
-		};
-
-		/* ---- interaction ----------------------------------------------- */
-
-		const setFilter = (key) => {
-			activeProvider = activeProvider === key ? null : key;
-			const menu = document.querySelector('[class~="codexModelSelectMenu"]');
-			if (menu === null) return;
-			for (const chip of menu.querySelectorAll(`[${ATTR.chip}]`)) {
-				const on = activeProvider !== null && chip.getAttribute(ATTR.chip) === activeProvider;
-				if (on) chip.setAttribute(CHIP_ON, '');
-				else chip.removeAttribute(CHIP_ON);
-				chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-			}
-			// The signature guard would otherwise keep the old filter painted.
-			menu.removeAttribute(ATTR.sig);
-			decorateModelMenu();
-		};
-
-		const toggleCollapse = (button) => {
-			const section = button.closest('section[data-menu-group]');
-			if (section === null) return;
-			if (collapsed.has(section)) collapsed.delete(section);
-			else collapsed.add(section);
-			button.setAttribute('aria-expanded', collapsed.has(section) ? 'false' : 'true');
-			if (collapsed.has(section)) section.setAttribute(ATTR.collapsed, '');
-			else section.removeAttribute(ATTR.collapsed);
-		};
-
-		/**
-		 * Decoration runs on a poll, not a MutationObserver: the transcript streams
-		 * tokens continuously, so a document-wide observer would fire on every
-		 * token. One `querySelector` every 400 ms is free by comparison, and it
-		 * self-heals React re-renders without needing to know why they happened.
-		 */
-		const startDecorator = () => {
-			const timers = new Set();
-			const later = (fn, ms) => {
-				if (typeof setTimeout !== 'function') return;
-				const id = setTimeout(() => {
-					timers.delete(id);
-					try {
-						fn();
-					} catch (error) {
-						console.error('dsh-glass-theme: model menu decoration failed', error);
-					}
-				}, ms);
-				timers.add(id);
-			};
-			const run = () => {
-				try {
-					decorateModelMenu();
-				} catch (error) {
-					console.error('dsh-glass-theme: model menu decoration failed', error);
-				}
-			};
-
-			const onPointer = (event) => {
-				const target = element(event.target);
-				if (target === null) return;
-
-				const chip = target.closest(`[${ATTR.chip}]`);
-				if (chip !== null) {
-					// The menu closes on outside-click; this click is inside it and must
-					// not be read as a dismissal by the plugin's own handler.
-					event.preventDefault();
-					event.stopPropagation();
-					setFilter(chip.getAttribute(ATTR.chip));
-					return;
-				}
-
-				const toggle = target.closest(`[${ATTR.toggle}]`);
-				if (toggle !== null) {
-					event.preventDefault();
-					event.stopPropagation();
-					toggleCollapse(toggle);
-					return;
-				}
-
-				// Opening the picker, or drilling from a cell into the model list, is
-				// the one moment the decoration must not lag behind the paint.
-				if (target.closest('[class*="codexModelSelectTrigger"],[class*="codexModelSelectCell"]') !== null) {
-					for (const delay of [0, 60, 160, 320]) later(run, delay);
-				}
-			};
-
-			document.addEventListener('click', onPointer, true);
-
-			// A DOM stub (the smoke harness) has no timers. Polling is an
-			// optimisation, not a requirement: without it the decorator still runs
-			// once on mount and on every click, which is what a test needs.
-			const timer =
-				typeof setInterval === 'function'
-					? setInterval(() => {
-							if (document.visibilityState === 'hidden') return;
-							run();
-						}, 400)
-					: null;
-
-			run();
-
-			return () => {
-				if (timer !== null) clearInterval(timer);
-				document.removeEventListener('click', onPointer, true);
-				for (const id of timers) clearTimeout(id);
-				timers.clear();
-				clearDecorations();
-			};
-		};
-
-		/** Best-effort teardown so a hot reload leaves no half-decorated menu. */
-		const clearDecorations = () => {
-			for (const header of document.querySelectorAll(`[${ATTR.header}]`)) header.remove();
-			for (const node of document.querySelectorAll(`[${ATTR.mark}],[${ATTR.mult}],[${ATTR.desc}]`)) node.remove();
-			for (const section of document.querySelectorAll(`section[${ATTR.filtered}],section[${ATTR.collapsed}]`)) {
-				section.removeAttribute(ATTR.filtered);
-				section.removeAttribute(ATTR.collapsed);
-			}
-			for (const menu of document.querySelectorAll(`[${ATTR.sig}]`)) menu.removeAttribute(ATTR.sig);
-			activeProvider = null;
 		};
 
 		/* ================================================================== *
@@ -1553,8 +1080,17 @@ window.__ModuleLoader__.load({
 		};
 
 		const report = () => {
-			if (typeof fetch !== 'function') return;
+			if (typeof fetch !== 'function') return undefined;
+			let debug = false;
+			try {
+				debug = typeof localStorage !== 'undefined' && localStorage !== null && localStorage.getItem('dsh-glass-theme:debug') === '1';
+			} catch (error) {
+				debug = false;
+			}
+			if (!debug) return undefined;
+			let disposed = false;
 			const send = () => {
+				if (disposed) return;
 				try {
 					void fetch(DIAG_PATH, {
 						method: 'POST',
@@ -1569,7 +1105,11 @@ window.__ModuleLoader__.load({
 			send();
 			// Second snapshot once the plugins and the theme layer have all landed;
 			// the first one can be written before the shell's own CSS arrives.
-			if (typeof setTimeout === 'function') setTimeout(send, 3000);
+			const timer = typeof setTimeout === 'function' ? setTimeout(send, 3000) : null;
+			return () => {
+				disposed = true;
+				if (timer !== null && typeof clearTimeout === 'function') clearTimeout(timer);
+			};
 		};
 
 		const clear = () => {
@@ -1581,7 +1121,16 @@ window.__ModuleLoader__.load({
 
 		function apply(ctx) {
 			if (typeof document === 'undefined') return;
-		try { window.__lgCtx = ctx } catch (e) {}
+			try {
+				window.__lgCtx = ctx;
+				ctx.effect(() => () => {
+					try {
+						if (window.__lgCtx === ctx) delete window.__lgCtx;
+					} catch (error) {
+						/* read-only window */
+					}
+				});
+			} catch (e) {}
 
 			/* One preference adapter for the whole skin (design D6). Created before
 			   any consumer so the settings page and the workspace registration see
@@ -1616,7 +1165,35 @@ window.__ModuleLoader__.load({
 			   the skin removes the handlers and restrictions it owns.
 			   Created before any consumer effect runs; released with the
 			   plugin. */
-			const shared = { layers: null };
+			const shared = {
+				layers: null,
+				pendingSheets: new Set(),
+				ensureSheet: (id) => {
+					shared.pendingSheets.add(id);
+				},
+			};
+			try {
+				// ctx.effect gives the disposer a defined lifetime: the sheets leave
+				// with the plugin, including on hot reload.
+				ctx.effect(() => {
+					const unmount = mount(shared);
+					const stopReport = report();
+					return () => {
+						try {
+							if (typeof stopReport === 'function') stopReport();
+						} catch (error) {
+							/* already cleared */
+						}
+						try {
+							unmount();
+						} catch (error) {
+							/* already torn down */
+						}
+					};
+				});
+			} catch (error) {
+				console.error('dsh-glass-theme: could not mount the skin stylesheets', error);
+			}
 			try {
 				ctx.effect(() => {
 					shared.layers = createLayers();
@@ -1639,26 +1216,88 @@ window.__ModuleLoader__.load({
 				console.error('dsh-glass-theme: could not track input modality', error);
 			}
 
-			try {
-				ctx.effect(() => startDecorator());
-			} catch (error) {
-				console.error('dsh-glass-theme: could not decorate the model menu', error);
-			}
-
-			/* The ported picker replaces the composer's model seat. It renders its
-			   own React tree, so it is mounted once and then left alone; the poll
-			   inside it re-resolves the session, and the mount is retried until the
-			   slot exists because the composer is not in the DOM on the hero page. */
-			try {
-				ctx.effect(() => {
-					if (typeof document === 'undefined') return undefined;
-					let seat = null;
-					let stop = null;
-					const attach = () => {
+			/* Shared debounced MutationObserver coordinator for composer seats
+			   (picker + stats). Streaming DOM mutations exit in O(1) via seat
+			   connection checks; factory creation waits until the target slot is
+			   actually present in the DOM. */
+			const slotWatchers = new Set();
+			let slotObserver = null;
+			let slotRoot = null;
+			let slotDebounce = null;
+			const flushSlotWatchers = () => {
+				slotDebounce = null;
+				for (const watcher of slotWatchers) {
+					try {
+						watcher.attach();
+					} catch (error) {
+						/* watcher isolated */
+					}
+				}
+			};
+			const scheduleSlotWatchers = () => {
+				if (slotDebounce !== null || slotWatchers.size === 0) return;
+				if (typeof setTimeout === 'function') slotDebounce = setTimeout(flushSlotWatchers, 80);
+				else flushSlotWatchers();
+			};
+			const ensureSlotObserver = () => {
+				if (typeof MutationObserver !== 'function') return;
+				const target = document.body || document.documentElement;
+				if (target === null || target === undefined) return;
+				if (slotObserver !== null && slotRoot === target) return;
+				if (slotObserver !== null) {
+					try {
+						slotObserver.disconnect();
+					} catch (error) {
+						/* already disconnected */
+					}
+				} else {
+					slotObserver = new MutationObserver(() => {
+						if (document.visibilityState === 'hidden') return;
+						const nextTarget = document.body || document.documentElement;
+						if (nextTarget !== slotRoot) {
+							ensureSlotObserver();
+							scheduleSlotWatchers();
+							return;
+						}
+						for (const watcher of slotWatchers) {
+							if (!watcher.isSettled()) {
+								scheduleSlotWatchers();
+								return;
+							}
+						}
+					});
+				}
+				try {
+					slotObserver.observe(target, { childList: true, subtree: true });
+					slotRoot = target;
+				} catch (error) {
+					slotObserver = null;
+					slotRoot = null;
+				}
+			};
+			const onSlotVisibility = () => {
+				if (document.visibilityState === 'hidden') return;
+				for (const watcher of slotWatchers) {
+					if (!watcher.isSettled()) {
+						scheduleSlotWatchers();
+						return;
+					}
+				}
+			};
+			let slotEventsBound = false;
+			const watchSlot = (slotSelector, seatSelector, label, buildInstance) => {
+				if (typeof document === 'undefined') return undefined;
+				let seat = null;
+				let stop = null;
+				let instance = null;
+				const isSeatConnected = () =>
+					seat !== null &&
+					(seat.isConnected === true || (document.body !== null && document.body !== undefined && typeof document.body.contains === 'function' && document.body.contains(seat)));
+				const watcher = {
+					isSettled: isSeatConnected,
+					attach: () => {
+						if (isSeatConnected()) return;
 						if (seat !== null) {
-							// A session switch unmounts the composer; if our seat left the
-							// document, drop the old root and mount again.
-							if (document.body.contains(seat)) return;
 							try {
 								stop && stop();
 							} catch (error) {
@@ -1667,104 +1306,87 @@ window.__ModuleLoader__.load({
 							seat = null;
 							stop = null;
 						}
-						let picker = null;
-						try {
-							/* The picker reads the mirror synchronously on first
-							   paint, so it needs the same key and cap the adapter
-							   writes — handed over instead of re-declared there
-							   (design D6: one definition, two readers). The
-							   coordinator rides along so the picker's cards
-							   join the skin's layer stack (design D4). */
-							picker = createPicker(require, ctx, catalog, { key: QUICK_KEY, max: QUICK_MAX, layers: shared.layers });
-						} catch (error) {
-							console.error('dsh-glass-theme: could not build the model picker', error);
-							return;
-						}
-						try {
-							stop = picker.mount();
-							seat = document.querySelector('[class~="lg-picker"]');
-						} catch (error) {
-							console.error('dsh-glass-theme: could not mount the model picker', error);
-						}
-					};
-					attach();
-					if (typeof setInterval !== 'function') {
-						return () => {
+						if (typeof document.querySelector !== 'function' || document.querySelector(slotSelector) === null) return;
+						if (instance === null) {
 							try {
-								stop && stop();
+								instance = buildInstance();
 							} catch (error) {
-								/* already disposed */
+								console.error(`dsh-glass-theme: could not build ${label}`, error);
+								return;
 							}
-						};
-					}
-					const timer = setInterval(attach, 1200);
-					return () => {
-						clearInterval(timer);
-						try {
-							stop && stop();
-						} catch (error) {
-							/* already disposed */
 						}
-					};
-				});
+						try {
+							stop = instance.mount();
+							seat = document.querySelector(seatSelector);
+						} catch (error) {
+							console.error(`dsh-glass-theme: could not mount ${label}`, error);
+						}
+					},
+				};
+				if (slotWatchers.size === 0 && !slotEventsBound && typeof document.addEventListener === 'function') {
+					document.addEventListener('visibilitychange', onSlotVisibility);
+					slotEventsBound = true;
+				}
+				slotWatchers.add(watcher);
+				ensureSlotObserver();
+				watcher.attach();
+				return () => {
+					slotWatchers.delete(watcher);
+					if (slotWatchers.size === 0) {
+						if (slotDebounce !== null && typeof clearTimeout === 'function') {
+							clearTimeout(slotDebounce);
+							slotDebounce = null;
+						}
+						if (slotObserver !== null) {
+							try {
+								slotObserver.disconnect();
+							} catch (error) {
+								/* already disconnected */
+							}
+							slotObserver = null;
+							slotRoot = null;
+						}
+						if (slotEventsBound && typeof document.removeEventListener === 'function') {
+							try {
+								document.removeEventListener('visibilitychange', onSlotVisibility);
+							} catch (error) {
+								/* already removed */
+							}
+							slotEventsBound = false;
+						}
+					}
+					try {
+						stop && stop();
+					} catch (error) {
+						/* already disposed */
+					}
+					seat = null;
+					stop = null;
+					instance = null;
+				};
+			};
+
+			/* The ported picker replaces the composer's model seat. It mounts when
+			   `conversation.input.model` enters the DOM and re-mounts cleanly when
+			   session navigation swaps the composer. */
+			try {
+				ctx.effect(() =>
+					watchSlot('[data-slot="conversation.input.model"]', '.lg-picker', 'the model picker', () =>
+						createPicker(require, ctx, catalog, { key: QUICK_KEY, max: QUICK_MAX, layers: shared.layers })
+					)
+				);
 			} catch (error) {
 				console.error('dsh-glass-theme: could not install the model picker', error);
 			}
 
 			/* The merged usage panel replaces the host's three separate readouts
-			   (context ring, activity pill, usage pill) with one. Same mounting
-			   story as the picker: it lives in a slot that only exists once a
-			   session is open, so the mount is retried until the dock appears. */
+			   once `[data-composer-dock]` is mounted in an active session. */
 			try {
-				ctx.effect(() => {
-					if (typeof document === 'undefined') return undefined;
-					let seat = null;
-					let stop = null;
-					const attach = () => {
-						if (seat !== null) {
-							if (document.body.contains(seat)) return;
-							try {
-								stop && stop();
-							} catch (error) {
-								/* already disposed */
-							}
-							seat = null;
-							stop = null;
-						}
-						let stats = null;
-						try {
-							stats = createStats(require, ctx, catalog, shared);
-						} catch (error) {
-							console.error('dsh-glass-theme: could not build the usage panel', error);
-							return;
-						}
-						try {
-							stop = stats.mount();
-							seat = document.querySelector('[class~="lg-stats"]');
-						} catch (error) {
-							console.error('dsh-glass-theme: could not mount the usage panel', error);
-						}
-					};
-					attach();
-					if (typeof setInterval !== 'function') {
-						return () => {
-							try {
-								stop && stop();
-							} catch (error) {
-								/* already disposed */
-							}
-						};
-					}
-					const timer = setInterval(attach, 1200);
-					return () => {
-						clearInterval(timer);
-						try {
-							stop && stop();
-						} catch (error) {
-							/* already disposed */
-						}
-					};
-				});
+				ctx.effect(() =>
+					watchSlot('[data-composer-dock]', '.lg-stats', 'the usage panel', () =>
+						createStats(require, ctx, catalog, shared)
+					)
+				);
 			} catch (error) {
 				console.error('dsh-glass-theme: could not install the usage panel', error);
 			}
@@ -1864,86 +1486,6 @@ window.__ModuleLoader__.load({
 				});
 			} catch (error) {
 				console.error('dsh-glass-theme: could not install the workspace panel', error);
-			}
-
-			/* The 团队 sidebar: one fixed glass column next to the app sidebar —
-			   roster, rooms, member surfaces. Facts come from the host team
-			   route; the column pushes the chat through --lg-team-width and
-			   never touches the app's tree. Like the workspace panel it owns a
-			   single switch (`teamSidebar`), plus form/width/features
-			   preferences it re-reads on every prefs echo. Mounted in its own
-			   effect so a team failure cannot take the skin down (spec:
-			   containment). */
-			try {
-				ctx.effect(() => {
-					const team = createTeam(require, ctx, catalog, shared, prefs);
-					let handle = null;
-					const open = () => {
-						if (handle !== null) return;
-						try {
-							handle = team.register();
-							if (handle !== null && typeof handle.start === 'function') handle.start();
-						} catch (error) {
-							console.error('dsh-glass-theme: could not register the team sidebar', error);
-							handle = null;
-						}
-					};
-					const close = () => {
-						if (handle === null) return;
-						const current = handle;
-						handle = null;
-						try {
-							current.stop();
-						} catch (error) {
-							/* already stopped */
-						}
-					};
-					const wanted = () => {
-						if (prefs === null) return true;
-						const value = prefs.get('teamSidebar');
-						return value === undefined ? true : value !== false;
-					};
-					if (wanted()) open();
-					let stopWatch = null;
-					if (prefs !== null) {
-						try {
-							stopWatch = prefs.subscribe(() => {
-								if (wanted()) open();
-								else close();
-							});
-						} catch (error) {
-							stopWatch = null;
-						}
-					}
-					return () => {
-						try {
-							stopWatch && stopWatch();
-						} catch (error) {
-							/* already stopped */
-						}
-						close();
-					};
-				});
-			} catch (error) {
-				console.error('dsh-glass-theme: could not install the team sidebar', error);
-			}
-
-			try {
-				// ctx.effect gives the disposer a defined lifetime: the sheets leave
-				// with the plugin, including on hot reload.
-				ctx.effect(() => {
-					const unmount = mount();
-					report();
-					return () => {
-						try {
-							unmount();
-						} catch (error) {
-							/* already torn down */
-						}
-					};
-				});
-			} catch (error) {
-				console.error('dsh-glass-theme: could not mount the skin stylesheets', error);
 			}
 		}
 

@@ -18,8 +18,8 @@
 
 /* The material primitive every menu, popover and select shares.
 
-   `_surface_ri079_*` is the anchor host and carries `isolation: isolate`.
-   `_material_ri079_*` is an absolutely-positioned fill layer behind the content
+   `_surface_1w4el_*` is the anchor host and carries `isolation: isolate`.
+   `_material_1w4el_*` is an absolutely-positioned fill layer behind the content
    (z-index:-1, inset:0) carrying the shipped fill AND the shipped blur.
 
    Those two facts cancel each other out. `isolation: isolate` makes the surface
@@ -36,7 +36,7 @@
    The fill is also raised well above the shipped 76%: a popover is opaque
    enough that whatever it covers never shows through as text. Vibrancy is a
    property of the EDGE and the blur, not of letting the page read through. */
-[class*='_material_ri079'] {
+[class*='_material_1w4el'] {
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -46,21 +46,21 @@
 /* The darwin backing plate exists to keep macOS vibrancy from showing through a
    menu. With our own material painted on top it is redundant, and it is opaque,
    so it would defeat the blur on the platform that has the most to gain. */
-[class*='_backing_ri079'] {
+[class*='_backing_1w4el'] {
   display: none;
 }
 
 /* ---- Menu surface ------------------------------------------------------ */
-[class~='pc3rQa_menu'],
-[class~='_9r0rkG_menu'],
+.pc3rQa_menu,
+._9r0rkG_menu,
 [class*='dsh-menu-skeleton'],
-[class~='pc3rQa_viewport'],
-[class~='pc3rQa_menu'][class*='_surface_ri079'] {
+.pc3rQa_viewport,
+.pc3rQa_menu[class*='_surface_1w4el'] {
   border-radius: var(--lg-r-lg);
-  /* The fill lives on `_material_ri079`; a second one here would double it. */
+  /* The fill lives on `_material_1w4el`; a second one here would double it. */
   background-color: transparent;
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -72,16 +72,16 @@
   --lg-menu-fade: var(--dsw-menu-surface-fill);
 }
 
-[class~='pc3rQa_menu']::after {
+.pc3rQa_menu::after {
   background-image: linear-gradient(to bottom, transparent, var(--lg-menu-fade));
   border-end-start-radius: var(--lg-r-lg);
   border-end-end-radius: var(--lg-r-lg);
 }
 
 /* Menu items: rounded rows, hover plate, and a check that slides in. */
-[class~='pc3rQa_item'],
-[class~='_9r0rkG_option'],
-[class~='_9r0rkG_cell'] {
+.pc3rQa_item,
+._9r0rkG_option,
+._9r0rkG_cell {
   border-radius: var(--lg-r-md);
   min-height: 32px;
   padding: 5px 9px;
@@ -90,38 +90,38 @@
     color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='pc3rQa_item']:hover,
-[class~='_9r0rkG_option']:hover {
+.pc3rQa_item:hover,
+._9r0rkG_option:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='pc3rQa_item']:active {
+.pc3rQa_item:active {
   transform: scale(0.99);
 }
 
 /* Active item: accent plate. This is the menu equivalent of the travelling
    selection pill — the pointer moves, the plate follows it. */
-[class~='pc3rQa_item'][class~='pc3rQa_active'],
-[class~='_9r0rkG_option'][class~='_9r0rkG_optionActive'],
-[class~='_9r0rkG_option'][class~='_9r0rkG_selected'] {
+.pc3rQa_item.pc3rQa_active,
+._9r0rkG_option._9r0rkG_optionActive,
+._9r0rkG_option._9r0rkG_selected {
   background-color: var(--lg-accent-soft);
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='_9r0rkG_check'] {
+._9r0rkG_check {
   color: var(--lg-accent);
   transition:
     opacity var(--lg-t-fast) var(--lg-ease-out),
     transform var(--lg-t-base) var(--lg-ease-spring);
 }
 
-[class~='_9r0rkG_option']:not([class~='_9r0rkG_selected']) [class~='_9r0rkG_check'] {
+._9r0rkG_option:not(._9r0rkG_selected) ._9r0rkG_check {
   opacity: 0;
   transform: scale(0.7);
 }
 
-[class~='pc3rQa_groupTitle'],
-[class~='pc3rQa_sectionTitle'] {
+.pc3rQa_groupTitle,
+.pc3rQa_sectionTitle {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -130,71 +130,71 @@
   padding: 8px 9px 4px;
 }
 
-[class~='pc3rQa_itemName'],
-[class~='_9r0rkG_modelName'] {
+.pc3rQa_itemName,
+._9r0rkG_modelName {
   font-weight: 500;
   letter-spacing: -0.002em;
 }
 
-[class~='pc3rQa_itemDescription'],
-[class~='_9r0rkG_optionCopy'],
-[class~='_9r0rkG_status'],
-[class~='_9r0rkG_warning'] {
+.pc3rQa_itemDescription,
+._9r0rkG_optionCopy,
+._9r0rkG_status,
+._9r0rkG_warning {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
 }
 
-[class~='_9r0rkG_warning'] {
+._9r0rkG_warning {
   color: var(--dsw-alias-state-warn-primary);
 }
 
 /* Menu search field: sunken, so it reads as an input inside the floating card. */
-[class~='_9r0rkG_search'],
-[class~='_9r0rkG_searchRow'] {
+._9r0rkG_search,
+._9r0rkG_searchRow {
   border-radius: var(--lg-r-md);
   background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
   box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.05);
 }
 
-[class~='_9r0rkG_searchRow']:focus-within {
+._9r0rkG_searchRow:focus-within {
   box-shadow:
     inset 0 1px 2px rgba(16, 22, 40, 0.05),
     0 0 0 3px var(--lg-accent-ring);
 }
 
-[class~='_9r0rkG_searchClear'] {
+._9r0rkG_searchClear {
   border-radius: var(--lg-r-pill);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='_9r0rkG_searchClear']:hover {
+._9r0rkG_searchClear:hover {
   background-color: var(--dsw-alias-interactive-bg-hover-solid);
 }
 
 /* Breadcrumb drill-down inside the menu. */
-[class~='pc3rQa_crumb'] {
+.pc3rQa_crumb {
   border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='pc3rQa_crumb']:hover {
+.pc3rQa_crumb:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='pc3rQa_crumbCurrent'] {
+.pc3rQa_crumbCurrent {
   font-weight: 560;
 }
 
 /* ---- Settings / sheet --------------------------------------------------
    The largest glass surface in the app. It is L3 because it replaces the page
    while open, and every pixel of text on it must stay readable. */
-[class~='AnXs9G_mask'] {
+.AnXs9G_mask {
   background-color: color-mix(in srgb, var(--lg-ambient-floor) 55%, transparent);
   backdrop-filter: blur(6px) saturate(120%);
   -webkit-backdrop-filter: blur(6px) saturate(120%);
 }
 
-[class~='AnXs9G_panel'] {
+.AnXs9G_panel {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(34px) saturate(190%);
@@ -220,21 +220,21 @@
   }
 }
 
-[class~='AnXs9G_nav'] {
+.AnXs9G_nav {
   background-color: transparent;
   border-inline-end: 0.5px solid var(--lg-hairline);
   padding-top: 18px;
   gap: 14px;
 }
 
-[class~='AnXs9G_navTitle'] {
+.AnXs9G_navTitle {
   font-size: 17px;
   font-weight: 640;
   letter-spacing: -0.016em;
   padding-inline: 14px;
 }
 
-[class~='AnXs9G_navCell'] {
+.AnXs9G_navCell {
   border-radius: var(--lg-r-md);
   height: 36px;
   padding: 7px 12px;
@@ -244,15 +244,15 @@
     color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='AnXs9G_navCell']:hover {
+.AnXs9G_navCell:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='AnXs9G_navCell']:active {
+.AnXs9G_navCell:active {
   transform: scale(0.99);
 }
 
-[class~='AnXs9G_navCell'][class~='AnXs9G_active'] {
+.AnXs9G_navCell.AnXs9G_active {
   /* Same HIG rule as the sidebar: a source list shows selection by filling the
      row and inverting its label, not by tinting it. */
   background-color: var(--lg-selection-fill);
@@ -261,35 +261,35 @@
   font-weight: 560;
 }
 
-[class~='AnXs9G_navCell'][class~='AnXs9G_active']:hover {
+.AnXs9G_navCell.AnXs9G_active:hover {
   background-color: var(--lg-selection-fill-hover);
 }
 
-[class~='AnXs9G_navCell'][class~='AnXs9G_active'] [class~='AnXs9G_navIcon'] {
+.AnXs9G_navCell.AnXs9G_active .AnXs9G_navIcon {
   color: var(--lg-selection-label);
 }
 
-[class~='AnXs9G_header'] {
+.AnXs9G_header {
   height: 52px;
   padding: 16px 12px 6px 18px;
 }
 
-[class~='AnXs9G_close'] {
+.AnXs9G_close {
   border-radius: var(--lg-r-sm);
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='AnXs9G_close']:hover {
+.AnXs9G_close:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='AnXs9G_close']:active {
+.AnXs9G_close:active {
   transform: scale(0.9);
 }
 
-[class~='AnXs9G_panel'] [class~='AnXs9G_content'] {
+.AnXs9G_panel .AnXs9G_options {
   /* The content column used to paint its own 72% floor on top of the panel's
      material. Two stacked rectangles with no gap between them means the inner one
      ends exactly where the panel's rounded corner begins — a straight edge cutting
@@ -301,15 +301,16 @@
 
 /* ---- Generic dialog ---------------------------------------------------
    Feedback, sign-in, host prompts, directory pickers: all use the same base. */
-[class~='cS6V_W_dialog'],
-[class~='J8V0KW_dialog'],
-[class~='IunAUa_dialog'],
-[class~='_3zXc5G_dialog'],
-[class~='_3zXc5G_createDialog'],
-[class~='TLFO4W_dialog'],
-[class~='m2i3Fa_dialog'],
-[class~='Wsg8iW_dialog'],
-[class~='mwbuSa_mask'] > * {
+.cS6V_W_dialog,
+.J8V0KW_dialog,
+.IunAUa_dialog,
+._3zXc5G_dialog,
+._3zXc5G_createDialog,
+.TLFO4W_dialog,
+.m2i3Fa_dialog,
+.Wsg8iW_dialog,
+.guikTG_dialog,
+.mwbuSa_mask > * {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(32px) saturate(190%);
@@ -322,40 +323,49 @@
   animation: lg-materialize var(--lg-t-base) var(--lg-ease-out) both;
 }
 
-[class~='J8V0KW_header'],
-[class~='_3zXc5G_header'],
-[class~='m2i3Fa_dialogBody'],
-[class~='TLFO4W_body'] {
+.J8V0KW_header,
+._3zXc5G_header,
+.m2i3Fa_dialogBody,
+.TLFO4W_body {
   padding-inline: 20px;
 }
 
-[class~='J8V0KW_title'],
-[class~='_3zXc5G_title'],
-[class~='TLFO4W_title'],
-[class~='m2i3Fa_detailTitle'] {
+.J8V0KW_title,
+._3zXc5G_title,
+.TLFO4W_title,
+.m2i3Fa_detailTitle {
   font-size: 17px;
   font-weight: 640;
   letter-spacing: -0.016em;
 }
 
-[class~='_3zXc5G_footerBar'],
-[class~='J8V0KW_actions'] {
+._3zXc5G_footerBar,
+.J8V0KW_actions {
   border-top: 0.5px solid var(--lg-hairline);
   padding-top: 12px;
+}
+
+.guikTG_copy {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.guikTG_error {
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 13px;
 }
 
 /* ---- Toasts ------------------------------------------------------------
    A toast is a capsule that floats above the app. It must never block the
    composer, so it enters from the bottom with travel, not from the top.
 
-   `_toast_l6cvn_*` is the real toast element; the `_toastSuccess` /
+   `_toast_af3m1_*` is the real toast element; the `_toastSuccess` /
    `_toastError` classes that look related belong to the shortcuts settings
    rows and only set a text colour, so they are not part of this rule. */
-[class*='_toast_l6cvn'] {
+[class*='_toast_af3m1'] {
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-glass-2);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(15px) saturate(165%);
+  -webkit-backdrop-filter: blur(15px) saturate(165%);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-2);
@@ -374,11 +384,11 @@
   }
 }
 
-[class*='_toast_l6cvn'] [class*='_icon_l6cvn'] {
+[class*='_toast_af3m1'] [class*='_icon_af3m1'] {
   color: var(--dsw-alias-state-warn-primary);
 }
 
-[class*='_toast_l6cvn'] [class*='_success_l6cvn'] {
+[class*='_toast_af3m1'] [class*='_success_af3m1'] {
   color: var(--dsw-alias-state-success-primary);
 }
 
@@ -388,7 +398,7 @@
    by aria-describedby), but it is a two-line reading card that brings its own
    material in conversation.css. Without the exclusion this block reached
    across sheets and cropped it to a 9px radius with a 4px inset. */
-[role='tooltip']:not([class~='SNx2jG_preview']) {
+[role='tooltip']:not(.SNx2jG_preview) {
   border-radius: var(--lg-r-sm);
   /* Solid on purpose. Tooltips render inline inside glass surfaces — the
      composer card among them — so a translucent tooltip needed a
@@ -409,12 +419,12 @@
 
 /* ---- Approval / plan review ------------------------------------------
    These interrupt, so they get the modal material and a wider measure. */
-[class~='ZG377q_card'],
-[class~='ApsVga_panelButton'] {
+.ZG377q_card,
+.ApsVga_panelButton {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(185%);
-  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-2);
@@ -422,13 +432,13 @@
 }
 
 /* ---- Drop overlay (file drag) ----------------------------------------- */
-[class~='mwbuSa_mask'] {
+.mwbuSa_mask {
   background-color: color-mix(in srgb, var(--lg-accent) 10%, transparent);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }
 
-[class~='mwbuSa_title'] {
+.mwbuSa_title {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -436,12 +446,12 @@
 }
 
 /* ---- Command palette / popup select ---------------------------------- */
-[class~='j99sVW_viewport'],
-[class~='j99sVW_card'] {
+.j99sVW_viewport,
+.j99sVW_card {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-2);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-3);
@@ -449,56 +459,58 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [class~='AnXs9G_panel'],
-  [class~='cS6V_W_dialog'],
-  [class~='J8V0KW_dialog'],
-  [class*='_toast_l6cvn'] {
+  .AnXs9G_panel,
+  .cS6V_W_dialog,
+  .J8V0KW_dialog,
+  [class*='_toast_af3m1'] {
     animation: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  [class~='pc3rQa_menu'],
-  [class~='_9r0rkG_menu'],
+  .pc3rQa_menu,
+  ._9r0rkG_menu,
   [class*='dsh-menu-skeleton'],
-  [class~='pc3rQa_viewport'],
-  [class~='AnXs9G_mask'],
-  [class~='AnXs9G_panel'],
-  [class~='cS6V_W_dialog'],
-  [class~='J8V0KW_dialog'],
-  [class~='IunAUa_dialog'],
-  [class~='_3zXc5G_dialog'],
-  [class~='_3zXc5G_createDialog'],
-  [class~='TLFO4W_dialog'],
-  [class~='m2i3Fa_dialog'],
-  [class~='Wsg8iW_dialog'],
-  [class~='mwbuSa_mask'],
-  [class~='mwbuSa_mask'] > *,
-  [class*='_toast_l6cvn'],
-  [class~='ZG377q_card'],
-  [class~='ApsVga_panelButton'],
-  [class~='j99sVW_viewport'],
-  [class~='j99sVW_card'] {
+  .pc3rQa_viewport,
+  .AnXs9G_mask,
+  .AnXs9G_panel,
+  .cS6V_W_dialog,
+  .J8V0KW_dialog,
+  .IunAUa_dialog,
+  ._3zXc5G_dialog,
+  ._3zXc5G_createDialog,
+  .TLFO4W_dialog,
+  .m2i3Fa_dialog,
+  .Wsg8iW_dialog,
+  .guikTG_dialog,
+  .mwbuSa_mask,
+  .mwbuSa_mask > *,
+  [class*='_toast_af3m1'],
+  .ZG377q_card,
+  .ApsVga_panelButton,
+  .j99sVW_viewport,
+  .j99sVW_card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  [class~='pc3rQa_menu'],
-  [class~='_9r0rkG_menu'],
-  [class~='AnXs9G_panel'],
-  [class~='cS6V_W_dialog'],
-  [class~='J8V0KW_dialog'],
-  [class~='IunAUa_dialog'],
-  [class~='_3zXc5G_dialog'],
-  [class~='_3zXc5G_createDialog'],
-  [class~='TLFO4W_dialog'],
-  [class~='m2i3Fa_dialog'],
-  [class~='Wsg8iW_dialog'],
-  [class~='ZG377q_card'],
-  [class~='ApsVga_panelButton'],
-  [class~='j99sVW_card'] {
+  .pc3rQa_menu,
+  ._9r0rkG_menu,
+  .AnXs9G_panel,
+  .cS6V_W_dialog,
+  .J8V0KW_dialog,
+  .IunAUa_dialog,
+  ._3zXc5G_dialog,
+  ._3zXc5G_createDialog,
+  .TLFO4W_dialog,
+  .m2i3Fa_dialog,
+  .Wsg8iW_dialog,
+  .guikTG_dialog,
+  .ZG377q_card,
+  .ApsVga_panelButton,
+  .j99sVW_card {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

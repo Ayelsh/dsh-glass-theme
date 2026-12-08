@@ -5,9 +5,9 @@ app is redrawn: floating glass chrome over an ambient light field, an opaque
 reading surface for the transcript, and one material ladder shared by every
 panel, popover and dialog.
 
-Pure CSS plus a ~150-line client runtime. Nothing in the shipped app is patched;
-the skin loads as an ordinary Harness bundle and layers its stylesheets after the
-app's own.
+Layered CSS + an event-driven client runtime compiled and minified into `lib/client.js`.
+Nothing in the shipped app is patched; the skin loads as an ordinary Harness
+bundle and layers its stylesheets after the app's own.
 
 | Light | Dark |
 | --- | --- |
@@ -17,22 +17,32 @@ app's own.
 
 ## What it does
 
-- **Re-keys the app's whole token vocabulary.** The shipped theme publishes an
-  empty token set, so the palette is CSS-only. `src/css/tokens.css` re-declares
-  ~250 `--dsw-*` custom properties on `body` (and `body[data-ds-dark-theme]`),
-  which makes every page the skin has never heard of inherit the redesign. It
-  also defines 11 properties the shipped build consumes but never defines.
-- **Redraws every surface** across 16 sheets: shell, sidebar, conversation,
-  composer, overlays, model, picker, stats, settings, pages, workspace,
-  widgets, motion.
-- **Replaces the composer's model picker.** `src/picker.js` mounts its own React
+- **Re-keys the app's whole token vocabulary for DSH 0.2.2+.** `src/css/tokens.css`
+  defines `--dsw-*` semantic, palette, sidebar-glass (`--dsw-specific-sidebar-glass-*`),
+  and split typography custom properties on `body` (and `body[data-ds-dark-theme]`),
+  making even unstyled surfaces inherit the theme while preserving user-configured
+  host font family and size overrides (`--dsh-font-family-text`,
+  `--dsh-font-family-code`, `--dsh-font-family-terminal`,
+  `--dsh-content-font-size`, `--dsh-code-font-size`).
+- **Redraws every surface with lazy sheet mounting** across 15 source sheets: 11 core
+  chat/chrome sheets (`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`,
+  `overlays`, `picker`, `stats`, `widgets`, `motion`) consolidated into one minified
+  `core.css` payload on startup, plus 4 optional page sheets (`settings-section.css`,
+  `settings.css`, `pages.css`, `workspace.css`) injected lazily right before their
+  views mount (including DSH 0.2.2+ native Agent Team surfaces `dsh-client-ui-agent-team`
+  and newly shipped UI packages). CSS rules match exact module hashes via native
+  `.class` selectors and GPU-composited `transform`/`opacity` animations.
+- **Replaces the composer's model picker and passes through native Agent Team.** `src/picker.js` mounts its own React
   card into `conversation.input.model` and hides the host trigger: grouped
   providers, a one-line description per model, the reseller price ratio as a
-  badge, a live peak/off-peak chip that follows the SELECTED model's provider
+  badge, a live peak/off-peak chip computed via O(days) boundary arithmetic that follows the SELECTED model's provider
   (DeepSeek: 工作日 9:00–12:00 + 14:00–18:00, ≈2×; 智谱: 工作日 14:00–18:00,
-  ≈2×; providers without a schedule show no chip), and an inline effort
+  ≈2×; providers without a schedule show no chip), an inline effort
   segmented control beside the model list (both visible at once; picking a
-  model keeps the card open). Configured providers
+  model keeps the card open), and reactive passthrough rendering of the host
+  `conversation.input.model.options` slot (`{ locked, dismiss, reportFailure }`)
+  so DSH's native Agent Team toggle (`dsh-client-ui-agent-team`) and other model-level
+  extensions remain operable. Configured providers
   narrow the default list; everything else stays behind one "所有供应商" row.
   Selection feedback is derived from the public directory snapshot: an
   activation shows pending on the target while the host-confirmed `current`
@@ -44,28 +54,34 @@ app's own.
   distinguishes loading, empty, overall error (retry via `load()`), filtered
   no-match (clear the query), and partial provider failures (a note, not a
   blocker).
-- **Merges the usage readouts.** `src/stats.js` replaces the two stat pills and
+- **Merges the usage readouts reactively.** `src/stats.js` replaces the two stat pills and
   the context ring with one control that opens a single panel: context pressure
-  and its three buckets, session timings, and the token ledger. The pill sits at
-  the input box's right edge and the panel hangs off that same right edge.
+  and its three buckets, session timings, and the token ledger. Projection reads
+  subscribe reactively to `uiSession.current` (rAF + 250 ms throttled, scalar-diffed)
+  and align to the input card via delta-checked `ResizeObserver` without polling.
 - **Adds its own settings page** (`settings.section`, "Liquid Glass") where the
-  quick-provider list is chosen. The page has one material object — a frosted
-  board lit from inside by its own light field (the settings sheet is already
-  glass; a second card would be glass on glass) — with a capacity meter, glyph
-  tiles, staggered entrance, and etched grain that answers
-  `prefers-reduced-transparency`.
+  quick-provider list is chosen. The page renders a frosted
+  board lit from inside by gradient light fields (without heavy full-bleed filter
+  blurs or SVG noise filters) with a capacity meter, glyph
+  tiles, staggered entrance, and `prefers-reduced-transparency` support.
 - **Adds the 工作空间 workbench** (`src/workspace.js`, sidebar entry `lg-workspace`): a
   whole page answering "what needs me today" across [tapd-ai-cli][tapd] and
   [wecom-cli][wecom] — my TAPD bugs by severity, stories/tasks, WeCom todos,
   an attention list (high severity or overdue), WeCom doc search, in-row
   workflow transitions and owner reassignment, and "start a session here"
   (pick a directory → create workspace → start session). All CLI execution
-  goes through the package's own fenced host routes (`/ws/status`, `/ws/run`,
-  `/ws/install`: loopback + same-origin fence, subcommand whitelist, `spawn`
-  without a shell, timeouts and output caps); a missing CLI degrades to
+  goes through the package's own fenced async host routes (`/dsh-glass-theme/ws/*`
+  using `node:fs/promises`, cached command/shim state, `Buffer[]` stdout capture,
+  per-CLI concurrency semaphores, request-abort/dispose child termination, and
+  `DSH_HOME` / `ctx.get("dshHomePath")`-scoped storage); a missing CLI degrades to
   clearly-marked demo data with a one-click managed install (`npm i -g
-  @wecom/cli`, or a checksum-verified GitHub download into `~/.dsh/bin` for
+  @wecom/cli`, or a checksum-verified GitHub download into `$DSH_HOME/bin` for
   tapd). See [docs/WORKSPACE.md](docs/WORKSPACE.md).
+- **Retires custom Team Mode and legacy upstream baggage.** Removes the self-built
+  `src/team.js` / `team-store.js` / `team-live.js` subsystem in favor of native DSH
+  0.2.2+ Agent Team, and prunes unused legacy `dsh-claude-style` host modules
+  (`brand`, `hdsl`, `peakrate`, `search`, `usage`), routes, preference keys, and
+  `vendor/` static assets.
 - **Answers the accessibility questions**: `prefers-reduced-transparency`,
   `prefers-contrast`, `prefers-reduced-motion`, `hover: none`, and keyboard-only
   focus rings (gated on input modality, so a pointer user never sees one).
@@ -101,25 +117,26 @@ releases; storefronts serve it instead of a build-from-source command.
 3. Restart the Harness.
 
 The restart is not optional: the plugin roster is composed from the profile
-before the window opens, and the host half (routes, peak-rate cache, usage
-ledger) is mounted at boot. Nothing in the shipped app is modified — removing
-the folder and the bundle entry restores the stock interface exactly.
+before the window opens, and the host half (`/dsh-glass-theme/ws/*` workspace
+routes and volatile preference schema) is mounted at boot. Nothing in the
+shipped app is modified — removing the folder and the bundle entry restores
+the stock interface exactly.
 
 ## Layout
 
 ```
-src/css/               the 16 stylesheets, in cascade order
-src/client.js          mounts the sheets, tracks modality, wires the layers
+src/css/               15 stylesheets (11 core + 4 lazy optional sheets)
+src/client.js          event-driven mount (NodeList-safe MutationObserver, lazy sheets), modality, layers
 src/catalog.js         the model catalogue: providers, families, descriptions, pricing
-src/picker.js          the ported model picker (React, mounted into the model slot)
-src/stats.js           the merged context/usage panel
+src/picker.js          ported model picker (React, O(days) peak schedule, model.options passthrough)
+src/stats.js           reactive merged context/usage panel (ResizeObserver + rAF/250ms throttle)
 src/settings-section.js the skin's settings page
 src/workspace.js       the 工作空间 workbench page (tapd + wecom-cli)
-src/host/              the host half: routes, peak-rate catalogue, usage ledger, workspace CLI executor
-lib/client.js          build output (generated)
-lib/host/              build output of src/host (generated)
-vendor/                the reference package's data files and assets (MIT, see LICENSE-reference.txt)
+src/host/              7 async host modules (DSH_HOME paths, /ws/* CLI executor & image proxy)
+lib/client.js          minified build output (434.0 KB — 129.4 KB core.css + 4 lazy sheets + JS)
+lib/host/              build copy of src/host (104.3 KB across 7 modules; lib/ total 538.3 KB)
 tools/                 build + verification tooling
+tests/                 node:test unit, runtime, and headless CSS suites (`npm test`)
 docs/                  feature documents (WORKSPACE.md)
 ```
 
@@ -138,6 +155,7 @@ node tools/host-check.mjs   # the host half registers its routes without throwin
 node tools/ws-check.mjs     # the workspace CLI routes: fence, whitelist, probe, caps (mock server)
 node tools/ws-render.mjs    # source render smoke test, including explicit open-case handlers
 node tools/ws-rich-check.mjs # the detail panel's rich description: sanitizer, markdown, show unwrap
+npm test                    # unit, token/CSS performance, and runtime lifecycle tests (`tests/*.test.mjs`)
 node tools/ws-package-check.mjs dsh-glass-theme-0.2.3.tgz # published bundle regression
 ```
 
@@ -352,8 +370,8 @@ All skin-owned popovers, dialogs, drawers, and menus register with a unified coo
    not.
 25. **Glass is a material for instruments, not for lists.** The pane is opaque
    and scrolls; one static ambient light field sits behind it (`.lgws-ambient`,
-   blurred radial gradients, `aria-hidden`); the toolbar pill, project menu,
-   count cards and dialogs float over that field with `backdrop-filter: blur()
+   multi-stop radial gradients without `filter: blur`, `aria-hidden`); the toolbar pill, project menu,
+   count cards and dialogs float over that field with calibrated `backdrop-filter: blur()
    saturate()` plus a translucent fill, a 0.5px top specular and a 0.5px hairline.
    Rows, inputs and search fields stay opaque: frosting dense text costs
    legibility and buys nothing. Concentric radii (`inner = outer − padding`),

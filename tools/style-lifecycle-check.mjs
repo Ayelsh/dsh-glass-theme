@@ -155,7 +155,8 @@ class El {
 		this.nodeName = String(tag).toUpperCase();
 		this.tagName = this.nodeName;
 		this.parentNode = null;
-		this.childNodes = [];
+		this._childList = [];
+		this.childNodes = this._childList;
 		this.attributes = new Map();
 		this._text = '';
 		const self = this;
@@ -180,13 +181,13 @@ class El {
 		return this._text;
 	}
 	set textContent(value) {
-		this.childNodes.length = 0;
+		this._childList.length = 0;
 		this._text = String(value ?? '');
 		if (this.tagName === 'STYLE') this._world.styleWrite(`text:${this.attributes.get('data-plugin-css') ?? 'host'}`);
 	}
 
 	get lastElementChild() {
-		for (let i = this.childNodes.length - 1; i >= 0; i--) if (this.childNodes[i].nodeType === 1) return this.childNodes[i];
+		for (let i = this._childList.length - 1; i >= 0; i--) if (this._childList[i].nodeType === 1) return this._childList[i];
 		return null;
 	}
 
@@ -228,20 +229,37 @@ class El {
 	appendChild(child) {
 		const old = child.parentNode;
 		if (old !== null) {
-			const at = old.childNodes.indexOf(child);
-			if (at >= 0) old.childNodes.splice(at, 1);
+			const at = old._childList.indexOf(child);
+			if (at >= 0) old._childList.splice(at, 1);
 			old._emit({ target: old, addedNodes: [], removedNodes: [child] });
 		}
-		this.childNodes.push(child);
+		this._childList.push(child);
 		child.parentNode = this;
 		this._emit({ target: this, addedNodes: [child], removedNodes: [] });
 		if (child.tagName === 'STYLE') this._world.styleWrite(`append:${child.getAttribute('data-plugin-css') ?? 'host'}`);
 		return child;
 	}
 
+	insertBefore(child, ref) {
+		if (ref === null || ref === undefined) return this.appendChild(child);
+		const old = child.parentNode;
+		if (old !== null) {
+			const at = old._childList.indexOf(child);
+			if (at >= 0) old._childList.splice(at, 1);
+			old._emit({ target: old, addedNodes: [], removedNodes: [child] });
+		}
+		const targetAt = this._childList.indexOf(ref);
+		if (targetAt >= 0) this._childList.splice(targetAt, 0, child);
+		else this._childList.push(child);
+		child.parentNode = this;
+		this._emit({ target: this, addedNodes: [child], removedNodes: [] });
+		if (child.tagName === 'STYLE') this._world.styleWrite(`insert:${child.getAttribute('data-plugin-css') ?? 'host'}`);
+		return child;
+	}
+
 	removeChild(child) {
-		const at = this.childNodes.indexOf(child);
-		if (at >= 0) this.childNodes.splice(at, 1);
+		const at = this._childList.indexOf(child);
+		if (at >= 0) this._childList.splice(at, 1);
 		child.parentNode = null;
 		this._emit({ target: this, addedNodes: [], removedNodes: [child] });
 		if (child.tagName === 'STYLE') this._world.styleWrite(`remove:${child.getAttribute('data-plugin-css') ?? 'host'}`);
@@ -302,9 +320,23 @@ const matches = (el, selector) => {
 	return false;
 };
 
+const asNodeList = (list) => {
+	const nl = {
+		item: (idx) => list[idx] ?? null,
+		[Symbol.iterator]: () => list[Symbol.iterator](),
+	};
+	Object.defineProperty(nl, 'length', { get: () => list.length });
+	return new Proxy(nl, {
+		get(target, prop) {
+			if (typeof prop === 'string' && /^\d+$/.test(prop)) return list[Number(prop)];
+			return Reflect.get(target, prop);
+		},
+	});
+};
+
 const collectTree = (root, out) => {
 	if (root === null || root === undefined || typeof root !== 'object') return out;
-	for (const child of root.childNodes ?? []) collectTree(child, out);
+	for (const child of root._childList ?? root.childNodes ?? []) collectTree(child, out);
 	out.push(root);
 	return out;
 };
@@ -348,6 +380,7 @@ const makeWorld = ({ mutationObserver = true, animationFrames = true } = {}) => 
 	world.documentElement = documentElement;
 	world.head = head;
 
+	const docListeners = new Map();
 	world.document = {
 		nodeType: 9,
 		visibilityState: 'visible',
@@ -391,8 +424,16 @@ const makeWorld = ({ mutationObserver = true, animationFrames = true } = {}) => 
 			}
 			return out;
 		},
-		addEventListener() {},
-		removeEventListener() {},
+		addEventListener(type, fn) {
+			if (!docListeners.has(type)) docListeners.set(type, new Set());
+			docListeners.get(type).add(fn);
+		},
+		removeEventListener(type, fn) {
+			docListeners.get(type)?.delete(fn);
+		},
+		dispatchEvent(event) {
+			for (const fn of [...(docListeners.get(event.type) ?? [])]) fn(event);
+		},
 	};
 
 	class FakeMutationObserver {
@@ -453,6 +494,8 @@ const makeWorld = ({ mutationObserver = true, animationFrames = true } = {}) => 
 	let timeSeq = 0;
 	let now = 0;
 	const timers = new Map();
+	world.timers = timers;
+	world.activeIntervals = () => [...timers.values()].filter((t) => t.interval).length;
 	world.setTimeout = (fn, ms) => {
 		const id = ++timeSeq;
 		timers.set(id, { at: now + Math.max(0, Math.floor(ms) || 0), fn, interval: false });
@@ -572,7 +615,7 @@ const applyBundle = (world) => {
  * ==================================================================== */
 
 const skinTags = (world) =>
-	world.head.childNodes.filter(
+	world.head._childList.filter(
 		(node) =>
 			node.nodeType === 1 &&
 			node.tagName === 'STYLE' &&
@@ -581,7 +624,7 @@ const skinTags = (world) =>
 	);
 
 const hostSheets = (world) =>
-	world.head.childNodes.filter((node) => {
+	world.head._childList.filter((node) => {
 		if (node.nodeType !== 1) return false;
 		if (node.tagName === 'STYLE') return node.getAttribute('data-plugin') !== PACKAGE;
 		if (node.tagName === 'LINK') return /\bstylesheet\b/i.test(String(node.getAttribute('rel') ?? ''));
@@ -591,7 +634,7 @@ const hostSheets = (world) =>
 const assertSettled = (world, declaredOrder) => {
 	const tags = skinTags(world);
 	if (tags.length !== declaredOrder.length) {
-		throw new Error(`expected ${declaredOrder.length} skin sheets, found ${tags.length}`);
+		throw new Error(`expected ${declaredOrder.length} skin sheets, found ${tags.length} (${tags.map((t) => t.getAttribute('data-plugin-css')).join(', ')})`);
 	}
 	const ids = tags.map((tag) => tag.getAttribute('data-plugin-css'));
 	if (new Set(ids).size !== ids.length) throw new Error(`duplicate sheet ids: ${ids.join(', ')}`);
@@ -602,9 +645,9 @@ const assertSettled = (world, declaredOrder) => {
 		if (!tag.textContent || tag.textContent.length === 0) throw new Error(`sheet ${tag.getAttribute('data-plugin-css')} is empty`);
 	}
 	/* No host stylesheet may follow the first skin sheet. */
-	const first = world.head.childNodes.indexOf(tags[0]);
+	const first = world.head._childList.indexOf(tags[0]);
 	for (const host of hostSheets(world)) {
-		if (world.head.childNodes.indexOf(host) > first) {
+		if (world.head._childList.indexOf(host) > first) {
 			throw new Error('a host stylesheet sits after the skin sheets');
 		}
 	}
@@ -657,22 +700,26 @@ scenarios.push(async () => {
 	return `regression reproduced: original wrote ${frameDelta} more times over 8 idle frames and ${tickDelta} more over 3 idle ticks with no external change`;
 });
 
-/** 2. Startup settles with no external changes. */
+/** 2. Startup settles with no external changes (cold chat loads only core.css). */
 scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
-	if (declared.length < 9) throw new Error(`expected the full sheet set, found ${declared.length}`);
+	if (declared.length !== 1 || declared[0] !== `${PACKAGE}/core.css`) {
+		throw new Error(`expected only core.css on cold boot, found ${declared.join(', ')}`);
+	}
 	assertSettled(world, declared);
 	const delta = world.mark();
 	world.pumpFrames(10);
-	world.advance(750 * 3);
-	if (delta() !== 0) throw new Error(`startup never settled: ${delta()} extra style writes over 10 frames + 3 ticks (first: ${world.writeLog.slice(-delta())[0]})`);
+	world.advance(5000 * 2);
+	if (delta() !== 0) throw new Error(`startup never settled: ${delta()} extra style writes over 10 frames + ticks (first: ${world.writeLog.slice(-delta())[0]})`);
 	assertSettled(world, declared);
 	dispose();
 	if (skinTags(world).length !== 0) throw new Error('disposal left sheets behind');
-	return `settled: 0 writes over 10 frames + 3 ticks, ${declared.length} sheets in order`;
+	return `settled: 0 writes over 10 frames + 10s idle, core sheet only`;
 });
 
 /** 3. A batch of host styles arrives together. */
@@ -680,6 +727,8 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
 	const extraA = hostStyle(world);
 	const extraB = hostStyle(world);
@@ -702,7 +751,7 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
-	const before = skinTags(world).map((tag) => world.head.childNodes.indexOf(tag));
+	const before = skinTags(world).map((tag) => world.head._childList.indexOf(tag));
 	const meta = world.document.createElement('meta');
 	const script = world.document.createElement('script');
 	world.head.appendChild(meta);
@@ -711,7 +760,7 @@ scenarios.push(async () => {
 	world.pumpFrames(10);
 	world.advance(750 * 3);
 	if (delta() !== 0) throw new Error(`unrelated trailing nodes caused ${delta()} style writes`);
-	const after = skinTags(world).map((tag) => world.head.childNodes.indexOf(tag));
+	const after = skinTags(world).map((tag) => world.head._childList.indexOf(tag));
 	if (before.join(',') !== after.join(',')) throw new Error('skin sheets were moved because a script was last');
 	dispose();
 	return 'trailing meta/script nodes caused zero moves';
@@ -722,13 +771,15 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
-	skinTags(world)[5].remove();
+	skinTags(world)[0].remove();
 	world.pumpFrames(3);
 	assertSettled(world, declared);
 	const idle = world.mark();
 	world.pumpFrames(10);
-	world.advance(750 * 3);
+	world.advance(5000 * 2);
 	if (idle() !== 0) throw new Error(`removal repair did not settle: ${idle()} extra writes`);
 	dispose();
 	return 'single sheet removal restored once and re-converged';
@@ -739,6 +790,8 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
 	for (const tag of skinTags(world)) tag.remove();
 	world.pumpFrames(3);
@@ -756,6 +809,8 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
 	const oldHead = world.head;
 	const newHead = new El(world, 'head');
@@ -779,22 +834,23 @@ scenarios.push(async () => {
 	return 'replaced head rebuilt, observation reconnected, cascade preserved';
 });
 
-/** 8. No MutationObserver: the visible-document interval still recovers. */
+/** 8. No MutationObserver: the visible-document fallback interval still recovers. */
 scenarios.push(async () => {
 	const world = makeWorld({ mutationObserver: false });
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && t.every === 5000);
+	if (styleTimers.length !== 1) throw new Error(`expected 1 5000ms fallback interval without MutationObserver, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
 	assertSettled(world, declared);
-	skinTags(world)[2].remove();
-	const delta = world.mark();
-	world.advance(750);
+	skinTags(world)[0].remove();
+	world.advance(5000);
 	assertSettled(world, declared);
 	const idle = world.mark();
-	world.advance(750 * 3);
+	world.advance(5000 * 2);
 	if (idle() !== 0) throw new Error(`interval kept rewriting a correct set: ${idle()} writes`);
 	dispose();
-	return 'without mutation observation the 750ms check restored the sheet and stopped';
+	return 'without mutation observation the fallback interval restored the sheet and stopped';
 });
 
 /** 9. No animation frames: repair falls back to the timeout scheduler. */
@@ -860,16 +916,101 @@ scenarios.push(async () => {
 	const world = makeWorld();
 	const dispose = applyBundle(world);
 	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
 	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
 	world.document.visibilityState = 'hidden';
-	skinTags(world)[1].remove();
-	world.advance(750 * 2);
-	if (skinTags(world).length !== declared.length - 1) throw new Error('hidden document was repaired anyway');
+	skinTags(world)[0].remove();
+	world.pumpFrames(4);
+	world.advance(5000);
+	if (skinTags(world).length !== 0) throw new Error('hidden document was repaired anyway');
 	world.document.visibilityState = 'visible';
-	world.advance(750);
+	world.document.dispatchEvent({ type: 'visibilitychange' });
+	world.pumpFrames(2);
 	assertSettled(world, declared);
 	dispose();
-	return 'hidden deferred recovery; visible restored it';
+	return 'hidden deferred recovery; visibilitychange restored it';
+});
+
+/** 13. Real browser NodeList stub (Array.isArray === false, no .filter): settles with 0 post-settle writes and 0 intervals. */
+scenarios.push(async () => {
+	const world = makeWorld();
+	world.head.childNodes = asNodeList(world.head._childList);
+	if (Array.isArray(world.head.childNodes) !== false) throw new Error('stub childNodes must not be an Array');
+	if (typeof world.head.childNodes.filter === 'function') throw new Error('stub childNodes must not have .filter');
+	const dispose = applyBundle(world);
+	world.pumpFrames(2);
+	const styleTimers = [...world.timers.values()].filter((t) => t.interval && (t.every === 750 || t.every === 5000));
+	if (styleTimers.length !== 0) throw new Error(`expected 0 style polling intervals when MutationObserver exists, found ${styleTimers.length}`);
+	const declared = skinTags(world).map((tag) => tag.getAttribute('data-plugin-css'));
+	assertSettled(world, declared);
+	const idle = world.mark();
+	world.pumpFrames(10);
+	world.advance(5000 * 2);
+	if (idle() !== 0) throw new Error(`NodeList childNodes never settled: ${idle()} extra writes`);
+	dispose();
+	return 'non-Array NodeList childNodes settled with 0 post-settle writes';
+});
+
+/** 14. Lazy optional sheets mount synchronously in declared order without disturbing core.css. */
+scenarios.push(async () => {
+	const world = makeWorld();
+	world.head.childNodes = asNodeList(world.head._childList);
+	const dispose = applyBundle(world);
+	world.pumpFrames(2);
+	assertSettled(world, [`${PACKAGE}/core.css`]);
+
+	const coreNode = skinTags(world)[0];
+	const beforeCoreRef = coreNode;
+
+	// Activate settings.css via Settings panel surface appearing on document.body
+	const settingsPanel = world.document.createElement('div');
+	settingsPanel.setAttribute('class', 'AnXs9G_panel');
+	world.document.body.appendChild(settingsPanel);
+	const afterSettingsMark = world.mark();
+	world.pumpFrames(1);
+	assertSettled(world, [`${PACKAGE}/core.css`, `${PACKAGE}/settings.css`]);
+	if (skinTags(world)[0] !== beforeCoreRef) throw new Error('core.css node was replaced');
+	if (world.writeLog.some((w) => w.endsWith(':core.css') && world.writeLog.indexOf(w) > 1)) {
+		throw new Error('activating settings.css re-wrote core.css');
+	}
+
+	// Activate workspace.css (declared AFTER settings.css)
+	const wsRoot = world.document.createElement('div');
+	wsRoot.setAttribute('class', 'lgwsp-workspace-shell');
+	world.document.body.appendChild(wsRoot);
+	world.pumpFrames(1);
+	assertSettled(world, [`${PACKAGE}/core.css`, `${PACKAGE}/settings.css`, `${PACKAGE}/workspace.css`]);
+
+	// Activate settings-section.css (declared BEFORE settings.css) -> inserted between core.css and settings.css
+	const secRoot = world.document.createElement('div');
+	secRoot.setAttribute('class', 'lg-settings');
+	world.document.body.appendChild(secRoot);
+	world.pumpFrames(1);
+	assertSettled(world, [
+		`${PACKAGE}/core.css`,
+		`${PACKAGE}/settings-section.css`,
+		`${PACKAGE}/settings.css`,
+		`${PACKAGE}/workspace.css`,
+	]);
+
+	// Removing settings.css restores it in place without moving core.css
+	skinTags(world)[2].remove();
+	world.pumpFrames(2);
+	assertSettled(world, [
+		`${PACKAGE}/core.css`,
+		`${PACKAGE}/settings-section.css`,
+		`${PACKAGE}/settings.css`,
+		`${PACKAGE}/workspace.css`,
+	]);
+
+	const idle = world.mark();
+	world.pumpFrames(10);
+	world.advance(5000 * 2);
+	if (idle() !== 0) throw new Error(`lazy mount never settled: ${idle()} extra writes`);
+	dispose();
+	void afterSettingsMark;
+	return 'lazy optional sheets mounted in declared order with 0 post-settle writes';
 });
 
 /* ==================================================================== *

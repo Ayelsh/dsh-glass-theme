@@ -14,14 +14,22 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  MAX_CLI_CONCURRENCY,
+  fetchTapdImage,
+  isSafeHomeSubpath,
   launchPlan,
   parseChecksums,
+  readWsState,
   registerWorkspaceRoutes,
   startLoginChild,
   validateExternalUrl,
   validateImagePath,
   wecomLoginQrFile,
+  writeWsState,
+  wsStatePath,
 } from "../src/host/workspace.js";
+import { cachePath, readJsonDocument, writeJsonDocument } from "../src/host/cache-file.js";
+import { harnessPath } from "../src/host/harness-home.js";
 
 const unhandled = [];
 process.on("unhandledRejection", (reason) => unhandled.push(reason));
@@ -113,7 +121,15 @@ const request = async (method, path, body, remoteAddress = "127.0.0.1") => {
     req.emit("data", buffer);
     req.emit("end");
   }
-  await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 30_000))]);
+  let guardTimer;
+  await Promise.race([
+    settled,
+    new Promise((resolve) => {
+      guardTimer = setTimeout(resolve, 30_000);
+      guardTimer.unref?.();
+    }),
+  ]);
+  clearTimeout(guardTimer);
   let json = null;
   try {
     json = res.body === "" ? null : JSON.parse(res.body);
@@ -164,7 +180,11 @@ const request = async (method, path, body, remoteAddress = "127.0.0.1") => {
 }
 {
   const { res, json } = await request("POST", "/dsh-glass-theme/ws/run", JSON.stringify({ cli: "tapd", args: ["--help"] }));
-  check("run: a lone --help is accepted (tapd answers it, `tapd help` does not)", res.status === 200, `got ${res.status} ${json?.error}`);
+  check(
+    "run: a lone --help is accepted (tapd answers it, `tapd help` does not)",
+    res.status === 200 || (res.status === 503 && String(json?.error ?? "").includes("not installed")),
+    `got ${res.status} ${json?.error}`,
+  );
 }
 {
   const { res, json } = await request("POST", "/dsh-glass-theme/ws/run", JSON.stringify({ cli: "tapd", args: ["--nope"] }));
@@ -172,7 +192,11 @@ const request = async (method, path, body, remoteAddress = "127.0.0.1") => {
 }
 {
   const { res, json } = await request("POST", "/dsh-glass-theme/ws/run", JSON.stringify({ cli: "tapd", args: ["workitem-type", "list"] }));
-  check("run: workitem-type is runnable (status-map needs it)", res.status === 200, `got ${res.status} ${json?.error}`);
+  check(
+    "run: workitem-type is runnable (status-map needs it)",
+    res.status === 200 || (res.status === 503 && String(json?.error ?? "").includes("not installed")),
+    `got ${res.status} ${json?.error}`,
+  );
 }
 {
   const { res, json } = await request("POST", "/dsh-glass-theme/ws/run", "not json");
@@ -560,10 +584,12 @@ if (process.platform === "win32") {
 {
   // The expected state depends on what THIS machine has, so the check stays
   // green when the developer already has TAPD credentials configured.
+  const { json: statusJson } = await request("GET", "/dsh-glass-theme/ws/status");
+  const tapdAvailable = statusJson?.clis?.tapd?.available === true;
   const envToken = process.env.TAPD_ACCESS_TOKEN;
   const hasCredentials =
     (typeof envToken === "string" && envToken.trim() !== "") || existsSync(join(homedir(), ".tapd.json"));
-  const expected = hasCredentials ? "authorized" : "unauthorized";
+  const expected = !tapdAvailable ? "unavailable" : hasCredentials ? "authorized" : "unauthorized";
   const { res, json } = await request("GET", "/dsh-glass-theme/ws/login-state?cli=tapd");
   check(
     "login-state: tapd reports its auth state",
@@ -601,13 +627,13 @@ if (process.platform === "win32") {
   const source = readFileSync(new URL("../src/host/workspace.js", import.meta.url), "utf8");
   check(
     "login: tapd workspace switch is wired to `workspace switch <id>`",
-    /switchTapdWorkspace\(resolved, workspaceId\)/.test(source) &&
+    /switchTapdWorkspace\(resolved, workspaceId(?:\)|,)/.test(source) &&
       /\["workspace", "switch", workspaceId\]/.test(source),
   );
   check(
     "login: tapd reports a missing workspace instead of a bare 已登录",
     /workspace:\s*authorized\s*\n?\s*\?\s*\{\s*state:\s*workspaceId === "" \? "missing" : "configured"/.test(source) &&
-      /tapdWorkspaceAssist\(resolved, \{ auto: true \}\)/.test(source),
+      /tapdWorkspaceAssist\(resolved, \{ auto: true \}(?:\)|,)/.test(source),
   );
 }
 {
@@ -633,6 +659,7 @@ if (process.platform === "win32") {
   // (a PNG signature is all the route looks at) so no real CLI is needed.
   const file = wecomLoginQrFile();
   try {
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     const { res } = await request("GET", "/dsh-glass-theme/ws/login-qr?cli=wecom");
     check(
@@ -912,6 +939,374 @@ if (process.platform === "win32") {
   );
 
   rmSync(dir, { recursive: true, force: true });
+}
+
+// 14d. DSH_HOME & ctx.get("dshHomePath") path routing + Windows backslash image cleanup
+{
+  const prevDshHome = process.env.DSH_HOME;
+  const customHome = join(tmpdir(), `lgws-dsh-home-${process.pid}`);
+  try {
+    process.env.DSH_HOME = customHome;
+    check(
+      "dsh_home: harnessPath & wsStatePath honor custom DSH_HOME",
+      harnessPath(undefined, "bin") === join(customHome, "bin") &&
+        wsStatePath() === join(customHome, "dsh-glass-theme-ws.json") &&
+        wecomLoginQrFile() === join(customHome, "tmp", "dsh-glass-theme-wecom-login.png"),
+      JSON.stringify({ harness: harnessPath(undefined, "bin"), ws: wsStatePath(), qr: wecomLoginQrFile() }),
+    );
+    process.env.DSH_HOME = "   ";
+    check(
+      "dsh_home: blank DSH_HOME falls back to ~/.dsh",
+      harnessPath(undefined, "bin") === join(homedir(), ".dsh", "bin"),
+      harnessPath(undefined, "bin"),
+    );
+    const ctxHome = join(tmpdir(), `lgws-ctx-home-${process.pid}`);
+    const customCtx = {
+      get(name) {
+        if (name === "dshHomePath") return (...segs) => join(ctxHome, ...segs);
+        return undefined;
+      },
+    };
+    const diagRoutes = new Map();
+    let disposeDiag = null;
+    registerWorkspaceRoutes(
+      customCtx,
+      {
+        effect(fn) {
+          disposeDiag = fn();
+        },
+        webServer: {
+          register(route) {
+            diagRoutes.set(route.path, route);
+            return () => diagRoutes.delete(route.path);
+          },
+        },
+      },
+      { tapdCommand: "", wecomCommand: "" },
+    );
+    const diagReq = newEventRequest("POST", "/dsh-glass-theme/ws/diag");
+    const diagRes = makeRes();
+    const diagSettled = new Promise((r) => {
+      diagRes.finished = r;
+    });
+    diagRoutes.get("/dsh-glass-theme/ws/diag").handler(diagReq, diagRes);
+    await new Promise((r) => setImmediate(r));
+    diagReq.emit("data", Buffer.from(JSON.stringify({ ping: 1 })));
+    diagReq.emit("end");
+    await diagSettled;
+    const expectedDiag = join(ctxHome, "tmp", "dsh-glass-theme-diag.json");
+    check(
+      "dsh_home: diag route writes under ctx dshHomePath",
+      diagRes.status === 200 && existsSync(expectedDiag),
+      `status=${diagRes.status} file=${expectedDiag}`,
+    );
+    if (typeof disposeDiag === "function") disposeDiag();
+    rmSync(ctxHome, { recursive: true, force: true });
+  } finally {
+    if (prevDshHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = prevDshHome;
+  }
+
+  const fakeHome = join(tmpdir(), `lgws-img-home-${process.pid}`);
+  mkdirSync(fakeHome, { recursive: true });
+  const insideBackslash = `${fakeHome}\\nested\\capture.png`;
+  check(
+    "image cleanup: accepts Windows backslash path inside home",
+    isSafeHomeSubpath(insideBackslash, fakeHome) === true &&
+      isSafeHomeSubpath(`${fakeHome}/nested/capture.png`, fakeHome) === true,
+  );
+  check(
+    "image cleanup: rejects home root, sibling prefix, traversal, and other drive",
+    isSafeHomeSubpath(fakeHome, fakeHome) === false &&
+      isSafeHomeSubpath(`${fakeHome}2\\capture.png`, fakeHome) === false &&
+      isSafeHomeSubpath(`${fakeHome}\\..\\secret.png`, fakeHome) === false &&
+      isSafeHomeSubpath("Z:\\outside\\capture.png", fakeHome) === false,
+  );
+  if (process.platform === "win32") {
+    const localCopy = join(fakeHome, "tapd-local-copy.png");
+    writeFileSync(localCopy, Buffer.from([1, 2, 3, 4]));
+    const script = join(fakeHome, "fake-tapd-img.js");
+    writeFileSync(
+      script,
+      `process.stdout.write(JSON.stringify({ download_url: "https://file.tapd.cn/test.png", value: ${JSON.stringify(localCopy)} }));`,
+    );
+    const shim = join(fakeHome, "fake-tapd-img.cmd");
+    writeFileSync(
+      shim,
+      ["@ECHO off", "GOTO start", ":find_dp0", "SET dp0=%~dp0", "EXIT /b", ":start", "SETLOCAL", "CALL :find_dp0", '"%_prog%" "%dp0%\\fake-tapd-img.js" %*'].join("\r\n"),
+    );
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      ok: true,
+      headers: new Headers({ "content-type": "image/png" }),
+      async arrayBuffer() {
+        return Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer;
+      },
+    });
+    try {
+      const img = await fetchTapdImage(shim, "/tfl/captures/test.png", { baseHome: fakeHome });
+      check(
+        "image cleanup: fetchTapdImage deletes Windows backslash local copy",
+        img.type === "image/png" && !existsSync(localCopy),
+        `type=${img.type} exists=${existsSync(localCopy)}`,
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  }
+  rmSync(fakeHome, { recursive: true, force: true });
+}
+
+// 14e. Async cache-file, wsState cache, image dedup/LRU, concurrency semaphore,
+//      UTF-8 multi-byte chunk splitting, and request-abort / dispose termination
+{
+  const perfDir = join(tmpdir(), `lgws-perf-${process.pid}`);
+  mkdirSync(perfDir, { recursive: true });
+  const prevDsh = process.env.DSH_HOME;
+  process.env.DSH_HOME = perfDir;
+  try {
+    const docFile = cachePath(undefined, "state-test.json");
+    const wrote = await writeJsonDocument(ctx, docFile, "state test", { ok: true, n: 42 });
+    const readBack = await readJsonDocument(ctx, docFile, "state test");
+    const missing = await readJsonDocument(ctx, join(perfDir, "does-not-exist.json"), "missing");
+    check(
+      "cache-file: async writeJsonDocument/readJsonDocument round-trips",
+      wrote === true && readBack?.n === 42 && missing === undefined,
+      JSON.stringify({ wrote, readBack, missing }),
+    );
+
+    await writeWsState(undefined, { tapdCommand: "tapd-cached-check" });
+    const s1 = await readWsState(undefined);
+    const s2 = await readWsState(undefined);
+    check(
+      "wsState: readWsState hits memory cache without re-reading disk",
+      s1 === s2 && s1.tapdCommand === "tapd-cached-check",
+      JSON.stringify(s1),
+    );
+  } finally {
+    if (prevDsh === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = prevDsh;
+  }
+
+  if (process.platform === "win32") {
+    // Dedup + LRU cache in fetchTapdImage
+    const countFile = join(perfDir, "img-calls.txt");
+    const dedupScript = join(perfDir, "dedup-tapd.js");
+    writeFileSync(
+      dedupScript,
+      [
+        "const fs = require('node:fs');",
+        `fs.appendFileSync(${JSON.stringify(countFile)}, '1\\n');`,
+        "setTimeout(() => {",
+        "  process.stdout.write(JSON.stringify({ download_url: 'https://file.tapd.cn/dedup.png' }));",
+        "}, 60);",
+      ].join("\n"),
+    );
+    const dedupShim = join(perfDir, "dedup-tapd.cmd");
+    writeFileSync(
+      dedupShim,
+      ["@ECHO off", "GOTO start", ":find_dp0", "SET dp0=%~dp0", "EXIT /b", ":start", "SETLOCAL", "CALL :find_dp0", '"%_prog%" "%dp0%\\dedup-tapd.js" %*'].join("\r\n"),
+    );
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      ok: true,
+      headers: new Headers({ "content-type": "image/png" }),
+      async arrayBuffer() {
+        return Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer;
+      },
+    });
+    try {
+      const [a, b] = await Promise.all([
+        fetchTapdImage(dedupShim, "/tfl/captures/dedup.png"),
+        fetchTapdImage(dedupShim, "/tfl/captures/dedup.png"),
+      ]);
+      const c = await fetchTapdImage(dedupShim, "/tfl/captures/dedup.png");
+      const calls = readFileSync(countFile, "utf8").trim().split(/\r?\n/).filter(Boolean).length;
+      check(
+        "image: in-flight dedup & LRU cache invoke CLI only once across 3 requests",
+        a.type === "image/png" && b.bytes.byteLength === c.bytes.byteLength && calls === 1,
+        `calls=${calls}`,
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+
+    // Concurrency semaphore + UTF-8 multi-byte chunk splitting + abort/dispose child termination
+    const activeDir = join(perfDir, "slots");
+    mkdirSync(activeDir, { recursive: true });
+    const maxLog = join(perfDir, "concurrency.log");
+    const perfScript = join(perfDir, "perf-cli.js");
+    writeFileSync(
+      perfScript,
+      [
+        "const fs = require('node:fs');",
+        "const path = require('node:path');",
+        "const a = process.argv.slice(2);",
+        "if (a[0] === 'bug' && a[1] === 'utf8') {",
+        "  const payload = Buffer.from(JSON.stringify({ text: '覆盖率100%🎉' }), 'utf8');",
+        "  process.stdout.write(payload.subarray(0, 11));",
+        "  setTimeout(() => process.stdout.write(payload.subarray(11, 13)), 15);",
+        "  setTimeout(() => process.stdout.write(payload.subarray(13, 19)), 30);",
+        "  setTimeout(() => process.stdout.end(payload.subarray(19)), 45);",
+        "} else if (a[0] === 'bug' && a[1] === 'sleep') {",
+        "  fs.writeFileSync(a[2], String(process.pid));",
+        "  setTimeout(() => process.stdout.write('done'), 20000);",
+        "} else if (a[0] === 'bug' && a[1] === 'slot') {",
+        "  const slotFile = path.join(a[2], `${a[3]}.lock`);",
+        "  fs.writeFileSync(slotFile, String(process.pid));",
+        "  const count = fs.readdirSync(a[2]).length;",
+        `  fs.appendFileSync(${JSON.stringify(maxLog)}, String(count) + '\\n');`,
+        "  setTimeout(() => {",
+        "    try { fs.rmSync(slotFile, { force: true }); } catch {}",
+        "    process.stdout.write(JSON.stringify({ idx: a[3], active: count }));",
+        "  }, 200);",
+        "}",
+      ].join("\n"),
+    );
+    const perfShim = join(perfDir, "perf-cli.cmd");
+    writeFileSync(
+      perfShim,
+      ["@ECHO off", "GOTO start", ":find_dp0", "SET dp0=%~dp0", "EXIT /b", ":start", "SETLOCAL", "CALL :find_dp0", '"%_prog%" "%dp0%\\perf-cli.js" %*'].join("\r\n"),
+    );
+
+    const perfRoutes = new Map();
+    let disposePerf = null;
+    registerWorkspaceRoutes(
+      ctx,
+      {
+        effect(fn) {
+          disposePerf = fn();
+        },
+        webServer: {
+          register(route) {
+            perfRoutes.set(route.path, route);
+            return () => perfRoutes.delete(route.path);
+          },
+        },
+      },
+      { tapdCommand: perfShim, wecomCommand: "" },
+    );
+    const perfPost = async (bodyObj, { abortSignal } = {}) => {
+      const req = newEventRequest("POST", "/dsh-glass-theme/ws/run");
+      const res = makeRes();
+      const settled = new Promise((r) => {
+        res.finished = r;
+      });
+      perfRoutes.get("/dsh-glass-theme/ws/run").handler(req, res);
+      const buf = Buffer.from(JSON.stringify(bodyObj));
+      await new Promise((r) => setImmediate(r));
+      req.emit("data", buf);
+      req.emit("end");
+      let guardTimer;
+      if (abortSignal) {
+        abortSignal.addEventListener(
+          "abort",
+          () => {
+            req.emit("aborted");
+            if (res.finished) res.finished();
+          },
+          { once: true },
+        );
+      }
+      await Promise.race([
+        settled,
+        new Promise((r) => {
+          guardTimer = setTimeout(r, 15_000);
+          guardTimer.unref?.();
+        }),
+      ]);
+      clearTimeout(guardTimer);
+      let json = null;
+      try {
+        json = res.body === "" || res.body === null ? null : JSON.parse(res.body);
+      } catch {
+        json = null;
+      }
+      return { req, res, json };
+    };
+
+    // UTF-8 multi-byte split across chunks
+    const utf8Res = await perfPost({ cli: "tapd", args: ["bug", "utf8"] });
+    check(
+      "run: UTF-8 multi-byte chunks reassemble cleanly without U+FFFD",
+      utf8Res.res.status === 200 &&
+        utf8Res.json?.stdout?.json === true &&
+        utf8Res.json?.stdout?.value?.text === "覆盖率100%🎉",
+      JSON.stringify(utf8Res.json?.stdout),
+    );
+
+    // Concurrency bound (8 parallel calls capped at MAX_CLI_CONCURRENCY = 4)
+    const batch = await Promise.all(
+      Array.from({ length: 8 }, (_, idx) => perfPost({ cli: "tapd", args: ["bug", "slot", activeDir, String(idx)] })),
+    );
+    const maxObserved = Math.max(
+      ...readFileSync(maxLog, "utf8")
+        .trim()
+        .split(/\r?\n/)
+        .map((line) => Number(line) || 0),
+    );
+    check(
+      `run: concurrency capped at MAX_CLI_CONCURRENCY (${MAX_CLI_CONCURRENCY})`,
+      batch.every((item) => item.res.status === 200 && item.json?.exitCode === 0) &&
+        maxObserved >= 1 &&
+        maxObserved <= MAX_CLI_CONCURRENCY,
+      `maxObserved=${maxObserved} statuses=${batch.map((b) => b.res.status).join(",")}`,
+    );
+
+    const isPidAlive = (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const waitPidGone = async (pid, budgetMs = 3_000) => {
+      const deadline = Date.now() + budgetMs;
+      while (Date.now() < deadline) {
+        if (!isPidAlive(pid)) return true;
+        await sleep(50);
+      }
+      return !isPidAlive(pid);
+    };
+
+    // Request abort terminates active child process tree
+    const pidFileAbort = join(perfDir, "abort.pid");
+    const abortCtrl = new AbortController();
+    const abortPromise = perfPost({ cli: "tapd", args: ["bug", "sleep", pidFileAbort] }, { abortSignal: abortCtrl.signal });
+    const waitFileStart = Date.now();
+    while (!existsSync(pidFileAbort) && Date.now() - waitFileStart < 4_000) await sleep(30);
+    const abortPid = existsSync(pidFileAbort) ? Number(readFileSync(pidFileAbort, "utf8").trim()) : 0;
+    abortCtrl.abort();
+    const abortGone = abortPid > 0 && (await waitPidGone(abortPid));
+    await sleep(100);
+    check(
+      "run: request abort kills spawned child promptly",
+      abortPid > 0 && abortGone,
+      `pid=${abortPid} gone=${abortGone}`,
+    );
+    void abortPromise;
+
+    // dispose() terminates active children
+    const pidFileDispose = join(perfDir, "dispose.pid");
+    const disposeReq = newEventRequest("POST", "/dsh-glass-theme/ws/run");
+    const disposeRes = makeRes();
+    perfRoutes.get("/dsh-glass-theme/ws/run").handler(disposeReq, disposeRes);
+    await new Promise((r) => setImmediate(r));
+    disposeReq.emit("data", Buffer.from(JSON.stringify({ cli: "tapd", args: ["bug", "sleep", pidFileDispose] })));
+    disposeReq.emit("end");
+    const waitDisposeStart = Date.now();
+    while (!existsSync(pidFileDispose) && Date.now() - waitDisposeStart < 4_000) await sleep(30);
+    const disposePid = existsSync(pidFileDispose) ? Number(readFileSync(pidFileDispose, "utf8").trim()) : 0;
+    if (typeof disposePerf === "function") disposePerf();
+    const disposeGone = disposePid > 0 && (await waitPidGone(disposePid));
+    check(
+      "routes: dispose() kills active child processes",
+      disposePid > 0 && disposeGone,
+      `pid=${disposePid} gone=${disposeGone}`,
+    );
+  }
+  rmSync(perfDir, { recursive: true, force: true });
 }
 
 // 15. nothing above (or anything the routes left running) may reject unhandled

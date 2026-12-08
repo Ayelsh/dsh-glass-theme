@@ -25,9 +25,10 @@
  *
  * Authored as a bare function expression, spliced by tools/build.mjs.
  */
-function createSettingsSection(require, ctx, catalog, prefs) {
+function createSettingsSection(require, ctx, catalog, prefs, shared) {
 	const React = require('react');
 	const h = React.createElement;
+	const { useState, useEffect, useRef } = React;
 
 	/* The key and the cap come from the adapter, which took them from
 	   src/client.js — the same values the picker is built with. A second copy of
@@ -97,47 +98,33 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 	};
 
 	function Section() {
-		const [selection, setSelection] = React.useState(() => (prefs ? prefs.selection() : EMPTY));
-		const [list, setList] = React.useState(() => providers());
+		if (shared && typeof shared.ensureSheet === 'function') {
+			shared.ensureSheet('dsh-glass-theme/settings-section.css');
+			shared.ensureSheet('dsh-glass-theme/settings.css');
+		}
+		const [selection, setSelection] = useState(() => (prefs ? prefs.selection() : EMPTY));
+		const [list, setList] = useState(() => providers());
 		/* null = the provider board; an id = that provider's model list. */
-		const [view, setView] = React.useState(null);
+		const [view, setView] = useState(null);
 		/* The unsaved model choice for the open view: { id, value } where
 		   value is undefined (= 全部) or an array of model ids. */
-		const [draft, setDraft] = React.useState(null);
-		const [workspace, setWorkspace] = React.useState(() => {
+		const [draft, setDraft] = useState(null);
+		const [workspace, setWorkspace] = useState(() => {
 			if (!prefs) return true;
 			const value = prefs.get('workspaceView');
 			return value === undefined ? true : value !== false;
 		});
-		/* The team group mirrors the host prefs the same way: undefined until the
-		   host speaks means the default, and every control writes through the
-		   adapter so the team panel follows instantly. */
-		const [team, setTeam] = React.useState(() => ({ on: true, features: null, autonomyMode: 'observe', watchdog: true }));
-		const readTeam = () => {
-			if (!prefs) return;
-			const on = prefs.get('teamSidebar');
-			const features = prefs.get('teamFeatures');
-			const autonomyMode = prefs.get('teamAutonomyMode');
-			const watchdog = prefs.get('teamWatchdog');
-			setTeam({
-				on: on === undefined ? true : on !== false,
-				features: Array.isArray(features) ? features : null,
-				autonomyMode: autonomyMode === 'auto' ? 'auto' : 'observe',
-				watchdog: watchdog === undefined ? true : watchdog !== false,
-			});
-		};
 
-		/* The adapter is the single source of truth for both preferences: the page
+		/* The adapter is the single source of truth for preferences: the page
 		   re-renders from its published state, not from a local copy, so a write
 		   refused by the host (and the re-read that follows) shows up here, and a
 		   change made in another window does too. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!prefs) return undefined;
 			const read = () => {
 				setSelection(prefs.selection());
 				const value = prefs.get('workspaceView');
 				setWorkspace(value === undefined ? true : value !== false);
-				readTeam();
 			};
 			read();
 			return prefs.subscribe(read);
@@ -145,27 +132,60 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 
 		/* The directory can still be loading when the page opens; a settings page
 		   that says "no providers" on a slow start is a settings page that lies.
-		   Subscribing to the store (when available) updates instantly on directory changes. */
-		React.useEffect(() => {
-			const read = () => setList(providers());
-			read();
+		   Subscribing to the store (and `uiSession.current` for session switches)
+		   updates reactively without polling. */
+		useEffect(() => {
 			let unsubStore = null;
+			let boundDir = null;
+			const read = () => setList(providers());
+			const bind = () => {
+				read();
+				let nextDir = null;
+				try {
+					const ui = ctx.get('uiSession');
+					const value = ui && ui.current ? ui.current.value : null;
+					let sid = null;
+					if (value) sid = value.key !== undefined ? value.key : value.sessionId;
+					const directories = ctx.get('modelDirectories');
+					nextDir = directories && typeof directories.directoryFor === 'function' ? directories.directoryFor(sid) : null;
+				} catch (e) {
+					nextDir = null;
+				}
+				if (nextDir === boundDir) return;
+				if (typeof unsubStore === 'function') {
+					try {
+						unsubStore();
+					} catch (e) {}
+					unsubStore = null;
+				}
+				boundDir = nextDir;
+				if (nextDir && nextDir.store && typeof nextDir.store.subscribe === 'function') {
+					try {
+						unsubStore = nextDir.store.subscribe(read);
+					} catch (e) {
+						unsubStore = null;
+					}
+				}
+			};
+			bind();
+			let unsubSession = null;
 			try {
 				const ui = ctx.get('uiSession');
-				const value = ui && ui.current ? ui.current.value : null;
-				let sid = null;
-				if (value) sid = value.key !== undefined ? value.key : value.sessionId;
-				const directories = ctx.get('modelDirectories');
-				const dir = directories && typeof directories.directoryFor === 'function' ? directories.directoryFor(sid) : null;
-				if (dir && dir.store && typeof dir.store.subscribe === 'function') {
-					unsubStore = dir.store.subscribe(read);
+				if (ui && ui.current && typeof ui.current.subscribe === 'function') {
+					unsubSession = ui.current.subscribe(bind);
 				}
 			} catch (e) {}
-			if (typeof setInterval !== 'function') return unsubStore || undefined;
-			const timer = setInterval(read, 2000);
 			return () => {
-				if (unsubStore) unsubStore();
-				clearInterval(timer);
+				if (typeof unsubSession === 'function') {
+					try {
+						unsubSession();
+					} catch (e) {}
+				}
+				if (typeof unsubStore === 'function') {
+					try {
+						unsubStore();
+					} catch (e) {}
+				}
 			};
 		}, []);
 
@@ -247,12 +267,12 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 		   the old DOM node ensures focus is restored to the newly rendered
 		   provider control after commit/view change, with safe heading fallback
 		   if the provider disappeared. */
-		const returnProviderId = React.useRef(null);
-		const boardRef = React.useRef(null);
+		const returnProviderId = useRef(null);
+		const boardRef = useRef(null);
 		/* Which way the last view change travelled: 'forward' into a provider's
 		   model list, 'back' to the provider list. Emitted as data-lg-direction so
 		   the incoming view slides in from the matching side. */
-		const directionRef = React.useRef(null);
+		const directionRef = useRef(null);
 		const openModels = (provider, element) => {
 			directionRef.current = 'forward';
 			returnProviderId.current = provider ? provider.id : null;
@@ -310,7 +330,7 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 		/* A view swap keeps the scroller's offset; the new view has to start at
 		   its own top, or a 25-model list opens halfway down and reads as a list
 		   with no beginning. */
-		React.useEffect(() => {
+		useEffect(() => {
 			const node = boardRef.current;
 			if (node && typeof node.scrollIntoView === 'function') {
 				try {
@@ -382,113 +402,6 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 					h('span', { className: 'lg-settings-knob' })
 				)
 			)
-		);
-
-		/* The 团队 group: the same honesty as the workspace switch. The switch
-		   removes the whole team surface; the sub-controls below only exist while
-		   it is on, and every one of them writes the matching host preference.
-		   The feature checkboxes name the four surfaces the panel can grow. */
-		const TEAM_FEATURE_ITEMS = [
-			{ id: 'palette', label: '⌘K 面板' },
-			{ id: 'memory', label: '记忆' },
-			{ id: 'sideChat', label: '旁聊' },
-			{ id: 'handoff', label: '交接' },
-		];
-		const featureOn = (id) => (team.features === null ? true : team.features.indexOf(id) >= 0);
-		const toggleTeamFeature = (id) => {
-			if (!prefs) return;
-			const base = team.features === null ? TEAM_FEATURE_ITEMS.map((item) => item.id) : team.features;
-			const next = base.indexOf(id) >= 0 ? base.filter((value) => value !== id) : base.concat(id);
-			prefs.set('teamFeatures', next);
-		};
-		const teamRow = h(
-			'div',
-			{ className: 'lg-settings-utility' + (team.on && prefs ? ' has-features' : '') },
-			h(
-				'div',
-				{ className: 'lg-settings-utilityRow' },
-				h('span', { className: 'lg-settings-utilityGlyph', 'aria-hidden': 'true' }, '团'),
-				h(
-					'span',
-					{ className: 'lg-settings-copy' },
-					h('span', { className: 'lg-settings-name' }, '团队'),
-					h('span', { className: 'lg-settings-note' }, '侧栏团队面板：默认收纳保持会话列表，展开时替换侧栏内容')
-				),
-				h(
-					'button',
-					{
-						type: 'button',
-						className: 'lg-settings-switch',
-						role: 'switch',
-						'aria-checked': team.on ? 'true' : 'false',
-						'aria-label': '团队',
-						'data-on': team.on ? 'true' : 'false',
-						onClick: () => {
-							if (prefs) prefs.set('teamSidebar', !team.on);
-						},
-					},
-					h('span', { className: 'lg-settings-knob' })
-				)
-			),
-			team.on && prefs
-				? h(
-						'div',
-						{ className: 'lg-settings-formRow' },
-						TEAM_FEATURE_ITEMS.map((item) =>
-							h(
-								'button',
-								{
-									type: 'button',
-									key: item.id,
-									className: 'lg-settings-teamFeature',
-									role: 'checkbox',
-									'aria-checked': featureOn(item.id) ? 'true' : 'false',
-									'data-on': featureOn(item.id) ? 'true' : 'false',
-									onClick: () => toggleTeamFeature(item.id),
-								},
-								h('span', { className: 'lg-settings-checkMark', 'aria-hidden': 'true' }, featureOn(item.id) ? '✓' : ''),
-								item.label
-							)
-						),
-						h(
-							'button',
-							{
-								type: 'button',
-								className: 'lg-settings-teamFeature',
-								'data-on': team.autonomyMode === 'auto' ? 'true' : 'false',
-								title: '切换自治模式: 观察 (待批) / 自动 (直派)',
-								onClick: () => prefs.set('teamAutonomyMode', team.autonomyMode === 'auto' ? 'observe' : 'auto'),
-							},
-							team.autonomyMode === 'auto' ? '自动模式' : '观察模式'
-						),
-						h(
-							'button',
-							{
-								type: 'button',
-								className: 'lg-settings-teamFeature',
-								'data-on': team.watchdog !== false ? 'true' : 'false',
-								title: '看门狗异常检测',
-								onClick: () => prefs.set('teamWatchdog', team.watchdog === false),
-							},
-							h('span', { className: 'lg-settings-checkMark', 'aria-hidden': 'true' }, team.watchdog !== false ? '✓' : ''),
-							'看门狗'
-						),
-						h(
-							'button',
-							{
-								type: 'button',
-								className: 'lg-settings-reset',
-								onClick: () => {
-									prefs.set('teamSidebar', true);
-									prefs.set('teamFeatures', TEAM_FEATURE_ITEMS.map((item) => item.id));
-									prefs.set('teamAutonomyMode', 'observe');
-									prefs.set('teamWatchdog', true);
-								},
-							},
-							'恢复默认'
-						)
-				  )
-				: null
 		);
 
 		const modelList = () => {
@@ -726,7 +639,6 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 			'div',
 			{ className: 'lg-settings' },
 			workspaceRow,
-			teamRow,
 			view === null
 				? h(
 						'div',
@@ -767,8 +679,26 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 	function register() {
 		const slots = ctx.slots;
 		if (!slots || typeof slots.register !== 'function') return null;
-		const register = () =>
-			slots.register(
+		let outerStop = null;
+		let innerStop = null;
+		let cleaned = false;
+		const cleanup = () => {
+			if (cleaned) return;
+			cleaned = true;
+			try {
+				if (typeof outerStop === 'function') outerStop();
+			} catch (error) {
+				/* already disposed */
+			}
+			try {
+				if (typeof innerStop === 'function') innerStop();
+			} catch (error) {
+				/* already disposed */
+			}
+		};
+		const mountSection = () => {
+			if (cleaned) return () => {};
+			innerStop = slots.register(
 				{
 					name: 'settings.section',
 					id: 'liquid-glass',
@@ -781,10 +711,19 @@ function createSettingsSection(require, ctx, catalog, prefs) {
 				},
 				Section
 			);
+			return () => {
+				if (cleaned) return;
+				cleaned = true;
+				try {
+					if (typeof innerStop === 'function') innerStop();
+				} catch (error) {
+					/* already disposed */
+				}
+			};
+		};
 		try {
-			if (typeof slots.inject === 'function') slots.inject('settings.section', register);
-			else register();
-			return true;
+			outerStop = typeof slots.inject === 'function' ? slots.inject('settings.section', mountSection) : mountSection();
+			return cleanup;
 		} catch (error) {
 			console.error('dsh-glass-theme: could not register the settings section', error);
 			return null;

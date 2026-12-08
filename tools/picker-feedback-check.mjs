@@ -527,7 +527,7 @@ function loadCatalog() {
 	return new Function('return (' + source + ');')();
 }
 
-function mountPicker(service) {
+function mountPicker(service, extraCtx) {
 	const handleRef = { current: null };
 	const requireShim = (name) => {
 		if (name === 'react') return backend.React;
@@ -553,18 +553,39 @@ function mountPicker(service) {
 		}
 		throw new Error('picker asked for an unexpected module: ' + name);
 	};
+	let _sessionVal = sessionRef.current;
+	const uiSessionSubs = new Set();
+	const uiSessionCurrent = {
+		get value() {
+			return { key: sessionRef.current };
+		},
+		getSnapshot() {
+			return { key: sessionRef.current };
+		},
+		subscribe(fn) {
+			uiSessionSubs.add(fn);
+			return () => uiSessionSubs.delete(fn);
+		},
+	};
+	const notifySession = () => {
+		for (const fn of [...uiSessionSubs]) fn();
+	};
 	const ctx = {
+		...(extraCtx && extraCtx.slots !== undefined ? { slots: extraCtx.slots } : {}),
 		get(name) {
-			if (name === 'uiSession') return { current: { value: { key: sessionRef.current } } };
+			if (name === 'uiSession') return { current: uiSessionCurrent };
 			if (name === 'modelDirectories') return service;
+			if (extraCtx && typeof extraCtx.get === 'function') return extraCtx.get(name);
 			throw new Error('service absent: ' + name);
 		},
 	};
+	void _sessionVal;
 	const api = createPicker(requireShim, ctx, catalog, { key: QUICK_KEY, max: 4 });
 	api.mount();
 	return {
 		api,
 		handleRef,
+		notifySession,
 		unmount: () => {
 			if (handleRef.current !== null) handleRef.current.unmount();
 			handleRef.current = null;
@@ -572,7 +593,7 @@ function mountPicker(service) {
 	};
 }
 
-async function freshWorld({ snapshot, quick, session = 'session-a' } = {}) {
+async function freshWorld({ snapshot, quick, session = 'session-a', slots } = {}) {
 	sessionRef.current = session;
 	if (quick) lsData.set(QUICK_KEY, JSON.stringify(quick));
 	else lsData.delete(QUICK_KEY);
@@ -582,7 +603,7 @@ async function freshWorld({ snapshot, quick, session = 'session-a' } = {}) {
 	const service = makeDirectoryService();
 	const directory = service.directoryFor(sessionRef.current);
 	if (snapshot) directory.__publish(snapshot);
-	const { unmount, handleRef } = mountPicker(service);
+	const { unmount, handleRef, notifySession } = mountPicker(service, slots === undefined ? undefined : { slots });
 	const q = makeQuery(() => (handleRef.current === null ? null : handleRef.current.root()));
 	const openPicker = async () => {
 		const trigger = q.findByProps({ 'aria-label': '选择模型' });
@@ -594,6 +615,7 @@ async function freshWorld({ snapshot, quick, session = 'session-a' } = {}) {
 	const world = {
 		service,
 		directory,
+		notifySession,
 		unmount,
 		q,
 		openPicker,
@@ -988,10 +1010,11 @@ scenario('stale session: an operation from another session cannot claim a select
 		world.row('prov-a', 'shared').props.onClick();
 	});
 	if (world.directory.__calls.select.length !== 1) throw new Error('command not issued on session-a directory');
-	/* switch the session under the picker (the 900ms poll picks it up) */
+	/* switch the session under the picker reactively via uiSession.current subscription */
 	sessionRef.current = 'session-b';
-	await sleep(1100);
-	await world.sync();
+	await backend.act(async () => {
+		world.notifySession();
+	});
 	if (world.row('prov-b', 'b-2').props['aria-checked'] !== 'true') throw new Error('picker did not follow the session switch');
 	await backend.act(async () => {
 		resolveIt({ ok: true });
@@ -1201,6 +1224,212 @@ scenario('main card: stays open across a confirmed pick from it', async () => {
 	if (world.trigger().props['aria-expanded'] !== 'true') throw new Error('main card closed after its own pick');
 	if (!world.dialogs().some((n) => n.props['aria-label'] === '模型')) throw new Error('main card dialog gone after its own pick');
 	if (world.searchInput() === null) throw new Error('main card query lost after its own pick');
+	await world.unmount();
+});
+
+/* --- conversation.input.model.options passthrough (DSH 0.2.2) ------------ */
+
+scenario('model options slot: empty registration renders no container or stray divider', async () => {
+	const emptyHost = {
+		subscribe: () => () => {},
+		getVersion: () => 0,
+		entriesOfSlot: () => [],
+		root: { getSnapshot: () => ({ props: {}, hooks: {}, keyedHooks: {} }), subscribe: () => () => {} },
+		scope: () => ({ current: { getSnapshot: () => ({ key: 'session-a', props: {}, hooks: {}, keyedHooks: {} }), subscribe: () => () => {} } }),
+	};
+	const worldEmpty = await freshWorld({
+		snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }),
+		slots: { hostFace: () => emptyHost },
+	});
+	await worldEmpty.openPicker();
+	const slotBoxes = worldEmpty.q.all((n) => n.props['data-lg-slot'] === 'conversation.input.model.options' || (typeof n.props.className === 'string' && n.props.className.indexOf('lg-picker-slot-options') >= 0));
+	if (slotBoxes.length !== 0) throw new Error('expected no options slot container or divider when registration is empty');
+	await worldEmpty.unmount();
+});
+
+scenario('model options slot: renders TeamModeToggle-style extension and forwards locked/dismiss/reportFailure', async () => {
+	const actions = { selectTeamMode: [], confirmations: 0 };
+	let teamModeEnabled = false;
+	const slotListeners = new Set();
+	const sessionListeners = new Set();
+	let version = 1;
+	const entries = [
+		{
+			options: { id: 'agent-team', order: 10 },
+			locale: 'agentTeam',
+			inject(sid) {
+				return {
+					selectTeamMode: (enabled) => {
+						actions.selectTeamMode.push({ sid, enabled });
+						teamModeEnabled = enabled;
+						return Promise.resolve(null);
+					},
+					requestDisableConfirmation: () => {
+						actions.confirmations += 1;
+					},
+				};
+			},
+			component(props) {
+				const subagent = props.useSession((s) => s.subagent);
+				const origin = props.useSessions((st) => st.byId[props.sessionId]?.origin);
+				const mode = props.useProjection('agentTeam');
+				if (subagent !== null || origin === 'subagent' || mode === undefined) return null;
+				return backend.React.createElement(
+					'div',
+					{ 'data-test-team-row': 'true', 'data-locked': String(props.locked), 'data-label': props.t('mode.label') },
+					backend.React.createElement(
+						'button',
+						{
+							type: 'button',
+							'data-test-team-toggle': 'true',
+							disabled: props.locked,
+							onClick: () => props.selectTeamMode(true),
+						},
+						props.t('mode.label')
+					),
+					backend.React.createElement(
+						'button',
+						{
+							type: 'button',
+							'data-test-team-disable': 'true',
+							onClick: () => {
+								props.dismiss();
+								props.requestDisableConfirmation();
+							},
+						},
+						'disable'
+					),
+					backend.React.createElement(
+						'button',
+						{
+							type: 'button',
+							'data-test-team-fail': 'true',
+							onClick: () => props.reportFailure('Team toggle failed'),
+						},
+						'fail'
+					)
+				);
+			},
+		},
+	];
+	const sessionsSnap = { byId: { 'session-a': { origin: 'user' } } };
+	const sessionsStore = { subscribe: () => () => {}, getSnapshot: () => sessionsSnap };
+	const rootSnap = {
+		props: {},
+		hooks: { sessions: sessionsStore },
+		keyedHooks: {},
+	};
+	const subagentSnap = { subagent: null };
+	let teamProjectionSnap = { enabled: teamModeEnabled };
+	const teamProjectionListeners = new Set();
+	const teamProjectionStore = {
+		subscribe: (fn) => {
+			teamProjectionListeners.add(fn);
+			return () => teamProjectionListeners.delete(fn);
+		},
+		getSnapshot: () => {
+			if (teamProjectionSnap.enabled !== teamModeEnabled) teamProjectionSnap = { enabled: teamModeEnabled };
+			return teamProjectionSnap;
+		},
+	};
+	const sessionHookStore = { subscribe: () => () => {}, getSnapshot: () => subagentSnap };
+	const scopeSnap = {
+		key: 'session-a',
+		props: { sessionId: 'session-a' },
+		hooks: { session: sessionHookStore },
+		keyedHooks: {
+			projection: (k) => (k === 'agentTeam' ? teamProjectionStore : undefined),
+		},
+	};
+	const localeSnap = { revision: 1 };
+	const hostFace = {
+		subscribe: (_key, fn) => {
+			slotListeners.add(fn);
+			return () => slotListeners.delete(fn);
+		},
+		getVersion: () => version,
+		entriesOfSlot: (key) => (key === 'conversation.input.model.options' ? entries : []),
+		root: {
+			getSnapshot: () => rootSnap,
+			subscribe: () => () => {},
+		},
+		scope: (name) =>
+			name === 'session'
+				? {
+						current: {
+							subscribe: (fn) => {
+								sessionListeners.add(fn);
+								return () => sessionListeners.delete(fn);
+							},
+							getSnapshot: () => scopeSnap,
+						},
+					}
+				: undefined,
+		locale: {
+			subscribe: () => () => {},
+			getSnapshot: () => localeSnap,
+			bind: (ns) => (k) => (ns === 'agentTeam' && k === 'mode.label' ? 'Agent Team' : k),
+		},
+		reportEntryError: () => {},
+	};
+
+	const world = await freshWorld({
+		snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }),
+		slots: { hostFace: () => hostFace },
+	});
+	await world.openPicker();
+
+	const container = world.q.findByProps({ 'data-lg-slot': 'conversation.input.model.options' });
+	if (container === null) throw new Error('expected conversation.input.model.options slot container');
+	const teamRow = world.q.findByProps({ 'data-test-team-row': 'true' });
+	if (teamRow === null) throw new Error('expected registered TeamModeToggle extension to render');
+	if (teamRow.props['data-label'] !== 'Agent Team') throw new Error('expected locale t() translation for extension');
+	if (teamRow.props['data-locked'] !== 'false') throw new Error('expected locked=false when idle');
+
+	/* Toggle callback */
+	await backend.act(async () => {
+		world.q.findByProps({ 'data-test-team-toggle': 'true' }).props.onClick();
+	});
+	if (actions.selectTeamMode.length !== 1 || actions.selectTeamMode[0].sid !== 'session-a' || actions.selectTeamMode[0].enabled !== true) {
+		throw new Error('selectTeamMode callback not invoked with sessionId and enabled=true');
+	}
+
+	/* Failure feedback passthrough */
+	await backend.act(async () => {
+		world.q.findByProps({ 'data-test-team-fail': 'true' }).props.onClick();
+	});
+	const optErr = world.q.findByProps({ 'data-lg-option-error': 'true' });
+	if (optErr === null || world.q.textOf(optErr).indexOf('Team toggle failed') < 0) {
+		throw new Error('reportFailure did not surface error alert inside picker');
+	}
+
+	/* Locked becomes true when catalog pending is active */
+	await publishAndSync(world, { pending: true });
+	const lockedRow = world.q.findByProps({ 'data-test-team-row': 'true' });
+	if (lockedRow === null || lockedRow.props['data-locked'] !== 'true') {
+		throw new Error('expected locked=true while directory pending');
+	}
+
+	/* Dismiss closes picker and invokes confirmation */
+	await backend.act(async () => {
+		world.q.findByProps({ 'data-test-team-disable': 'true' }).props.onClick();
+	});
+	if (actions.confirmations !== 1) throw new Error('expected requestDisableConfirmation callback');
+	if (world.dialogs().length !== 0) throw new Error('expected dismiss() to close picker card');
+
+	/* Guard: throwing inject() is safely isolated without crashing picker */
+	entries.push({
+		options: { id: 'broken-ext', order: 20 },
+		inject() {
+			throw new Error('boom inject');
+		},
+		component: () => null,
+	});
+	version += 1;
+	await world.openPicker();
+	if (world.q.findByProps({ 'data-test-team-row': 'true' }) === null) {
+		throw new Error('expected healthy extension to keep rendering alongside throwing extension');
+	}
 	await world.unmount();
 });
 

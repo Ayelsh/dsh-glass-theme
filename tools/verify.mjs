@@ -19,6 +19,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { parseCssClassSelectors, stripCssComments } from './css-selectors.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
@@ -93,13 +94,29 @@ const misses = []
 const seen = new Set()
 let total = 0
 
+const explainMiss = (token) => {
+  const bare = token.replace(/^_/, '')
+  const at = bare.indexOf('_')
+  const prefix = at > 0 ? bare.slice(0, at) : bare
+  const local = at > 0 ? bare.slice(at + 1) : ''
+  const owner = prefixPkg.get(prefix)
+  if (owner && local) {
+    const exact = `${prefix}_${local}`
+    return shipped.has(exact)
+      ? `class is ${exact} but the token has a leading underscore — [class*=] cannot match it`
+      : `prefix ${prefix} (${owner}) has no local name "${local}"`
+  }
+  if (owner) return `prefix ${prefix} belongs to ${owner}`
+  if (/^_[a-zA-Z]/.test(token)) return `looks like a Vite frontend class, but no "${token}" stem in all-css.txt`
+  return `prefix ${prefix} is not in the shipped build`
+}
+
 for (const file of files) {
   const css = readFileSync(resolve(cssDir, file), 'utf8')
-  // Both operators are validated: `*=` (substring, used for stems) and `~=`
-  // (whole class token, used for complete hashed names). For `~=` the token
-  // must be an exact shipped class, since that is what the operator tests.
-  for (const m of css.matchAll(/class([*~])=['"]([^'"\]]+)['"]\]/g)) {
-    const [, op, token] = m
+  const { attrSelectors, classSelectors } = parseCssClassSelectors(css)
+
+  // Attribute selectors: `*=` (substring, used for stems) and `~=` (whole class token).
+  for (const { op, token } of attrSelectors) {
     total++
     const key = `${file}\u0000${op}\u0000${token}`
     if (seen.has(key)) continue
@@ -112,8 +129,6 @@ for (const file of files) {
     }
     if (matchesSomething(token)) continue
     if (foreignClasses.has(token)) continue
-    // A substring token over a plugin class is legitimate when it addresses a
-    // whole family, e.g. `codexModelSelectOption` catching Option/OptionName.
     let foreignHit = false
     for (const c of foreignClasses) {
       if (c.includes(token)) {
@@ -122,26 +137,23 @@ for (const file of files) {
       }
     }
     if (foreignHit) continue
+    misses.push(`MISS ${file.padEnd(18)} ${token.padEnd(30)} ${explainMiss(token)}`)
+  }
 
-    const bare = token.replace(/^_/, '')
-    const at = bare.indexOf('_')
-    const prefix = at > 0 ? bare.slice(0, at) : bare
-    const local = at > 0 ? bare.slice(at + 1) : ''
-    const owner = prefixPkg.get(prefix)
-    let why
-    if (owner && local) {
-      const exact = `${prefix}_${local}`
-      why = shipped.has(exact)
-        ? `class is ${exact} but the token has a leading underscore — [class*=] cannot match it`
-        : `prefix ${prefix} (${owner}) has no local name "${local}"`
-    } else if (owner) {
-      why = `prefix ${prefix} belongs to ${owner}`
-    } else if (/^_[a-zA-Z]/.test(token)) {
-      why = `looks like a Vite frontend class, but no "${token}" stem in all-css.txt`
-    } else {
-      why = `prefix ${prefix} is not in the shipped build`
+  // Native `.class` selectors (including CSS-escaped leading `-` or digit tokens).
+  for (const { raw, token, validIdent, skinOwned } of classSelectors) {
+    if (skinOwned) continue
+    total++
+    const key = `${file}\u0000.\u0000${raw}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    if (!validIdent) {
+      misses.push(`MISS ${file.padEnd(18)} .${raw.padEnd(29)} invalid CSS class selector (leading digit or '-' + digit must be escaped)`)
+      continue
     }
-    misses.push(`MISS ${file.padEnd(18)} ${token.padEnd(30)} ${why}`)
+    if (!shipped.has(token) && !foreignClasses.has(token)) {
+      misses.push(`MISS ${file.padEnd(18)} .${token.padEnd(29)} native .class requires an exact shipped or installed-plugin class (${explainMiss(token)})`)
+    }
   }
 }
 
@@ -154,13 +166,13 @@ for (const line of misses) console.log(line)
 // dead selector, whichever side was supposed to set it.
 const attrSeen = new Set()
 for (const file of files) {
-  const css = readFileSync(resolve(cssDir, file), 'utf8')
+  const css = stripCssComments(readFileSync(resolve(cssDir, file), 'utf8'))
   for (const m of css.matchAll(/\[(data-[a-z0-9-]+)[\]=]/g)) attrSeen.add(m[1])
 }
 // The skin's own executable half spans more than one source file (the picker,
 // the stats panel and the catalog are spliced into the bundle at build time), so
 // an attribute is "set by the skin" when ANY authored source emits it.
-const ownSources = ['client.js', 'picker.js', 'stats.js', 'settings-section.js', 'catalog.js', 'workspace.js', 'team.js']
+const ownSources = ['client.js', 'picker.js', 'stats.js', 'settings-section.js', 'catalog.js', 'workspace.js']
   .map((name) => {
     try {
       return readFileSync(resolve(here, '..', 'src', name), 'utf8')

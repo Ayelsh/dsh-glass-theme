@@ -142,7 +142,11 @@ const ctx = {
 exported.apply(ctx)
 
 const tags = children.filter((el) => el.tagName === 'STYLE')
-check(tags.length >= 9, `expected at least 9 style tags, got ${tags.length}`)
+check(tags.length === 1, `expected 1 consolidated core style tag on cold boot, got ${tags.length}`)
+check(
+  tags[0]?.dataset.pluginCss === 'dsh-glass-theme/core.css',
+  `expected core sheet id dsh-glass-theme/core.css, got ${tags[0]?.dataset.pluginCss}`,
+)
 check(
   tags.every((t) => t.dataset.plugin === 'dsh-glass-theme'),
   'a style tag is missing data-plugin="dsh-glass-theme" — removeOwnedStyles() would leak it',

@@ -34,12 +34,40 @@ function findAsar() {
 	const explicit = flag('--asar') ?? process.env.DSH_ASAR
 	if (explicit) return explicit
 	const candidates = [
+		'D:/workspace/DSH/app/resources/app.asar',
 		path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'dsh', 'resources', 'app.asar'),
 		path.join(process.env.LOCALAPPDATA ?? '', 'dsh', 'resources', 'app.asar'),
 		'C:/Program Files/DeepSeek Harness/resources/app.asar',
 		'D:/kjProject/DSH-Harness/resources/app.asar',
 	]
 	return candidates.find((p) => p && fs.existsSync(p))
+}
+
+function decodeJsLiteral(raw) {
+	if (!raw) return ''
+	if (raw[0] === '"') return JSON.parse(raw)
+	if (raw[0] === '`') {
+		const inner = raw.slice(1, -1).replace(/\r\n?/g, '\n')
+		return inner.replace(
+			/\\(\n|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[0-7]{1,3}|[\s\S])/g,
+			(_, esc) => {
+				if (esc === '\n') return ''
+				if (esc === 'n') return '\n'
+				if (esc === 'r') return '\r'
+				if (esc === 't') return '\t'
+				if (esc === 'b') return '\b'
+				if (esc === 'f') return '\f'
+				if (esc === 'v') return '\v'
+				if (esc === '0') return '\0'
+				if (esc[0] === 'x') return String.fromCharCode(parseInt(esc.slice(1), 16))
+				if (esc.startsWith('u{')) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16))
+				if (esc[0] === 'u') return String.fromCharCode(parseInt(esc.slice(1), 16))
+				if (/^[0-7]+$/.test(esc)) return String.fromCharCode(parseInt(esc, 8))
+				return esc
+			},
+		)
+	}
+	return raw
 }
 
 const asar = findAsar()
@@ -94,18 +122,21 @@ for (const entry of bundles) {
 	const src = read(entry)
 	fs.writeFileSync(path.join(shippedDir, `${pkg}.js`), src)
 
-	// 1) every `const css$N = "...."` stylesheet string
-	for (const m of src.matchAll(/const\s+css(?:\$\d+)?\s*=\s*("(?:[^"\\]|\\.)*")/g)) {
+	// 1) every `const css$N = "..."` or `` `...` `` stylesheet string
+	for (const m of src.matchAll(/(?:const|var|let)\s+css(?:\$\d+)?\s*=\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) {
 		try {
-			const text = JSON.parse(m[1])
+			const text = decodeJsLiteral(m[1])
 			cssChunks.push(`/* ===== ${pkg} ===== */`, text)
 		} catch {}
 	}
 
 	// 2) every css-module object literal: var X_module_css_default = { local: hash }
-	for (const m of src.matchAll(/var\s+(\w+)_module_css_default\s*=\s*\{([\s\S]{0,20000}?)\};/g)) {
+	for (const m of src.matchAll(/(?:var|const|let)\s+(\w+)_module_css_default\s*=\s*\{([\s\S]{0,20000}?)\};/g)) {
 		const bucket = ((classMap[pkg] ||= {})[m[1]] ||= {})
-		for (const p of m[2].matchAll(/"([^"]+)"\s*:\s*"([^"]+)"/g)) bucket[p[1]] = p[2]
+		for (const p of m[2].matchAll(/("(?:[^"\\]|\\.)*"|[a-zA-Z0-9_$-]+)\s*:\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) {
+			const key = p[1][0] === '"' ? decodeJsLiteral(p[1]) : p[1]
+			bucket[key] = decodeJsLiteral(p[2])
+		}
 	}
 
 	// 3) data-* hooks named in JS — these are attributes the bundle EMITS, which

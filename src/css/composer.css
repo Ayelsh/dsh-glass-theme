@@ -22,7 +22,7 @@
    therefore lives on a pseudo-element, exactly as it does on the sidebar
    column: a pseudo cannot be an ancestor, so the card never becomes a
    containing block and fixed children keep the viewport. */
-[class~='GRgSLq_card'] {
+.GRgSLq_card {
   border-radius: var(--lg-r-panel);
   background-color: transparent;
   backdrop-filter: none;
@@ -37,15 +37,15 @@
   transition: box-shadow var(--lg-t-base) var(--lg-ease-out);
 }
 
-[class~='GRgSLq_card']::before {
+.GRgSLq_card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   background-color: var(--lg-glass-2);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   pointer-events: none;
   transition: background-color var(--lg-t-base) var(--lg-ease-out);
 }
@@ -53,57 +53,57 @@
 /* Focus lift: the material deepens a step and the ambient shadow widens. The
    old translateY(-1px) is gone — a transform is as much a containing block as
    a filter, and the lift read as a shadow change anyway. */
-[class~='GRgSLq_card']:focus-within {
+.GRgSLq_card:focus-within {
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
     var(--lg-shadow-3);
 }
 
-[class~='GRgSLq_card']:focus-within::before {
+.GRgSLq_card:focus-within::before {
   background-color: var(--lg-glass-3);
 }
 
 /* Disabled / pending: the card stops claiming attention. */
-[class~='GRgSLq_card']:has([class~='GRgSLq_inputDisabled']) {
+.GRgSLq_card:has(.GRgSLq_inputDisabled) {
   opacity: 0.72;
 }
 
 /* A dashed outline marks "this composer will create a workspace" — kept, but
    drawn inside the material instead of over it. */
-[class~='GRgSLq_cardWorkspaceTrigger']::after {
+.GRgSLq_cardWorkspaceTrigger::after {
   border-radius: var(--lg-r-panel);
   border-color: var(--lg-hairline-strong);
   color: var(--lg-hairline-strong);
   transition: color var(--lg-t-base) var(--lg-ease-out);
 }
 
-[class~='GRgSLq_cardWorkspaceTrigger']:hover::after {
+.GRgSLq_cardWorkspaceTrigger:hover::after {
   color: var(--lg-accent);
 }
 
 /* ---- The text surface -------------------------------------------------- */
-[class~='GRgSLq_input'] {
+.GRgSLq_input {
   padding: 6px 10px 2px 16px;
   caret-color: var(--lg-accent);
   letter-spacing: -0.003em;
   line-height: 1.6;
 }
 
-[class~='GRgSLq_input']::placeholder,
-[class~='GRgSLq_placeholder'] {
+.GRgSLq_input::placeholder,
+.GRgSLq_placeholder {
   color: var(--dsw-alias-label-caption);
 }
 
 /* Hero variant: the new-session page. Larger, centred, and it carries the
    page — so it gets more air and a slightly wider measure. */
-[class~='GRgSLq_hero'] [class~='GRgSLq_input'] {
+.GRgSLq_hero .GRgSLq_input {
   min-height: 64px;
   font-size: calc(var(--dsh-content-font-size, 14px) + 1px);
   line-height: 1.66;
 }
 
-[class~='GRgSLq_hero'] [class~='GRgSLq_card'] {
+.GRgSLq_hero .GRgSLq_card {
   border-radius: var(--lg-r-panel);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
@@ -114,7 +114,7 @@
 /* ---- Send -------------------------------------------------------------
    The one flooded-accent control in the app. It reads as the primary action
    precisely because nothing else is filled with the accent. */
-[class~='GRgSLq_primary'] {
+.GRgSLq_primary {
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-accent);
   color: #fff;
@@ -128,7 +128,7 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='GRgSLq_primary']:hover:not(:disabled) {
+.GRgSLq_primary:hover:not(:disabled) {
   background-color: var(--lg-accent-strong);
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
@@ -136,31 +136,20 @@
     0 8px 20px -4px color-mix(in srgb, var(--lg-accent) 55%, transparent);
 }
 
-[class~='GRgSLq_primary']:active:not(:disabled) {
+.GRgSLq_primary:active:not(:disabled) {
   transform: scale(0.95);
 }
 
-[class~='GRgSLq_primary']:disabled {
+.GRgSLq_primary:disabled {
   opacity: 0.34;
   box-shadow: none;
 }
 
 /* Pending: the button becomes a pulsing dot, so the state lives in the same
    place the action did. */
-[class~='GRgSLq_pending'] {
+.GRgSLq_pending {
   background-color: var(--lg-accent);
   box-shadow: 0 0 0 4px var(--lg-accent-soft);
-}
-
-@keyframes lg-pulse {
-  from {
-    transform: scale(0.86);
-    opacity: 0.72;
-  }
-  to {
-    transform: scale(1.06);
-    opacity: 1;
-  }
 }
 
 /* ---- Toolbar row ------------------------------------------------------
@@ -168,10 +157,10 @@
    a plate on hover. The send button is excluded because it is the one flooded
    control in the app and carries its own shape; without the exclusion this
    descendant rule (0-1-1) outranks the send rule's 0-1-0 and squares it off. */
-[class~='GRgSLq_tools'] button:not([class~='GRgSLq_primary']),
-[class~='GRgSLq_trailing'] button:not([class~='GRgSLq_primary']),
-[class~='GRgSLq_modes'] button:not([class~='GRgSLq_primary']),
-[class~='GRgSLq_add'] {
+.GRgSLq_tools button:not(.GRgSLq_primary),
+.GRgSLq_trailing button:not(.GRgSLq_primary),
+.GRgSLq_modes button:not(.GRgSLq_primary),
+.GRgSLq_add {
   border-radius: var(--lg-r-sm);
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
@@ -179,22 +168,22 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='GRgSLq_tools'] button:not([class~='GRgSLq_primary']):hover,
-[class~='GRgSLq_trailing'] button:not([class~='GRgSLq_primary']):hover,
-[class~='GRgSLq_modes'] button:not([class~='GRgSLq_primary']):hover,
-[class~='GRgSLq_add']:hover {
+.GRgSLq_tools button:not(.GRgSLq_primary):hover,
+.GRgSLq_trailing button:not(.GRgSLq_primary):hover,
+.GRgSLq_modes button:not(.GRgSLq_primary):hover,
+.GRgSLq_add:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='GRgSLq_tools'] button:not([class~='GRgSLq_primary']):active,
-[class~='GRgSLq_trailing'] button:not([class~='GRgSLq_primary']):active {
+.GRgSLq_tools button:not(.GRgSLq_primary):active,
+.GRgSLq_trailing button:not(.GRgSLq_primary):active {
   transform: scale(0.95);
 }
 
 /* ---- Dock --------------------------------------------------------------
    The strip under the card: hints, stats, status. Quiet by design — it is
    metadata about the composer, not part of it. */
-[class~='GRgSLq_dock'] {
+.GRgSLq_dock {
   gap: 10px;
   padding-top: 6px;
   color: var(--dsw-alias-label-caption);
@@ -204,8 +193,8 @@
 /* ---- Notices -----------------------------------------------------------
    A notice inside the composer is a warning, not a modal: tinted, inset, and
    it never covers the input. */
-[class~='GRgSLq_notice'],
-[class~='GRgSLq_retry'] {
+.GRgSLq_notice,
+.GRgSLq_retry {
   border-radius: var(--lg-r-md);
   background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);
@@ -214,17 +203,17 @@
   font-size: 12.5px;
 }
 
-[class~='GRgSLq_overlayAnchor'] {
+.GRgSLq_overlayAnchor {
   border-radius: var(--lg-r-md);
 }
 
 /* ---- Selectors --------------------------------------------------------
    Model, permission and reasoning controls share one trigger language: a
    capsule with a translucent plate, a chevron that rotates in place. */
-[class~='_9r0rkG_trigger'],
-[class~='Ag-ohG_trigger'],
-[class~='V68kMG_selector'],
-[class~='_9r0rkG_cell'] {
+._9r0rkG_trigger,
+.Ag-ohG_trigger,
+.V68kMG_selector,
+._9r0rkG_cell {
   border-radius: var(--lg-r-pill);
   background-color: var(--dsw-alias-button-tool-bar-fill);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -233,77 +222,77 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='_9r0rkG_trigger']:hover,
-[class~='Ag-ohG_trigger']:hover,
-[class~='V68kMG_selector']:hover,
-[class~='_9r0rkG_cell']:hover {
+._9r0rkG_trigger:hover,
+.Ag-ohG_trigger:hover,
+.V68kMG_selector:hover,
+._9r0rkG_cell:hover {
   background-color: var(--dsw-alias-button-tool-bar-hover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='_9r0rkG_triggerLabel'],
-[class~='_9r0rkG_cellLabel'] {
+._9r0rkG_triggerLabel,
+._9r0rkG_cellLabel {
   font-weight: 500;
   letter-spacing: -0.002em;
 }
 
-[class~='_9r0rkG_triggerEffort'] {
+._9r0rkG_triggerEffort {
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-tertiary);
 }
 
 /* The chevron rotates on open rather than swapping glyphs — one object, two
    states. */
-[class~='_9r0rkG_chevron'],
-[class~='Ag-ohG_chevron'],
-[class~='V68kMG_chevron'] {
+._9r0rkG_chevron,
+.Ag-ohG_chevron,
+.V68kMG_chevron {
   transition: transform var(--lg-t-base) var(--lg-ease-out);
 }
 
-[class~='_9r0rkG_chevronOpen'],
-[class~='Ag-ohG_chevronOpen'] {
+._9r0rkG_chevronOpen,
+.Ag-ohG_chevronOpen {
   transform: rotate(180deg);
 }
 
 /* ---- Reasoning effort slider ------------------------------------------ */
-[class~='_9r0rkG_triggerEffort']::after {
+._9r0rkG_triggerEffort::after {
   content: '';
   display: inline-block;
   width: 3px;
 }
 
 /* ---- Attachments ------------------------------------------------------ */
-[class~='GRgSLq_accessory'],
-[class~='GRgSLq_grow'] {
+.GRgSLq_accessory,
+.GRgSLq_grow {
   border-radius: var(--lg-r-md);
 }
 
 /* ---- Queue dock (messages waiting behind a running turn) --------------- */
-[class~='F07MqG_panel'],
-[class~='F07MqG_dock'] {
+.F07MqG_panel,
+.F07MqG_dock {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-glass-1);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(15px) saturate(160%);
+  -webkit-backdrop-filter: blur(15px) saturate(160%);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-1);
 }
 
-[class~='F07MqG_pendingRow'],
-[class~='F07MqG_row'] {
+.F07MqG_pendingRow,
+.F07MqG_row {
   border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='F07MqG_pendingRow']:hover,
-[class~='F07MqG_row']:hover {
+.F07MqG_pendingRow:hover,
+.F07MqG_row:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='F07MqG_count'] {
+.F07MqG_count {
   font-variant-numeric: tabular-nums;
   border-radius: var(--lg-r-pill);
   padding: 0 6px;
@@ -314,18 +303,18 @@
 }
 
 /* ---- Todo panel ------------------------------------------------------- */
-[class~='DXuOLW_root'] {
+.DXuOLW_root {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='DXuOLW_item'] {
+.DXuOLW_item {
   border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='DXuOLW_progress'] {
+.DXuOLW_progress {
   border-radius: var(--lg-r-pill);
   overflow: hidden;
 }
@@ -336,28 +325,62 @@
    because the row spans the full content width the plate ran edge to edge and
    collided with the scrollbar and the panel's rounded corner. Rows that are not
    clickable do not highlight. */
-[class~='V68kMG_row'] {
+.V68kMG_row {
   border-radius: var(--lg-r-sm);
 }
 
+/* ---- Permission mode selector (composer bar) ------------------------- */
+._86kJGG_trigger {
+  border-radius: var(--lg-r-pill);
+  color: var(--dsw-alias-label-secondary);
+  transition:
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+._86kJGG_trigger:hover:not(:disabled) {
+  background-color: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+._86kJGG_triggerLabel {
+  font-weight: 500;
+  letter-spacing: -0.004em;
+}
+
+._86kJGG_badge {
+  border-radius: var(--lg-r-xs);
+  padding: 1px 4px;
+  background-color: var(--lg-glass-tint);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+._86kJGG_chevron {
+  transition: transform var(--lg-t-fast) var(--lg-ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [class~='GRgSLq_primary']:active:not(:disabled) {
+  .GRgSLq_primary:active:not(:disabled) {
     transform: none;
+  }
+
+  ._86kJGG_chevron {
+    transition: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  [class~='GRgSLq_card']::before,
-  [class~='F07MqG_panel'],
-  [class~='F07MqG_dock'] {
+  .GRgSLq_card::before,
+  .F07MqG_panel,
+  .F07MqG_dock {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  [class~='F07MqG_panel'],
-  [class~='F07MqG_dock'] {
+  .F07MqG_panel,
+  .F07MqG_dock {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

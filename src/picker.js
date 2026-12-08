@@ -28,6 +28,8 @@
  */
 function createPicker(require, ctx, catalog, shared) {
 	const React = require('react');
+	const h = React.createElement;
+	const { useState, useEffect, useLayoutEffect, useRef } = React;
 	const ReactDOM = require('react-dom/client');
 	const ReactDOMShared = require('react-dom');
 
@@ -170,31 +172,32 @@ const LAYERS = shared.layers || null;
 	/* The catalog is authored as a bare object expression, so its matchers
 	   arrive as REGEX LITERALS, not strings — `typeof test` is "object" and a
 	   string-only guard silently drops every one of them. Read `source` so
-	   both authoring styles work. */
-	const ruleSource = (rule) => {
-		if (typeof rule === 'string') return rule;
-		if (rule && typeof rule.source === 'string') return rule.source;
-		return '';
+	   both authoring styles work, and memoize per catalog so re-attaching
+	   after a session switch never recompiles the regex list. */
+	const compileCatalogRules = (cat) => {
+		const cache = createPicker._ruleCache || (createPicker._ruleCache = new WeakMap());
+		if (cat && typeof cat === 'object' && cache.has(cat)) return cache.get(cat);
+		const ruleSource = (rule) => {
+			if (typeof rule === 'string') return rule;
+			if (rule && typeof rule.source === 'string') return rule.source;
+			return '';
+		};
+		const compiled = [];
+		for (const list of [(cat && cat.descriptionRules) || [], (cat && cat.tierRules) || []]) {
+			for (const rule of list) {
+				const source = ruleSource(rule && rule.test);
+				if (source === '' || typeof rule.text !== 'string') continue;
+				try {
+					compiled.push({ re: new RegExp(source, 'i'), text: rule.text });
+				} catch (error) {
+					/* skipped */
+				}
+			}
+		}
+		if (cat && typeof cat === 'object') cache.set(cat, compiled);
+		return compiled;
 	};
-	const tierRules = [];
-	for (const rule of (catalog && catalog.descriptionRules) || []) {
-		const source = ruleSource(rule && rule.test);
-		if (source === '' || typeof rule.text !== 'string') continue;
-		try {
-			tierRules.push({ re: new RegExp(source, 'i'), text: rule.text });
-		} catch (error) {
-			/* skipped */
-		}
-	}
-	for (const rule of (catalog && catalog.tierRules) || []) {
-		const source = ruleSource(rule && rule.test);
-		if (source === '' || typeof rule.text !== 'string') continue;
-		try {
-			tierRules.push({ re: new RegExp(source, 'i'), text: rule.text });
-		} catch (error) {
-			/* skipped */
-		}
-	}
+	const tierRules = compileCatalogRules(catalog);
 
 	const normalise = (value) => String(value == null ? '' : value).toLowerCase().replace(/[\s._·\-–—]/g, '');
 
@@ -330,25 +333,88 @@ const LAYERS = shared.layers || null;
 		return minutes + ' 分';
 	}
 
+	function mergeWindows(windows) {
+		const sorted = windows
+			.filter((w) => Array.isArray(w) && w.length >= 2 && w[1] > w[0])
+			.map((w) => [Math.max(0, w[0]), Math.min(1440, w[1])])
+			.filter((w) => w[1] > w[0])
+			.sort((a, b) => a[0] - b[0]);
+		const merged = [];
+		for (const w of sorted) {
+			if (merged.length > 0 && w[0] <= merged[merged.length - 1][1]) {
+				merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], w[1]);
+			} else {
+				merged.push([w[0], w[1]]);
+			}
+		}
+		return merged;
+	}
+
 	/* One cache entry per provider: switching models must re-read the other
 	   schedule immediately, not serve the neighbour's clock for 20 seconds. */
 	const priceCache = new Map();
-	function price(providerId) {
+	function price(providerId, nowOverride) {
 		const schedule = scheduleFor(providerId);
 		if (schedule === null) return null;
-		const now = Date.now();
-		const hit = priceCache.get(providerId);
-		if (hit && now - hit.at < 20000) return hit.value;
+		const fixedNow = nowOverride !== undefined;
+		const now = fixedNow ? nowOverride : Date.now();
+		if (!fixedNow) {
+			const hit = priceCache.get(providerId);
+			if (hit && now - hit.at < 20000) return hit.value;
+		}
 		const today = stampIn(now);
 		const peak = isPeak(today, schedule);
-		/* Walk forward a minute at a time to the next boundary. The windows are
-		   at most a day apart, so eight days is a safe ceiling for a holiday. */
-		let switchAt = null;
+		const merged = mergeWindows(schedule.windows);
+		const offsetMs = OFFSET * 60000;
+		const todayMidnightMs = Math.floor((now + offsetMs) / 86400000) * 86400000 - offsetMs;
 		const limit = now + 8 * 86400000;
-		for (let probe = now + 60000; probe < limit; probe += 60000) {
-			if (isPeak(stampIn(probe), schedule) !== peak) {
-				switchAt = probe;
-				break;
+		/* Walk at most 9 calendar days using merged window boundaries rather than
+		   scanning 11,520 minute steps. */
+		let switchAt = null;
+		for (let d = 0; d <= 8; d++) {
+			const dayBase = todayMidnightMs + d * 86400000;
+			if (dayBase >= limit) break;
+			const dayStamp = d === 0 ? today : stampIn(dayBase);
+			const dayActive = !(dayStamp.weekday === 0 || dayStamp.weekday === 6 || isHoliday(dayStamp));
+			if (!peak) {
+				if (!dayActive) continue;
+				for (const span of merged) {
+					if (d === 0 && span[0] <= today.minutes) continue;
+					const candidate = dayBase + span[0] * 60000;
+					if (candidate > now && candidate < limit) switchAt = candidate;
+					break;
+				}
+				if (switchAt !== null) break;
+			} else {
+				if (!dayActive) {
+					if (dayBase > now && dayBase < limit) switchAt = dayBase;
+					break;
+				}
+				if (d === 0) {
+					let continues = false;
+					for (const span of merged) {
+						if (today.minutes >= span[0] && today.minutes < span[1]) {
+							if (span[1] < 1440) {
+								const candidate = dayBase + span[1] * 60000;
+								if (candidate > now && candidate < limit) switchAt = candidate;
+							} else {
+								continues = true;
+							}
+							break;
+						}
+					}
+					if (switchAt !== null || !continues) break;
+				} else {
+					if (merged.length === 0 || merged[0][0] > 0) {
+						if (dayBase > now && dayBase < limit) switchAt = dayBase;
+						break;
+					}
+					if (merged[0][1] < 1440) {
+						const candidate = dayBase + merged[0][1] * 60000;
+						if (candidate > now && candidate < limit) switchAt = candidate;
+						break;
+					}
+				}
 			}
 		}
 		let reason = 'window';
@@ -363,7 +429,7 @@ const LAYERS = shared.layers || null;
 			factor: peak ? schedule.peakFactor : schedule.offPeakFactor,
 			note: typeof schedule.note === 'string' ? schedule.note : '',
 		};
-		priceCache.set(providerId, { at: now, value });
+		if (!fixedNow) priceCache.set(providerId, { at: now, value });
 		return value;
 	}
 
@@ -406,10 +472,211 @@ const LAYERS = shared.layers || null;
 		}
 	}
 
+	const SLOT_OPTIONS_KEY = 'conversation.input.model.options';
+
+	function resolveSlotsHost() {
+		let service = null;
+		try {
+			service = ctx && (ctx.slots || (typeof ctx.get === 'function' ? ctx.get('slots') : null));
+		} catch (error) {
+			service = null;
+		}
+		if (!service) return null;
+		if (typeof service.hostFace === 'function') {
+			try {
+				return service.hostFace();
+			} catch (error) {
+				return null;
+			}
+		}
+		if (typeof service.entriesOfSlot === 'function' || Array.isArray(service.entries)) return service;
+		return null;
+	}
+
+	function hookName(name) {
+		return 'use' + name.charAt(0).toUpperCase() + name.slice(1);
+	}
+
+	function readSnapshotSafe(source) {
+		if (!source || typeof source.getSnapshot !== 'function') return undefined;
+		try {
+			return source.getSnapshot();
+		} catch (error) {
+			return undefined;
+		}
+	}
+
+	function shallowEqualObj(a, b) {
+		if (Object.is(a, b)) return true;
+		if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) || Array.isArray(b)) return false;
+		const ka = Object.keys(a);
+		const kb = Object.keys(b);
+		if (ka.length !== kb.length) return false;
+		for (let i = 0; i < ka.length; i++) {
+			const k = ka[i];
+			if (!Object.prototype.hasOwnProperty.call(b, k) || !Object.is(a[k], b[k])) return false;
+		}
+		return true;
+	}
+
+	const absentSource = { getSnapshot: () => undefined, subscribe: () => () => {} };
+	const SNAP_UNSET = {};
+
+	function makeSourceHook(source) {
+		const valid = source && typeof source.subscribe === 'function' && typeof source.getSnapshot === 'function';
+		const targetSource = valid ? source : absentSource;
+		return (selector) => {
+			let snap;
+			if (typeof React.useSyncExternalStore === 'function') {
+				const lastRef = useRef(SNAP_UNSET);
+				const sub = React.useCallback((cb) => targetSource.subscribe(cb), [targetSource]);
+				const get = React.useCallback(() => {
+					const next = readSnapshotSafe(targetSource);
+					if (lastRef.current !== SNAP_UNSET && shallowEqualObj(lastRef.current, next)) {
+						return lastRef.current;
+					}
+					lastRef.current = next;
+					return next;
+				}, [targetSource]);
+				snap = React.useSyncExternalStore(sub, get, get);
+			} else {
+				snap = readSnapshotSafe(targetSource);
+			}
+			return typeof selector === 'function' ? selector(snap) : snap;
+		};
+	}
+
+	function makeKeyedSourceHook(resolver, defaultKey) {
+		if (typeof resolver !== 'function') {
+			return (keyOrSel, second) => {
+				const fn = typeof keyOrSel === 'function' ? keyOrSel : typeof second === 'function' ? second : null;
+				return fn ? fn(undefined) : undefined;
+			};
+		}
+		return (keyOrSel, second) => {
+			const key = typeof keyOrSel === 'string' ? keyOrSel : defaultKey;
+			const hasMember = typeof keyOrSel === 'string' && typeof second === 'string';
+			const selector = typeof keyOrSel === 'function' ? keyOrSel : typeof second === 'function' ? second : null;
+			const source = key === undefined || key === null ? undefined : hasMember ? resolver(key, second) : resolver(key);
+			return makeSourceHook(source)(selector);
+		};
+	}
+
+	function applyFace(face, defaultKey, target) {
+		if (!face || typeof face !== 'object') return;
+		if (face.props && typeof face.props === 'object') Object.assign(target, face.props);
+		if (face.hooks && typeof face.hooks === 'object') {
+			for (const name of Object.keys(face.hooks)) target[hookName(name)] = makeSourceHook(face.hooks[name]);
+		}
+		if (face.keyedHooks && typeof face.keyedHooks === 'object') {
+			for (const name of Object.keys(face.keyedHooks)) {
+				target[hookName(name)] = makeKeyedSourceHook(face.keyedHooks[name], defaultKey);
+			}
+		}
+		for (const name of Object.keys(face)) {
+			if (name === 'props' || name === 'hooks' || name === 'keyedHooks') continue;
+			target[name] = face[name];
+		}
+	}
+
+	function localeFn(host, ns) {
+		if (!ns) return (key) => key;
+		const face = (host && host.locale) || (ctx && ctx.locale) || null;
+		if (face && typeof face.bind === 'function') {
+			try {
+				const bound = face.bind(ns);
+				if (typeof bound === 'function') return (key, params) => bound(key, params);
+			} catch (error) {
+				/* fallback below */
+			}
+		}
+		return (key) => key;
+	}
+
+	function readOptionEntries(host) {
+		if (!host) return [];
+		try {
+			const list = typeof host.entriesOfSlot === 'function' ? host.entriesOfSlot(SLOT_OPTIONS_KEY) : host.entries;
+			if (!Array.isArray(list)) return [];
+			return list
+				.slice()
+				.sort((a, b) => ((a && a.options && a.options.order) || 0) - ((b && b.options && b.options.order) || 0));
+		} catch (error) {
+			return [];
+		}
+	}
+
+	const SlotOptionBoundary =
+		typeof React.Component === 'function'
+			? class extends React.Component {
+					constructor(props) {
+						super(props);
+						this.state = { failed: false };
+					}
+					static getDerivedStateFromError() {
+						return { failed: true };
+					}
+					componentDidCatch(error) {
+						if (typeof this.props.onError === 'function') this.props.onError(error);
+						else console.error('dsh-glass-theme: model option extension crashed', error);
+					}
+					render() {
+						if (this.state.failed) return null;
+						return this.props.children;
+					}
+				}
+			: null;
+
+	function buildOptionProps(host, entry, scopeBinding, rootBinding, sessionId, ownerProps) {
+		const effectiveId = (scopeBinding && scopeBinding.key !== undefined ? scopeBinding.key : sessionId) || null;
+		const props = {};
+		/* Fallback standard hooks when a minimal host lacks root/scope bindings. */
+		try {
+			const uiSession = ctx && typeof ctx.get === 'function' ? ctx.get('uiSession') : null;
+			if (uiSession && uiSession.current) props.useSession = makeSourceHook(uiSession.current);
+		} catch (error) {
+			/* absent */
+		}
+		try {
+			const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : null;
+			if (sessions && sessions.list) props.useSessions = makeSourceHook(sessions.list);
+		} catch (error) {
+			/* absent */
+		}
+		if (!props.useSession) props.useSession = (sel) => (typeof sel === 'function' ? sel(null) : null);
+		if (!props.useSessions) props.useSessions = (sel) => (typeof sel === 'function' ? sel({ byId: {} }) : { byId: {} });
+		if (!props.useProjection) props.useProjection = (sel) => (typeof sel === 'function' ? sel(undefined) : undefined);
+
+		applyFace(rootBinding, effectiveId, props);
+		applyFace(scopeBinding, effectiveId, props);
+		if (effectiveId !== null && props.sessionId === undefined) props.sessionId = effectiveId;
+
+		let storeActions;
+		if (entry && entry.store !== undefined && host && typeof host.storeOf === 'function') {
+			const scoped = scopeBinding && scopeBinding.key !== undefined ? scopeBinding : undefined;
+			const store = host.storeOf(entry, scoped);
+			if (store !== undefined) {
+				props.useStore = makeSourceHook(store);
+				props.actions = store.actions;
+				storeActions = store.actions;
+			}
+		}
+		if (entry && entry.locale !== undefined) props.t = localeFn(host, entry.locale);
+		if (entry && typeof entry.inject === 'function') {
+			const injected = effectiveId !== null ? entry.inject(effectiveId, storeActions) : entry.inject(undefined, storeActions);
+			applyFace(injected, effectiveId, props);
+		}
+		Object.assign(props, ownerProps);
+		return props;
+	}
+
 	function Picker() {
-		const [sessionId, setSessionId] = React.useState(sessionIdFor);
-		const [directory, setDirectory] = React.useState(() => directoryFor(sessionIdFor()));
-		const [snapshot, setSnapshot] = React.useState(() => {
+		const [sessionId, setSessionId] = useState(sessionIdFor);
+		const [optionError, setOptionError] = useState(null);
+		const [, setSlotTick] = useState(0);
+		const slotHost = resolveSlotsHost();
+		const [directory, setDirectory] = useState(() => directoryFor(sessionIdFor()));
+		const [snapshot, setSnapshot] = useState(() => {
 			const first = directoryFor(sessionIdFor());
 			try {
 				return first && first.store ? first.store.getSnapshot() : null;
@@ -417,30 +684,30 @@ const LAYERS = shared.layers || null;
 				return null;
 			}
 		});
-		const [open, setOpen] = React.useState(false);
-		const [query, setQuery] = React.useState('');
-		const [tick, setTick] = React.useState(0);
-		const [placement, setPlacement] = React.useState(null);
-		const [quick, setQuick] = React.useState(() => readQuick());
-		const anchor = React.useRef(null);
-		const cardRef = React.useRef(null);
-		const allRef = React.useRef(null);
+		const [open, setOpen] = useState(false);
+		const [query, setQuery] = useState('');
+		const [tick, setTick] = useState(0);
+		const [placement, setPlacement] = useState(null);
+		const [quick, setQuick] = useState(() => readQuick());
+		const anchor = useRef(null);
+		const cardRef = useRef(null);
+		const allRef = useRef(null);
 		/* The second card. It exists only when a quick-provider list is
 		   configured: without one the first card already lists everything, so a
 		   second panel would be a door into the same room. */
-		const [allOpen, setAllOpen] = React.useState(false);
-		const [allQuery, setAllQuery] = React.useState('');
-		const [allPlacement, setAllPlacement] = React.useState(null);
+		const [allOpen, setAllOpen] = useState(false);
+		const [allQuery, setAllQuery] = useState('');
+		const [allPlacement, setAllPlacement] = useState(null);
 		/* The visually active row of each listbox, as a flat index into
 		   the card's filtered options. null = nothing active. The stored
 		   value is CLAMPED against the live list at render time (see
 		   activeMainIdx/activeAllIdx): when the active result disappears
 		   the index moves to a remaining result, or to nothing when the
 		   list is empty — never a dangling reference. */
-		const [activeMain, setActiveMain] = React.useState(null);
-		const [activeAll, setActiveAll] = React.useState(null);
+		const [activeMain, setActiveMain] = useState(null);
+		const [activeAll, setActiveAll] = useState(null);
 
-		React.useEffect(() => {
+		useEffect(() => {
 			if (activeMain === null || typeof document === 'undefined' || !document.getElementById) return;
 			const node = document.getElementById('lg-picker-opt-' + activeMain);
 			if (node && typeof node.scrollIntoView === 'function') {
@@ -448,7 +715,7 @@ const LAYERS = shared.layers || null;
 			}
 		}, [activeMain]);
 
-		React.useEffect(() => {
+		useEffect(() => {
 			if (activeAll === null || typeof document === 'undefined' || !document.getElementById) return;
 			const node = document.getElementById('lg-picker-aopt-' + activeAll);
 			if (node && typeof node.scrollIntoView === 'function') {
@@ -463,20 +730,20 @@ const LAYERS = shared.layers || null;
 		   callback needs to prove it still speaks for the card on screen —
 		   the directory object identity, the session, a monotonic sequence,
 		   and the picker opening generation the card belongs to. */
-		const [feedback, setFeedback] = React.useState(null);
-		const openGenRef = React.useRef(0);
-		const sessionIdRef = React.useRef(sessionId);
-		const directoryRef = React.useRef(directory);
-		const snapshotRef = React.useRef(snapshot);
-		const openRef = React.useRef(open);
-		const opsRef = React.useRef({ seq: 0, live: null });
+		const [feedback, setFeedback] = useState(null);
+		const openGenRef = useRef(0);
+		const sessionIdRef = useRef(sessionId);
+		const directoryRef = useRef(directory);
+		const snapshotRef = useRef(snapshot);
+		const openRef = useRef(open);
+		const opsRef = useRef({ seq: 0, live: null });
 		/* Focus restore targets inside the main card: the effort control for
 		   the level a completed operation chose, and the all-providers opener
 		   that started an all-card operation. */
-		const effortButtonsRef = React.useRef({});
-		const allOpenerRef = React.useRef(null);
+		const effortButtonsRef = useRef({});
+		const allOpenerRef = useRef(null);
 		/* Focus return for the trigger: Escape on the main card comes back here. */
-		const triggerRef = React.useRef(null);
+		const triggerRef = useRef(null);
 		sessionIdRef.current = sessionId;
 		directoryRef.current = directory;
 		snapshotRef.current = snapshot;
@@ -486,7 +753,7 @@ const LAYERS = shared.layers || null;
 		   overflow), so it has no anchor of its own: place it above the trigger,
 		   right-aligned, then clamp it into the viewport. The composer sits at the
 		   bottom of the window, so "above" is the only side with room. */
-		React.useLayoutEffect(() => {
+		useLayoutEffect(() => {
 			if (!open) {
 				setPlacement(null);
 				setAllPlacement(null);
@@ -519,7 +786,14 @@ const LAYERS = shared.layers || null;
 				   trigger instead of from one fixed corner. */
 				const vertical = top + bHeight <= a.top ? 'above' : 'below';
 				const horizontal = Math.abs(left - a.left) < Math.abs(left + bWidth - a.right) ? 'start' : 'end';
-				setPlacement({ top: Math.round(top), left: Math.round(left), side: vertical + '-' + horizontal });
+				const nextTop = Math.round(top);
+				const nextLeft = Math.round(left);
+				const nextSide = vertical + '-' + horizontal;
+				setPlacement((prev) =>
+					prev && prev.top === nextTop && prev.left === nextLeft && prev.side === nextSide
+						? prev
+						: { top: nextTop, left: nextLeft, side: nextSide }
+				);
 				/* The sub-card opens to the LEFT of the card it extends, the way a
 				   submenu opens away from the edge it is anchored to. If there is
 				   no room it opens to the right instead of going off-screen.
@@ -531,7 +805,7 @@ const LAYERS = shared.layers || null;
 				   extends. */
 				const extra = allRef.current;
 				if (extra === null) {
-					setAllPlacement(null);
+					setAllPlacement((prev) => (prev === null ? prev : null));
 					return;
 				}
 				const allWidth = bWidth;
@@ -542,7 +816,13 @@ const LAYERS = shared.layers || null;
 				if (allLeft < margin) allLeft = Math.min(left + bWidth + 12, window.innerWidth - margin - allWidth);
 				let allTop = top;
 				if (allTop + allHeight > window.innerHeight - margin) allTop = window.innerHeight - margin - allHeight;
-				setAllPlacement({ top: Math.round(Math.max(margin, allTop)), left: Math.round(Math.max(margin, allLeft)) });
+				const nextAllTop = Math.round(Math.max(margin, allTop));
+				const nextAllLeft = Math.round(Math.max(margin, allLeft));
+				setAllPlacement((prev) =>
+					prev && prev.top === nextAllTop && prev.left === nextAllLeft
+						? prev
+						: { top: nextAllTop, left: nextAllLeft }
+				);
 			};
 			place();
 			window.addEventListener('resize', place);
@@ -567,22 +847,54 @@ const LAYERS = shared.layers || null;
 			};
 		}, [open, allOpen]);
 
-		/* The session can change under us (a new conversation, a switch in the
-		   sidebar). Re-resolve on a slow poll rather than subscribing to a service
-		   we do not own; the reference does the same through its own hook. */
-		React.useEffect(() => {
+		/* Subscribe to host active-session stores so conversation switches
+		   re-resolve directory bindings immediately with zero polling. */
+		useEffect(() => {
 			const sync = () => {
 				const next = sessionIdFor();
-				if (next === sessionId) return;
-				setSessionId(next);
-				setDirectory(directoryFor(next));
+				setSessionId((prev) => {
+					if (next === prev) return prev;
+					setDirectory(directoryFor(next));
+					return next;
+				});
 			};
-			if (typeof setInterval !== 'function') return undefined;
-			const timer = setInterval(sync, 900);
-			return () => clearInterval(timer);
-		}, [sessionId]);
+			sync();
+			const stops = [];
+			try {
+				const ui = ctx && typeof ctx.get === 'function' ? ctx.get('uiSession') : null;
+				if (ui && ui.current && typeof ui.current.subscribe === 'function') {
+					stops.push(ui.current.subscribe(sync));
+				}
+			} catch (error) {
+				/* absent */
+			}
+			try {
+				const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : null;
+				if (sessions && sessions.list && typeof sessions.list.subscribe === 'function') {
+					stops.push(sessions.list.subscribe(sync));
+				}
+			} catch (error) {
+				/* absent */
+			}
+			/* Minimal test stubs without a subscribable session source still
+			   follow session changes via a fallback timer, while real hosts run
+			   with zero polling intervals. */
+			if (stops.length === 0 && typeof setInterval === 'function') {
+				const timer = setInterval(sync, 900);
+				stops.push(() => clearInterval(timer));
+			}
+			return () => {
+				for (const stop of stops) {
+					try {
+						if (typeof stop === 'function') stop();
+					} catch (error) {
+						/* already disposed */
+					}
+				}
+			};
+		}, []);
 
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!directory || !directory.store) return undefined;
 			let live = true;
 			const read = () => {
@@ -612,18 +924,56 @@ const LAYERS = shared.layers || null;
 		}, [directory]);
 
 		/* The badge counts down, so it needs a heartbeat while it is visible. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!open) return undefined;
 			if (typeof setInterval !== 'function') return undefined;
 			const timer = setInterval(() => setTick((value) => value + 1), 20000);
 			return () => clearInterval(timer);
 		}, [open]);
 
+		useEffect(() => {
+			if (!slotHost) return undefined;
+			const bump = () => setSlotTick((n) => n + 1);
+			const drops = [];
+			const sub = (src, fn) => {
+				if (!src || typeof src.subscribe !== 'function') return;
+				try {
+					const d = src.subscribe(fn);
+					if (typeof d === 'function') drops.push(d);
+				} catch (error) {
+					/* ignore */
+				}
+			};
+			if (typeof slotHost.subscribe === 'function') {
+				try {
+					const d = slotHost.subscribe(SLOT_OPTIONS_KEY, bump);
+					if (typeof d === 'function') drops.push(d);
+				} catch (error) {
+					/* ignore */
+				}
+			}
+			sub(slotHost.root, bump);
+			sub(slotHost.locale, bump);
+			if (typeof slotHost.scope === 'function') {
+				try {
+					const adapter = slotHost.scope('session');
+					if (adapter) sub(adapter.current, bump);
+				} catch (error) {
+					/* ignore */
+				}
+			}
+			return () => {
+				for (const d of drops) {
+					try { d(); } catch (error) {}
+				}
+			};
+		}, [slotHost]);
+
 		/* The quick list is edited on the settings page, which is a different
 		   React tree in a different part of the DOM. Without this the picker keeps
 		   showing the old list until a reload, which reads as "the setting did not
 		   save". */
-		React.useEffect(() => subscribeQuick(() => setQuick(readQuick())), []);
+		useEffect(() => subscribeQuick(() => setQuick(readQuick())), []);
 
 		/* Dismissal routing (skin-overlay-navigation). With the skin's layer
 		   coordinator the cards register as NONMODAL layers: Escape resolves
@@ -633,7 +983,7 @@ const LAYERS = shared.layers || null;
 		   never traps. Without a coordinator (the component driven directly,
 		   as in the feedback harness) the same top-first rules run on local
 		   listeners. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!open || LAYERS !== null) return undefined;
 			const onDown = (event) => {
 				const node = anchor.current;
@@ -661,7 +1011,7 @@ const LAYERS = shared.layers || null;
 		}, [open, allOpen]);
 
 		/* Coordinator path: the main card is one nonmodal layer. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!open || LAYERS === null) return undefined;
 			let done = false;
 			const handle = LAYERS.acquire({
@@ -695,7 +1045,7 @@ const LAYERS = shared.layers || null;
 
 		/* Coordinator path: the all-providers card is a second nonmodal layer
 		   ABOVE the main card. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!allOpen || LAYERS === null) return undefined;
 			let done = false;
 			const handle = LAYERS.acquire({
@@ -723,8 +1073,8 @@ const LAYERS = shared.layers || null;
 		   starts. It waits for placement — a visibility:hidden card cannot
 		   take focus — and runs once per opening, so a later re-place while
 		   the user is working inside the card never steals focus back. */
-		const enteredRef = React.useRef(false);
-		React.useEffect(() => {
+		const enteredRef = useRef(false);
+		useEffect(() => {
 			if (!open) {
 				enteredRef.current = false;
 				return;
@@ -741,8 +1091,8 @@ const LAYERS = shared.layers || null;
 			}
 		}, [open, placement]);
 
-		const allEnteredRef = React.useRef(false);
-		React.useEffect(() => {
+		const allEnteredRef = useRef(false);
+		useEffect(() => {
 			if (!allOpen) {
 				allEnteredRef.current = false;
 				return;
@@ -1021,7 +1371,7 @@ const LAYERS = shared.layers || null;
 		   projection completes the operation in ANY state — it can resolve a
 		   failure notice or an unconfirmed one, because the host is the only
 		   authority on what the session runs. */
-		React.useEffect(() => {
+		useEffect(() => {
 			const op = opsRef.current.live;
 			if (op === null) return;
 			if (confirmsTarget(op.target, snapshot)) completeOp(op);
@@ -1030,7 +1380,7 @@ const LAYERS = shared.layers || null;
 		/* A session switch retires the old operation's local presentation: its
 		   callbacks may still resolve, but they may not claim a selection —
 		   or render a notice — for the new session's card. */
-		React.useEffect(() => {
+		useEffect(() => {
 			const op = opsRef.current.live;
 			if (op === null) return;
 			if (op.directory !== directory || op.sessionId !== sessionId) {
@@ -1040,8 +1390,12 @@ const LAYERS = shared.layers || null;
 			}
 		}, [directory, sessionId]);
 
+		useEffect(() => {
+			setOptionError(null);
+		}, [sessionId]);
+
 		/* A dead mount schedules nothing. */
-		React.useEffect(
+		useEffect(
 			() => () => {
 				const op = opsRef.current.live;
 				opsRef.current.live = null;
@@ -1076,7 +1430,7 @@ const LAYERS = shared.layers || null;
 		 * Selection
 		 * ================================================================== */
 
-		const trigger = React.createElement(
+		const trigger = h(
 			'button',
 			{
 				type: 'button',
@@ -1091,19 +1445,20 @@ const LAYERS = shared.layers || null;
 					setQuery('');
 					setAllOpen(false);
 					setAllQuery('');
+					setOptionError(null);
 				},
 			},
-			React.createElement('span', { className: C.lockup, 'aria-hidden': 'true' }, markFor({ id: current ? current.provider : '', name: current ? current.provider : '' })),
-			React.createElement('span', { className: C.label }, currentBare.name),
-			currentBare.mult === '' ? null : React.createElement('span', { className: C.effort }, currentBare.mult),
-			effortLabel ? React.createElement('span', { className: C.effort }, effortLabel) : null,
-			React.createElement(
+			h('span', { className: C.lockup, 'aria-hidden': 'true' }, markFor({ id: current ? current.provider : '', name: current ? current.provider : '' })),
+			h('span', { className: C.label }, currentBare.name),
+			currentBare.mult === '' ? null : h('span', { className: C.effort }, currentBare.mult),
+			effortLabel ? h('span', { className: C.effort }, effortLabel) : null,
+			h(
 				'span',
 				{ className: C.chevron, 'aria-hidden': 'true' },
-				React.createElement(
+				h(
 					'svg',
 					{ viewBox: '0 0 12 12', width: 12, height: 12 },
-					React.createElement('path', {
+					h('path', {
 						d: 'M3 4.5 6 7.5 9 4.5',
 						fill: 'none',
 						stroke: 'currentColor',
@@ -1115,7 +1470,7 @@ const LAYERS = shared.layers || null;
 			)
 		);
 
-		if (!open) return React.createElement('span', { className: C.root, ref: anchor }, trigger);
+		if (!open) return h('span', { className: C.root, ref: anchor }, trigger);
 
 		const activePrice = current !== null ? price(current.provider) : null;
 		const filtered = query.trim() === '' ? null : normalise(query);
@@ -1124,7 +1479,7 @@ const LAYERS = shared.layers || null;
 			const filter = filterOverride === undefined ? filtered : filterOverride;
 			const shown = models.filter((model) => filter === null || normalise(model.name || model.id).indexOf(filter) >= 0);
 			if (shown.length === 0) return null;
-			return React.createElement(
+			return h(
 				'section',
 				{
 					className: C.section,
@@ -1137,12 +1492,12 @@ const LAYERS = shared.layers || null;
 				/* A provider heading is a LABEL, not a control: the list it names
 				   is always open, so a chevron or a collapse state would promise an
 				   interaction that does not exist. */
-				React.createElement(
+				h(
 					'div',
 					{ className: C.heading },
-					React.createElement('span', { className: C.mark, 'aria-hidden': 'true' }, markFor(group)),
-					React.createElement('span', { className: C.headingName }, group.name || group.id),
-					React.createElement('span', { className: C.count }, shown.length)
+					h('span', { className: C.mark, 'aria-hidden': 'true' }, markFor(group)),
+					h('span', { className: C.headingName }, group.name || group.id),
+					h('span', { className: C.count }, shown.length)
 				),
 				shown.map((model) => {
 					/* Reseller rows embed the price ratio in the label itself
@@ -1164,7 +1519,7 @@ const LAYERS = shared.layers || null;
 					   combobox activedescendant + data-lg-active styling. */
 					const flatIndex = indexMap === undefined ? undefined : indexMap.get(group.id + '\u0000' + model.id);
 					const isActive = flatIndex !== undefined && (fromAll === true ? activeAllIdx : activeMainIdx) === flatIndex;
-					return React.createElement(
+					return h(
 						'button',
 						{
 							type: 'button',
@@ -1182,16 +1537,16 @@ const LAYERS = shared.layers || null;
 							'data-lg-pending': pending ? 'true' : undefined,
 							onClick: () => select(group, model, fromAll === true),
 						},
-						React.createElement(
+						h(
 							'span',
 							{ className: C.copy },
-							React.createElement('span', { className: C.name }, bare.name, bare.mult === '' ? null : React.createElement('span', { className: 'lg-picker-mult' }, bare.mult)),
+							h('span', { className: C.name }, bare.name, bare.mult === '' ? null : h('span', { className: 'lg-picker-mult' }, bare.mult)),
 							(() => {
 								const text = describe(bare.name, model.description);
-								return text ? React.createElement('span', { className: C.desc }, text) : null;
+								return text ? h('span', { className: C.desc }, text) : null;
 							})()
 						),
-						React.createElement('span', { className: C.check, 'aria-hidden': 'true' }, chosen ? '✓' : pending ? '…' : '')
+						h('span', { className: C.check, 'aria-hidden': 'true' }, chosen ? '✓' : pending ? '…' : '')
 					);
 				})
 			);
@@ -1206,7 +1561,7 @@ const LAYERS = shared.layers || null;
 		const effortSeg =
 			effortChoices.length === 0
 				? null
-				: React.createElement(
+				: h(
 					'div',
 					{
 						className: C.seg,
@@ -1220,7 +1575,7 @@ const LAYERS = shared.layers || null;
 					   no defaultEffort and the host leaves the choice unset —
 					   parking the pill on the first stop would claim a selection
 					   that does not exist. */
-					React.createElement('span', {
+					h('span', {
 						className: C.segThumb,
 						'aria-hidden': 'true',
 						style: {
@@ -1238,7 +1593,7 @@ const LAYERS = shared.layers || null;
 							feedback.state !== 'failed' &&
 							feedback.target.kind === 'effort' &&
 							feedback.target.effort === level.id;
-						return React.createElement(
+						return h(
 							'button',
 							{
 								type: 'button',
@@ -1440,11 +1795,11 @@ const LAYERS = shared.layers || null;
 				feedback.state === 'failed'
 					? '未能切换到' + targetName + '：' + errorText(feedback.error) + '。当前仍为' + whereNow + '。'
 					: '切换到' + targetName + '的请求已发送，但 8 秒内未得到确认。当前仍为' + whereNow + '。';
-			return React.createElement(
+			return h(
 				'div',
 				{ className: 'lg-picker-note', role: 'alert', 'data-lg-note': feedback.state },
-				React.createElement('span', null, text),
-				React.createElement('button', { type: 'button', className: 'lg-picker-note-action', onClick: retryFeedback }, '重试')
+				h('span', null, text),
+				h('button', { type: 'button', className: 'lg-picker-note-action', onClick: retryFeedback }, '重试')
 			);
 		})();
 
@@ -1463,13 +1818,13 @@ const LAYERS = shared.layers || null;
 				snapshot.status === undefined ||
 				snapshot.status === null ||
 				snapshot.status === 'loading';
-			if (loading) return React.createElement('div', { className: C.empty, 'data-lg-note': 'loading' }, '正在读取模型…');
+			if (loading) return h('div', { className: C.empty, 'data-lg-note': 'loading' }, '正在读取模型…');
 			if (snapshot && snapshot.error) {
-				return React.createElement(
+				return h(
 					'div',
 					{ className: C.empty, 'data-lg-note': 'error' },
-					React.createElement('span', null, '模型列表读取失败：' + errorText(snapshot.error)),
-					React.createElement(
+					h('span', null, '模型列表读取失败：' + errorText(snapshot.error)),
+					h(
 						'button',
 						{
 							type: 'button',
@@ -1486,13 +1841,13 @@ const LAYERS = shared.layers || null;
 					)
 				);
 			}
-			return React.createElement('div', { className: C.empty, 'data-lg-note': 'empty' }, '暂无可用模型');
+			return h('div', { className: C.empty, 'data-lg-note': 'empty' }, '暂无可用模型');
 		})();
 		const partialNote = (() => {
 			if (groups.length === 0) return null;
 			const failures = snapshot && snapshot.failures && typeof snapshot.failures === 'object' ? Object.keys(snapshot.failures) : [];
 			if (failures.length === 0) return null;
-			return React.createElement(
+			return h(
 				'div',
 				{ className: 'lg-picker-note lg-picker-note-catalog', 'data-lg-note': 'partial' },
 				'部分供应商暂不可用（' + failures.join('、') + '），以下为当前可用模型。'
@@ -1503,11 +1858,11 @@ const LAYERS = shared.layers || null;
 			entries.some((entry) => entry.models.some((model) => normalise(model.name || model.id).indexOf(filter) >= 0));
 		const noneMatch =
 			groups.length > 0 && shownGroups.length > 0 && filtered !== null && !matchesAny(shownGroups, filtered)
-				? React.createElement(
+				? h(
 						'div',
 						{ className: C.empty, 'data-lg-note': 'nomatch' },
-						React.createElement('span', null, '没有匹配“' + query.trim() + '”的模型'),
-						React.createElement(
+						h('span', null, '没有匹配“' + query.trim() + '”的模型'),
+						h(
 							'button',
 							{ type: 'button', className: 'lg-picker-note-action', onClick: () => setQuery('') },
 							'清除搜索'
@@ -1516,11 +1871,11 @@ const LAYERS = shared.layers || null;
 				: null;
 		const allNoneMatch =
 			groups.length > 0 && allFilter !== null && !matchesAny(groups.map(wholeGroup), allFilter)
-				? React.createElement(
+				? h(
 						'div',
 						{ className: C.empty, 'data-lg-note': 'nomatch' },
-						React.createElement('span', null, '没有匹配“' + allQuery.trim() + '”的模型'),
-						React.createElement(
+						h('span', null, '没有匹配“' + allQuery.trim() + '”的模型'),
+						h(
 							'button',
 							{ type: 'button', className: 'lg-picker-note-action', onClick: () => setAllQuery('') },
 							'清除搜索'
@@ -1535,21 +1890,108 @@ const LAYERS = shared.layers || null;
 		const foot =
 			!hasQuick || filtered !== null
 				? null
-				: React.createElement(
+				: h(
 					'div',
 					{ className: 'lg-picker-foot' },
-					React.createElement(
+					h(
 						'button',
 						{ type: 'button', className: C.more, onClick: () => setAllOpen(true), ref: allOpenerRef },
-						React.createElement('span', null, '所有供应商'),
-						React.createElement('span', { className: C.count }, groups.length),
-						React.createElement('span', { className: C.chevron, 'aria-hidden': 'true' }, React.createElement('svg', { viewBox: '0 0 12 12', width: 12, height: 12 }, React.createElement('path', { d: 'M4.5 3 7.5 6l-3 3', fill: 'none', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round', strokeLinejoin: 'round' })))
+						h('span', null, '所有供应商'),
+						h('span', { className: C.count }, groups.length),
+						h('span', { className: C.chevron, 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 12 12', width: 12, height: 12 }, h('path', { d: 'M4.5 3 7.5 6l-3 3', fill: 'none', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round', strokeLinejoin: 'round' })))
 					)
 				);
 
+		const optionErrorNote =
+			optionError === null
+				? null
+				: h(
+						'div',
+						{ className: 'lg-picker-note', role: 'alert', 'data-lg-note': 'failed', 'data-lg-option-error': 'true' },
+						h('span', null, optionError),
+						h(
+							'button',
+							{ type: 'button', className: 'lg-picker-note-action', onClick: () => setOptionError(null), 'aria-label': '关闭' },
+							'关闭'
+						)
+				  );
+
+		const optionEntries = readOptionEntries(slotHost);
+		const isPickerBusy = Boolean((snapshot && snapshot.pending === true) || (feedback !== null && feedback.state === 'pending'));
+		const isHostLocked = (() => {
+			try {
+				const seat = anchor.current;
+				const parent = seat && seat.parentElement;
+				const hostBtn = parent && parent.querySelector ? parent.querySelector('[data-lg-picker-host] button, [data-lg-picker-host] [aria-disabled="true"]') : null;
+				return Boolean(hostBtn && (hostBtn.disabled === true || hostBtn.getAttribute('aria-disabled') === 'true'));
+			} catch (error) {
+				return false;
+			}
+		})();
+		const slotOptionsNode = (() => {
+			if (!slotHost || optionEntries.length === 0) return null;
+			const rootBinding = readSnapshotSafe(slotHost.root);
+			const scopeAdapter = typeof slotHost.scope === 'function' ? slotHost.scope('session') : null;
+			const scopeBinding = readSnapshotSafe(scopeAdapter && scopeAdapter.current);
+			const ownerProps = {
+				locked: Boolean(isHostLocked || isPickerBusy),
+				dismiss: () => {
+					setAllOpen(false);
+					setAllQuery('');
+					setOpen(false);
+					setOptionError(null);
+					if (triggerRef.current && typeof triggerRef.current.focus === 'function') {
+						triggerRef.current.focus();
+					}
+				},
+				reportFailure: (message) => {
+					if (message == null || String(message) === '') return;
+					setOptionError(String(message));
+				},
+			};
+			const nodes = [];
+			for (let idx = 0; idx < optionEntries.length; idx += 1) {
+				const entry = optionEntries[idx];
+				if (!entry || typeof entry.component !== 'function') continue;
+				const key = (entry.options && entry.options.id) || 'opt-' + idx;
+				let entryProps;
+				try {
+					entryProps = buildOptionProps(slotHost, entry, scopeBinding, rootBinding, sessionId, ownerProps);
+				} catch (error) {
+					if (slotHost && typeof slotHost.reportEntryError === 'function') {
+						try { slotHost.reportEntryError(SLOT_OPTIONS_KEY, entry, error, { abdicate: false }); } catch (ignored) {}
+					}
+					continue;
+				}
+				const child = h(entry.component, Object.assign({ key }, entryProps));
+				nodes.push(
+					SlotOptionBoundary !== null
+						? h(
+								SlotOptionBoundary,
+								{
+									key: 'b-' + key,
+									onError: (error) => {
+										if (slotHost && typeof slotHost.reportEntryError === 'function') {
+											try { slotHost.reportEntryError(SLOT_OPTIONS_KEY, entry, error, { abdicate: false }); } catch (ignored) {}
+										}
+									},
+								},
+								child
+							)
+						: child
+				);
+			}
+			if (nodes.length === 0) return null;
+			return h(
+				'div',
+				{ className: 'lg-picker-slot-options', 'data-lg-slot': SLOT_OPTIONS_KEY },
+				...nodes
+			);
+		})();
+
 		const card = !open
 			? null
-			: React.createElement(
+			: h(
 					'div',
 					{
 						className: C.card,
@@ -1559,10 +2001,10 @@ const LAYERS = shared.layers || null;
 						'data-lg-placement': placement === null ? undefined : placement.side,
 						style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
 					},
-					React.createElement(
+					h(
 						'div',
 						{ className: C.search },
-						React.createElement('input', {
+						h('input', {
 							type: 'search',
 							placeholder: '搜索模型',
 							value: query,
@@ -1581,13 +2023,13 @@ const LAYERS = shared.layers || null;
 						   than no chip. */
 						activePrice === null
 							? null
-							: React.createElement(
+							: h(
 								'span',
 								{ className: C.badge, 'data-lg-tone': activePrice.peak ? 'peak' : 'off', title: activePrice.note },
-								React.createElement('span', { className: 'lg-picker-badge-dot', 'aria-hidden': 'true' }),
+								h('span', { className: 'lg-picker-badge-dot', 'aria-hidden': 'true' }),
 								activePrice.peak ? '高峰' : '空闲',
-								React.createElement('b', null, factorText(activePrice.factor)),
-								activePrice.switchAt === null ? null : React.createElement('em', null, humanLeft(activePrice.switchAt - Date.now()) + '后转' + (activePrice.peak ? '空闲' : '高峰'))
+								h('b', null, factorText(activePrice.factor)),
+								activePrice.switchAt === null ? null : h('em', null, humanLeft(activePrice.switchAt - Date.now()) + '后转' + (activePrice.peak ? '空闲' : '高峰'))
 							)
 					),
 					/* The effort control rides with the list, not in a pane and
@@ -1595,9 +2037,10 @@ const LAYERS = shared.layers || null;
 					   model, on screen at the same time as the rows. */
 					effortSeg,
 					feedbackNote,
+					optionErrorNote,
 					groups.length === 0
 						? catalogEmpty
-						: React.createElement(
+						: h(
 							'div',
 							{
 								className: 'lg-picker-body',
@@ -1607,6 +2050,7 @@ const LAYERS = shared.layers || null;
 							},
 							partialNote, noneMatch !== null ? noneMatch : shownGroups.map((entry) => sectionFor(entry.group, entry.models, undefined, false, mainIndexMap))
 						),
+					slotOptionsNode,
 					foot
 				);
 
@@ -1614,7 +2058,7 @@ const LAYERS = shared.layers || null;
 		   out. Same glass, same rows — it is the same list with a wider filter, so
 		   it must not read as a different kind of surface. */
 		const allCard = allOpen
-			? React.createElement(
+			? h(
 					'div',
 					{
 						className: C.card + ' ' + C.cardAll,
@@ -1623,10 +2067,10 @@ const LAYERS = shared.layers || null;
 						ref: allRef,
 						style: allPlacement === null ? { visibility: 'hidden' } : { top: allPlacement.top + 'px', left: allPlacement.left + 'px' },
 					},
-					React.createElement(
+					h(
 						'div',
 						{ className: C.search },
-						React.createElement('input', {
+						h('input', {
 							type: 'search',
 							placeholder: '搜索全部模型',
 							value: allQuery,
@@ -1640,7 +2084,7 @@ const LAYERS = shared.layers || null;
 							'aria-activedescendant': activeAllIdx === null ? undefined : 'lg-picker-aopt-' + activeAllIdx,
 						})
 					),
-					React.createElement(
+					h(
 						'div',
 						{
 							className: 'lg-picker-body',
@@ -1663,7 +2107,7 @@ const LAYERS = shared.layers || null;
 		   CONTAINING BLOCK for its fixed-position descendants — so a card left in
 		   the composer's subtree resolves `position:fixed` against the composer
 		   instead of the window and lands at the wrong place entirely. */
-		return React.createElement(
+		return h(
 			'span',
 			{ className: C.root, ref: anchor },
 			trigger,
@@ -1685,7 +2129,7 @@ const LAYERS = shared.layers || null;
 			slot.appendChild(seat);
 		}
 		const root = ReactDOM.createRoot(seat);
-		root.render(React.createElement(Picker));
+		root.render(h(Picker));
 		return () => {
 			try {
 				root.unmount();
@@ -1697,5 +2141,5 @@ const LAYERS = shared.layers || null;
 		};
 	}
 
-	return { mount };
+	return { mount, price };
 }

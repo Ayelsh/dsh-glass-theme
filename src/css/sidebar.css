@@ -11,16 +11,16 @@
    ========================================================================== */
 
 /* ---- The column -------------------------------------------------------- */
-[class~='wtg9ga_root'] {
+/* A backdrop-filter makes this element the containing block for every
+   `position: fixed` descendant. The shipped collapse toggle is fixed to the
+   viewport at `top: (titlebar - 28px) / 2`, which is 6px — inside this column it
+   resolved to 56px and landed on top of the brand mark. The toggle is the only
+   fixed child, so it is lifted back out with the viewport as its containing
+   block again by painting the material on a pseudo-element instead of on the
+   column itself. */
+.wtg9ga_root {
   border-radius: var(--lg-r-xl);
-  background-color: var(--lg-glass-1);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    var(--lg-shadow-1);
-  /* The shipped root sets a flat fill; the material above replaces it. */
+  background-color: transparent;
   background-image: none;
   /* The app writes an inline `width: <track>px` on this element to sync with the
      drag handle, but the column now also carries a 10px gutter as padding, so
@@ -29,27 +29,14 @@
      beats an inline `width` by spec, so the glass stops at the content box while
      the app's own number keeps animating underneath it. */
   max-width: 100%;
+  position: relative;
+  isolation: isolate;
   transition:
     background-color var(--lg-t-base) var(--lg-ease-out),
     box-shadow var(--lg-t-base) var(--lg-ease-out);
 }
 
-/* A backdrop-filter makes this element the containing block for every
-   `position: fixed` descendant. The shipped collapse toggle is fixed to the
-   viewport at `top: (titlebar - 28px) / 2`, which is 6px — inside this column it
-   resolved to 56px and landed on top of the brand mark. The toggle is the only
-   fixed child, so it is lifted back out with the viewport as its containing
-   block again by painting the material on a pseudo-element instead of on the
-   column itself. */
-[class~='wtg9ga_root'] {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background-color: transparent;
-  position: relative;
-  isolation: isolate;
-}
-
-[class~='wtg9ga_root']::before {
+.wtg9ga_root::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -68,34 +55,34 @@
 /* The macOS build hands the window a transparent sidebar so the system vibrancy
    shows through. There is no system vibrancy in the browser, so the same slot
    takes our own material instead of going empty. */
-[data-platform='darwin'] [class~='wtg9ga_root']::before {
+[data-platform='darwin'] .wtg9ga_root::before {
   background-color: var(--lg-glass-1);
 }
 
 /* Collapsed rail: a narrow capsule. Rounding stays proportional — a 48px rail
    with a 24px radius reads as a pill, which is the point. */
-[class~='wtg9ga_root'][class~='wtg9ga_collapsed']::before {
+.wtg9ga_root.wtg9ga_collapsed::before {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-2);
 }
 
 /* ---- Brand row --------------------------------------------------------- */
-[class~='wtg9ga_logoRow'] {
+.wtg9ga_logoRow {
   padding-inline: 4px;
 }
 
-[class~='wtg9ga_brandMark'] {
+.wtg9ga_brandMark {
   border-radius: var(--lg-r-sm);
   box-shadow: var(--lg-shadow-1);
 }
 
-[class~='wtg9ga_brandName'] {
+.wtg9ga_brandName {
   font-weight: 600;
   letter-spacing: -0.012em;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='wtg9ga_buildVersion'] {
+.wtg9ga_buildVersion {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
@@ -104,7 +91,7 @@
    The primary affordance in the column. Elevated fill plus a specular rim, and
    it presses down (scale 0.985) on pointer-down rather than on click — the
    response belongs to the touch, not to the outcome. */
-[class~='wtg9ga_newSession'] {
+.wtg9ga_newSession {
   border: 0.5px solid var(--lg-hairline);
   border-radius: var(--lg-r-md);
   background-color: var(--dsw-alias-button-elevated-fill);
@@ -119,19 +106,19 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wtg9ga_newSession']:hover {
+.wtg9ga_newSession:hover {
   background-color: var(--dsw-alias-button-floating-hover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 2px 6px rgba(16, 22, 40, 0.09);
 }
 
-[class~='wtg9ga_newSession']:active {
+.wtg9ga_newSession:active {
   transform: scale(0.985);
   box-shadow: inset 0 0.5px 0 var(--lg-edge-bottom);
 }
 
-[class~='wtg9ga_newSessionShortcut'] {
+.wtg9ga_newSessionShortcut {
   font-variant-numeric: tabular-nums;
   opacity: 0.55;
 }
@@ -142,11 +129,11 @@
    used to give selection a tint plus a 2.5px accent bar, which is a desktop-app
    idiom from a different family; Apple's source list fills the row and flips the
    text to white, so selection can never be mistaken for hover. */
-[class~='wtg9ga_panelList'] {
+.wtg9ga_panelList {
   gap: 1px;
 }
 
-[class~='wtg9ga_panelRow'] {
+.wtg9ga_panelRow {
   border-radius: var(--lg-r-md);
   min-height: 32px;
   padding: 5px 9px;
@@ -157,39 +144,46 @@
     color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wtg9ga_panelRow']:hover {
+.wtg9ga_panelRow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='wtg9ga_panelRow']:active {
+.wtg9ga_panelRow:active {
   transform: scale(0.99);
 }
 
-[class~='wtg9ga_panelRow'][class~='wtg9ga_panelActive'] {
+.wtg9ga_panelEntryActive {
   background-color: var(--lg-selection-fill);
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
     0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 40%, transparent);
   color: var(--lg-selection-label);
+}
+
+.wtg9ga_panelEntryActive .wtg9ga_panelRow {
+  background-color: transparent;
+  color: var(--lg-selection-label);
   font-weight: 560;
 }
 
-[class~='wtg9ga_panelRow'][class~='wtg9ga_panelActive']:hover {
+.wtg9ga_panelEntryActive:hover {
   background-color: var(--lg-selection-fill-hover);
 }
 
 /* The selected row is one filled object: no leading bar, no second plate. */
-[class~='wtg9ga_panelRow'][class~='wtg9ga_panelActive']::before {
+.wtg9ga_panelEntryActive::before,
+.wtg9ga_panelEntryActive .wtg9ga_panelRow::before {
   content: none;
 }
 
-[class~='wtg9ga_panelGlyph'],
-[class~='wtg9ga_panelIcon'] {
+.wtg9ga_panelGlyph,
+.wtg9ga_panelIcon {
   opacity: 0.9;
 }
 
-[class~='wtg9ga_panelActive'] [class~='wtg9ga_panelGlyph'],
-[class~='wtg9ga_panelActive'] [class~='wtg9ga_panelIcon'] {
+.wtg9ga_panelEntryActive .wtg9ga_panelGlyph,
+.wtg9ga_panelEntryActive .wtg9ga_panelIcon,
+.wtg9ga_panelEntryActive .wtg9ga_panelUnpin {
   opacity: 1;
   color: var(--lg-selection-label);
 }
@@ -197,11 +191,11 @@
 /* ---- Region area -------------------------------------------------------
    Holds the workspace browser and the session list. It is the only scrolling
    part of the column, so the scrollbar is narrowed and inset. */
-[class~='wtg9ga_regionArea'] {
+.wtg9ga_regionArea {
   scrollbar-gutter: stable;
 }
 
-[class~='wtg9ga_regionArea'] > * {
+.wtg9ga_regionArea > * {
   min-height: 0;
 }
 
@@ -213,35 +207,35 @@
    row jump 5px when the list starts overflowing), so the compensation moves to
    the list's own padding: drop the shipped right padding and the 2px margin, keep
    2px of clearance for the thumb. Row edges then sit 12px from both sides. */
-[class~='GAkraW_list'] {
+.GAkraW_list {
   margin-right: 0;
   padding-right: 2px;
 }
 
 /* ---- Footer ------------------------------------------------------------ */
-[class~='wtg9ga_footArea'] {
+.wtg9ga_footArea {
   border-top: 0.5px solid var(--lg-hairline);
   padding-top: 6px;
   margin-top: 4px;
 }
 
-[class~='wtg9ga_settingsArea'] {
+.wtg9ga_settingsArea {
   border-radius: var(--lg-r-md);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wtg9ga_settingsArea']:hover {
+.wtg9ga_settingsArea:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
 /* ---- Workspace browser ------------------------------------------------- */
-[class~='GAkraW_root'],
-[class~='wnFoaW_slot'] {
+.GAkraW_root,
+.wnFoaW_slot {
   background: transparent;
 }
 
-[class~='GAkraW_sectionHeader'],
-[class~='GAkraW_groupSection'] > [class~='GAkraW_sectionHeader'] {
+.GAkraW_sectionHeader,
+.GAkraW_groupSection > .GAkraW_sectionHeader {
   /* A sticky header has to paint an opaque band to hide the rows sliding under
      it, and that band is a rectangle the full width of the list — inside a 260px
      column it is the widest box in the sidebar, which is precisely what makes a
@@ -256,7 +250,7 @@
   padding-block: 14px 4px;
 }
 
-[class~='GAkraW_sectionLabel'] {
+.GAkraW_sectionLabel {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -269,8 +263,8 @@
    appears on hover; the SELECTED row is a filled plate with an inverted label.
    Selection therefore never reads as hover, which matters here because this list
    scrolls and the user needs to find the open session at a glance. */
-[class~='wnFoaW_sessionRow'],
-[class~='wnFoaW_projectRow'] {
+.wnFoaW_sessionRow,
+.wnFoaW_projectRow {
   border-radius: var(--lg-r-md);
   height: 32px;
   position: relative;
@@ -279,57 +273,57 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wnFoaW_sessionRow']:hover,
-[class~='wnFoaW_projectRow']:hover {
+.wnFoaW_sessionRow:hover,
+.wnFoaW_projectRow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='wnFoaW_sessionRow']:active,
-[class~='wnFoaW_projectRow']:active {
+.wnFoaW_sessionRow:active,
+.wnFoaW_projectRow:active {
   transform: scale(0.99);
 }
 
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] {
+.wnFoaW_sessionRow.wnFoaW_selected {
   background-color: var(--lg-selection-fill);
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
     0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 40%, transparent);
 }
 
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected']:hover {
+.wnFoaW_sessionRow.wnFoaW_selected:hover {
   background-color: var(--lg-selection-fill-hover);
 }
 
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] [class~='wnFoaW_title'] {
+.wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_title {
   font-weight: 560;
   color: var(--lg-selection-label);
 }
 
 /* Every muted thing in a selected row has to invert with it, or the timestamp
    disappears against the fill. */
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] [class~='wnFoaW_time'],
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] [class~='wnFoaW_meta'],
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] [class~='wnFoaW_slot'] {
+.wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_time,
+.wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_meta,
+.wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_slot {
   color: color-mix(in srgb, var(--lg-selection-label) 74%, transparent);
 }
 
-[class~='wnFoaW_sessionRow'][class~='wnFoaW_selected'] [class~='wnFoaW_dot'] {
+.wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_dot {
   background-color: var(--lg-selection-label);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
 }
 
-[class~='wnFoaW_title'] {
+.wnFoaW_title {
   color: var(--dsw-alias-label-secondary);
   letter-spacing: -0.002em;
 }
 
-[class~='wnFoaW_sessionRow']:hover [class~='wnFoaW_title'],
-[class~='wnFoaW_projectRow']:hover [class~='wnFoaW_title'] {
+.wnFoaW_sessionRow:hover .wnFoaW_title,
+.wnFoaW_projectRow:hover .wnFoaW_title {
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='wnFoaW_time'],
-[class~='wnFoaW_meta'] {
+.wnFoaW_time,
+.wnFoaW_meta {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--dsw-alias-label-caption);
@@ -337,7 +331,7 @@
 
 /* A live session gets a breathing dot instead of a static one: the only place
    in the chrome that animates at rest, so it reads as "something is happening". */
-[class~='wnFoaW_dot'] {
+.wnFoaW_dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -348,36 +342,47 @@
 @keyframes lg-breathe {
   0%,
   100% {
-    opacity: 1;
-    box-shadow: 0 0 0 3px var(--lg-accent-soft);
+    opacity: 0.9;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.62;
-    box-shadow: 0 0 0 5px transparent;
+    opacity: 0;
+    transform: scale(1.75);
   }
 }
 
-[class~='wnFoaW_sessionRow']:has([class~='wnFoaW_dot']) [class~='wnFoaW_dot'] {
+.wnFoaW_sessionRow .wnFoaW_dot {
+  position: relative;
+}
+
+.wnFoaW_sessionRow .wnFoaW_dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background-color: var(--lg-accent-soft);
+  pointer-events: none;
+  will-change: transform, opacity;
   animation: lg-breathe 2.4s var(--lg-ease-in-out) infinite;
 }
 
-[class~='wnFoaW_rowActions'] [class~='wnFoaW_iconButton'],
-[class~='wnFoaW_iconButton'] {
+.wnFoaW_rowActions .wnFoaW_iconButton,
+.wnFoaW_iconButton {
   border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wnFoaW_iconButton']:hover {
+.wnFoaW_iconButton:hover {
   background-color: var(--dsw-alias-interactive-bg-hover-solid);
 }
 
 /* ---- Search ------------------------------------------------------------ */
-[class~='GAkraW_search'],
-[class~='GAkraW_searchInput'] {
+.GAkraW_search,
+.GAkraW_searchInput {
   border-radius: var(--lg-r-md);
 }
 
-[class~='GAkraW_searchInput'] {
+.GAkraW_searchInput {
   background-color: var(--lg-glass-tint);
   border: 0.5px solid var(--lg-hairline);
   box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.04);
@@ -386,33 +391,33 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='GAkraW_searchInput']:focus,
-[class~='GAkraW_searchInput']:focus-within {
+.GAkraW_searchInput:focus,
+.GAkraW_searchInput:focus-within {
   background-color: var(--dsw-alias-bg-layer-1);
   box-shadow: 0 0 0 3px var(--lg-accent-ring);
 }
 
-[class~='wnFoaW_searchResultRow'] {
+.wnFoaW_searchResultRow {
   border-radius: var(--lg-r-md);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wnFoaW_searchResultRow']:hover {
+.wnFoaW_searchResultRow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='wnFoaW_searchResultTitle'] {
+.wnFoaW_searchResultTitle {
   font-weight: 560;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='wnFoaW_searchResultSnippet'],
-[class~='wnFoaW_searchResultWorkspace'],
-[class~='wnFoaW_searchResultMeta'] {
+.wnFoaW_searchResultSnippet,
+.wnFoaW_searchResultWorkspace,
+.wnFoaW_searchResultMeta {
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='wnFoaW_searchResultHeading'] {
+.wnFoaW_searchResultHeading {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -425,72 +430,126 @@
    keeps the layout stable while the list resolves. */
 @keyframes lg-shimmer {
   from {
-    background-position: -160% 0;
+    transform: translate3d(-100%, 0, 0);
   }
   to {
-    background-position: 260% 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
-[class~='GAkraW_skeletonBar'],
-[class~='GAkraW_skeletonRow'] [class~='GAkraW_skeletonBar'],
-[class~='GAkraW_skeletonBarWide'] {
+.GAkraW_skeletonBar,
+.GAkraW_skeletonRow .GAkraW_skeletonBar,
+.GAkraW_skeletonBarWide {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--lg-r-xs);
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+}
+
+.GAkraW_skeletonBar::after,
+.GAkraW_skeletonRow .GAkraW_skeletonBar::after,
+.GAkraW_skeletonBarWide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent) 45%,
-    transparent 90%
+    color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent) 50%,
+    transparent 100%
   );
-  background-size: 160% 100%;
-  background-repeat: no-repeat;
+  pointer-events: none;
+  will-change: transform;
   animation: lg-shimmer 1.6s var(--lg-ease-in-out) infinite;
 }
 
+/* ---- Entry customization (pinned items / rename / active mark) -------- */
+.EWdd3W_sidebarEntry > div:first-child > button {
+  border-radius: var(--lg-r-md);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.EWdd3W_entryTitle {
+  letter-spacing: -0.004em;
+}
+
+.EWdd3W_pinButton {
+  border-radius: var(--lg-r-xs);
+  transition:
+    color var(--lg-t-fast) var(--lg-ease-out),
+    opacity var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.EWdd3W_pinAnchor,
+.EWdd3W_activeMark {
+  transition: opacity var(--lg-t-fast) var(--lg-ease-out);
+}
+
 /* ---- Collapsed rail ---------------------------------------------------- */
-[class~='wtg9ga_collapsed'] [class~='wtg9ga_panelRow'] {
+.wtg9ga_collapsed .wtg9ga_panelRow {
   border-radius: var(--lg-r-md);
 }
 
-[class~='wtg9ga_collapsed'] [class~='wtg9ga_panelActive']::before {
+.wtg9ga_collapsed .wtg9ga_panelEntryActive::before {
   inset-inline-start: -6px;
   inset-block: 10px;
 }
 
-[class~='wtg9ga_toggle'],
-[class~='wtg9ga_iconButton'] {
+.wtg9ga_toggle,
+.wtg9ga_iconButton {
   border-radius: var(--lg-r-sm);
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
     color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='wtg9ga_toggle']:hover,
-[class~='wtg9ga_iconButton']:hover {
+.wtg9ga_toggle:hover,
+.wtg9ga_iconButton:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [class~='wnFoaW_sessionRow']:has([class~='wnFoaW_dot']) [class~='wnFoaW_dot'],
-  [class~='GAkraW_skeletonBar'] {
+  .wnFoaW_sessionRow .wnFoaW_dot,
+  .wnFoaW_sessionRow .wnFoaW_dot::after,
+  .GAkraW_skeletonBar,
+  .GAkraW_skeletonBar::after,
+  .GAkraW_skeletonRow .GAkraW_skeletonBar::after,
+  .GAkraW_skeletonBarWide::after {
     animation: none;
+  }
+
+  .wnFoaW_sessionRow .wnFoaW_dot::after {
+    opacity: 0.7;
+    transform: none;
+  }
+
+  .GAkraW_skeletonBar::after,
+  .GAkraW_skeletonRow .GAkraW_skeletonBar::after,
+  .GAkraW_skeletonBarWide::after {
+    display: none;
+  }
+
+  .EWdd3W_pinAnchor,
+  .EWdd3W_activeMark,
+  .EWdd3W_pinButton,
+  .EWdd3W_sidebarEntry > div:first-child > button {
+    transition: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  [class~='wtg9ga_root'],
-  [class~='wtg9ga_root']::before {
+  .wtg9ga_root::before {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  [class~='wtg9ga_root'] {
+  .wtg9ga_root {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 
-  [class~='wtg9ga_panelRow'][class~='wtg9ga_panelActive'] {
+  .wtg9ga_panelEntryActive {
     outline: 1.5px solid var(--lg-selection-label);
   }
 }

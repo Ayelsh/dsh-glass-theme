@@ -28,6 +28,8 @@
  */
 function createStats(require, ctx, catalog, shared) {
 	const React = require('react');
+	const h = React.createElement;
+	const { useState, useEffect, useLayoutEffect, useRef } = React;
 	const ReactDOM = require('react-dom/client');
 	const ReactDOMShared = require('react-dom');
 
@@ -90,16 +92,20 @@ function createStats(require, ctx, catalog, shared) {
 		return hours + ' 小时 ' + (minutes % 60) + ' 分';
 	}
 
-	function percentText(part, whole) {
-		if (!whole || whole <= 0) return '—';
-		return Math.round((part / whole) * 100) + '%';
+	/** Active session handle from the host `uiSession` service. */
+	function sessionSource() {
+		try {
+			const ui = ctx && typeof ctx.get === 'function' ? ctx.get('uiSession') : null;
+			return ui && ui.current ? ui.current : null;
+		} catch (error) {
+			return null;
+		}
 	}
 
-	/** The session the composer is attached to, read the way the picker does. */
 	function liveSession() {
 		try {
-			const ui = ctx.get('uiSession');
-			const value = ui && ui.current ? ui.current.value : null;
+			const cur = sessionSource();
+			const value = cur ? (cur.value !== undefined ? cur.value : typeof cur.getSnapshot === 'function' ? cur.getSnapshot() : null) : null;
 			if (value === null || value === undefined) return null;
 			return value.hooks && value.hooks.session ? value.hooks.session : null;
 		} catch (error) {
@@ -118,25 +124,106 @@ function createStats(require, ctx, catalog, shared) {
 		}
 	}
 
-	function Stats() {
-		const [values, setValues] = React.useState({});
-		const [open, setOpen] = React.useState(false);
-		const [placement, setPlacement] = React.useState(null);
-		const anchor = React.useRef(null);
-		const panelRef = React.useRef(null);
+	const NAMES = ['contextPressure', 'contextBreakdown', 'sessionStats', 'tokenUsage'];
+	const THROTTLE_MS = 250;
 
-		/* One subscription per projection, re-established when the session
-		   changes. A single 1s poll would work too, but these values drive a
-		   number a reader is watching tick up, and a poll makes it stutter. */
-		React.useEffect(() => {
+	/** Scalar-equality key of what is rendered, collapsed or expanded. */
+	function valuesEqual(a, b, expanded) {
+		if (a === b) return true;
+		if (!a || !b) return false;
+		const ap = a.contextPressure || null;
+		const bp = b.contextPressure || null;
+		const aUsed = ap === null ? null : ap.projectedTokens !== undefined ? ap.projectedTokens : ap.pressureTokens;
+		const bUsed = bp === null ? null : bp.projectedTokens !== undefined ? bp.projectedTokens : bp.pressureTokens;
+		const aWin = ap === null ? null : ap.contextWindow;
+		const bWin = bp === null ? null : bp.contextWindow;
+		const aPct = aUsed === null || aWin === null || !aWin ? null : Math.min(100, Math.round((aUsed / aWin) * 100));
+		const bPct = bUsed === null || bWin === null || !bWin ? null : Math.min(100, Math.round((bUsed / bWin) * 100));
+		if (aPct !== bPct) return false;
+
+		const as = a.sessionStats || null;
+		const bs = b.sessionStats || null;
+		const aTurns = as && as.steps ? as.turns : null;
+		const bTurns = bs && bs.steps ? bs.turns : null;
+		const aRate = as && as.steps && as.decodeMs > 0 ? Math.round(as.decodeTokens / (as.decodeMs / 1000)) : null;
+		const bRate = bs && bs.steps && bs.decodeMs > 0 ? Math.round(bs.decodeTokens / (bs.decodeMs / 1000)) : null;
+		if (aTurns !== bTurns || aRate !== bRate) return false;
+
+		const au = a.tokenUsage || null;
+		const bu = b.tokenUsage || null;
+		const aBilled = au === null ? 0 : (au.uncachedInputTokens || 0) + (au.cacheReadTokens || 0) + (au.cacheWriteTokens || 0);
+		const bBilled = bu === null ? 0 : (bu.uncachedInputTokens || 0) + (bu.cacheReadTokens || 0) + (bu.cacheWriteTokens || 0);
+		const aHit = au === null || aBilled === 0 ? null : Math.round(((au.cacheReadTokens || 0) / aBilled) * 100);
+		const bHit = bu === null || bBilled === 0 ? null : Math.round(((bu.cacheReadTokens || 0) / bBilled) * 100);
+		const aTok = au === null ? null : compact(aBilled + (au.outputTokens || 0));
+		const bTok = bu === null ? null : compact(bBilled + (bu.outputTokens || 0));
+		if (aTok !== bTok || aHit !== bHit) return false;
+
+		if (!expanded) return true;
+
+		if (aUsed !== bUsed || aWin !== bWin) return false;
+		const ab = a.contextBreakdown || null;
+		const bb = b.contextBreakdown || null;
+		if ((ab === null) !== (bb === null)) return false;
+		if (ab !== null && (ab.systemTokens !== bb.systemTokens || ab.toolsTokens !== bb.toolsTokens || ab.messageTokens !== bb.messageTokens)) return false;
+		if ((as === null) !== (bs === null)) return false;
+		if (as !== null && (as.llmMs !== bs.llmMs || as.toolMs !== bs.toolMs || as.ttftMs !== bs.ttftMs || as.ttftSteps !== bs.ttftSteps || as.decodeMs !== bs.decodeMs || as.decodeTokens !== bs.decodeTokens)) return false;
+		if ((au === null) !== (bu === null)) return false;
+		if (au !== null && (au.uncachedInputTokens !== bu.uncachedInputTokens || au.cacheReadTokens !== bu.cacheReadTokens || au.outputTokens !== bu.outputTokens)) return false;
+		return true;
+	}
+
+	function Stats() {
+		const [values, setValues] = useState({});
+		const [open, setOpen] = useState(false);
+		const [placement, setPlacement] = useState(null);
+		const anchor = useRef(null);
+		const panelRef = useRef(null);
+		const openRef = useRef(false);
+		openRef.current = open;
+		const readNowRef = useRef(null);
+
+		/* Reactive subscription to `uiSession.current` + current session's
+		   projections. Switching sessions releases the previous session's
+		   listeners immediately and binds the new session's faces. Streaming
+		   updates batch via rAF + 250ms throttle and skip React state commits
+		   when rendered scalar values are unchanged. */
+		useEffect(() => {
 			let live = true;
-			const names = ['contextPressure', 'contextBreakdown', 'sessionStats', 'tokenUsage'];
-			const stops = [];
-			const read = () => {
+			let sessionStops = [];
+			let boundSession = null;
+			let rafId = null;
+			let throttleTimer = null;
+			let lastCommitAt = -Infinity;
+
+			const cancelScheduled = () => {
+				if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+					cancelAnimationFrame(rafId);
+					rafId = null;
+				}
+				if (throttleTimer !== null && typeof clearTimeout === 'function') {
+					clearTimeout(throttleTimer);
+					throttleTimer = null;
+				}
+			};
+
+			const unbindSession = () => {
+				for (const stop of sessionStops) {
+					try {
+						stop();
+					} catch (error) {
+						/* already disposed */
+					}
+				}
+				sessionStops = [];
+				boundSession = null;
+			};
+
+			const commitRead = () => {
 				if (!live) return;
-				const session = liveSession();
+				const session = boundSession || liveSession();
 				const next = {};
-				for (const name of names) {
+				for (const name of NAMES) {
 					const face = faceOf(session, name);
 					if (face === null) continue;
 					try {
@@ -145,35 +232,93 @@ function createStats(require, ctx, catalog, shared) {
 						/* a torn read is not fatal */
 					}
 				}
-				setValues(next);
+				lastCommitAt = Date.now();
+				setValues((prev) => (valuesEqual(prev, next, openRef.current) ? prev : next));
 			};
-			read();
-			const session = liveSession();
-			for (const name of names) {
-				const face = faceOf(session, name);
-				if (face === null || typeof face.subscribe !== 'function') continue;
+			readNowRef.current = () => {
+				cancelScheduled();
+				commitRead();
+			};
+
+			const scheduleRead = () => {
+				if (!live || rafId !== null || throttleTimer !== null) return;
+				const elapsed = Date.now() - lastCommitAt;
+				const enqueueRaf = () => {
+					if (!live) return;
+					if (typeof requestAnimationFrame === 'function') {
+						rafId = requestAnimationFrame(() => {
+							rafId = null;
+							commitRead();
+						});
+					} else {
+						throttleTimer = setTimeout(() => {
+							throttleTimer = null;
+							commitRead();
+						}, 0);
+					}
+				};
+				if (elapsed >= THROTTLE_MS || typeof setTimeout !== 'function') {
+					enqueueRaf();
+				} else {
+					throttleTimer = setTimeout(() => {
+						throttleTimer = null;
+						enqueueRaf();
+					}, THROTTLE_MS - elapsed);
+				}
+			};
+
+			const bindSession = (forceRead) => {
+				if (!live) return;
+				const session = liveSession();
+				if (session === boundSession && !forceRead) return;
+				if (session !== boundSession) {
+					unbindSession();
+					boundSession = session;
+					for (const name of NAMES) {
+						const face = faceOf(session, name);
+						if (face === null || typeof face.subscribe !== 'function') continue;
+						try {
+							const stop = face.subscribe(scheduleRead);
+							if (typeof stop === 'function') sessionStops.push(stop);
+						} catch (error) {
+							/* the projection may have gone away */
+						}
+					}
+				}
+				cancelScheduled();
+				commitRead();
+			};
+
+			bindSession(true);
+
+			let offSession = null;
+			const cur = sessionSource();
+			if (cur && typeof cur.subscribe === 'function') {
 				try {
-					const stop = face.subscribe(read);
-					if (typeof stop === 'function') stops.push(stop);
+					offSession = cur.subscribe(() => bindSession(false));
 				} catch (error) {
-					/* the projection may have gone away */
+					offSession = null;
 				}
 			}
-			if (typeof setInterval === 'function') {
-				const timer = setInterval(read, 4000);
-				stops.push(() => clearInterval(timer));
-			}
+
 			return () => {
 				live = false;
-				for (const stop of stops) {
+				readNowRef.current = null;
+				cancelScheduled();
+				if (typeof offSession === 'function') {
 					try {
-						stop();
+						offSession();
 					} catch (error) {
 						/* already disposed */
 					}
 				}
+				unbindSession();
 			};
 		}, []);
+
+		useEffect(() => {
+			if (open && typeof readNowRef.current === 'function') readNowRef.current();
+		}, [open]);
 
 		const pressure = values.contextPressure || null;
 		const breakdown = values.contextBreakdown || null;
@@ -191,7 +336,7 @@ function createStats(require, ctx, catalog, shared) {
 		   `return null` between hooks makes React report "rendered fewer hooks
 		   than expected" and drop the whole tree — which reads as an empty seat
 		   and no error anywhere the eye lands. */
-		React.useLayoutEffect(() => {
+		useLayoutEffect(() => {
 			if (!open) {
 				setPlacement(null);
 				return undefined;
@@ -224,16 +369,36 @@ function createStats(require, ctx, catalog, shared) {
 				   trigger instead of from one fixed corner. */
 				const vertical = finalTop + panelHeight <= a.top ? 'above' : 'below';
 				const horizontal = Math.abs(left - a.left) < Math.abs(left + panelWidth - a.right) ? 'start' : 'end';
-				setPlacement({ top: finalTop, left: Math.round(left), side: vertical + '-' + horizontal });
+				const nextLeft = Math.round(left);
+				const nextSide = vertical + '-' + horizontal;
+				setPlacement((prev) =>
+					prev && prev.top === finalTop && prev.left === nextLeft && prev.side === nextSide
+						? prev
+						: { top: finalTop, left: nextLeft, side: nextSide }
+				);
 			};
 			place();
 			/* The first pass measures while the panel is still materialising —
 			   web fonts and the scrollbar can nudge the pill a few pixels after
 			   it runs. A second pass one painted frame later reads the settled
 			   geometry, so the right edges really touch. */
-			requestAnimationFrame(() => requestAnimationFrame(place));
+			let raf1 = null;
+			let raf2 = null;
+			if (typeof requestAnimationFrame === 'function') {
+				raf1 = requestAnimationFrame(() => {
+					raf1 = null;
+					raf2 = requestAnimationFrame(() => {
+						raf2 = null;
+						place();
+					});
+				});
+			}
 			window.addEventListener('resize', place);
-			return () => window.removeEventListener('resize', place);
+			return () => {
+				if (raf1 !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf1);
+				if (raf2 !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf2);
+				window.removeEventListener('resize', place);
+			};
 		}, [open]);
 
 		/* Dismissal routing (skin-overlay-navigation). With the skin's layer
@@ -241,7 +406,7 @@ function createStats(require, ctx, catalog, shared) {
 		   to the trigger, an outside press keeps focus on what the user
 		   activated, and Tab order stays natural. Without a coordinator the
 		   same rules run on local listeners. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!open) return undefined;
 			if (LAYERS === null || typeof LAYERS.acquire !== 'function') {
 				const onDown = (event) => {
@@ -295,8 +460,8 @@ function createStats(require, ctx, catalog, shared) {
 		   control — is the meaningful focus. It waits for placement, because
 		   a visibility:hidden panel cannot take focus, and runs once per
 		   opening so a later re-place never steals focus back. */
-		const enteredRef = React.useRef(false);
-		React.useEffect(() => {
+		const enteredRef = useRef(false);
+		useEffect(() => {
 			if (!open) {
 				enteredRef.current = false;
 				return;
@@ -317,7 +482,7 @@ function createStats(require, ctx, catalog, shared) {
 
 		/* The collapsed pill: one reading per question, in the order a reader
 		   asks them — how full, how fast, how much. */
-		const trigger = React.createElement(
+		const trigger = h(
 			'button',
 			{
 				type: 'button',
@@ -329,21 +494,21 @@ function createStats(require, ctx, catalog, shared) {
 			},
 			percent === null
 				? null
-				: React.createElement('span', { className: C.seg }, React.createElement('span', { className: 'lg-stats-ring', 'aria-hidden': 'true' }, ring(percent)), percent + '%'),
+				: h('span', { className: C.seg }, h('span', { className: 'lg-stats-ring', 'aria-hidden': 'true' }, ring(percent)), percent + '%'),
 			stats === null || !stats.steps
 				? null
-				: React.createElement(
+				: h(
 						'span',
 						{ className: C.seg },
 						stats.turns + ' 轮',
-						stats.decodeMs > 0 ? React.createElement('em', null, Math.round(stats.decodeTokens / (stats.decodeMs / 1000)) + ' tok/s') : null
+						stats.decodeMs > 0 ? h('em', null, Math.round(stats.decodeTokens / (stats.decodeMs / 1000)) + ' tok/s') : null
 				  ),
 			usage === null
 				? null
-				: React.createElement('span', { className: C.seg }, compact(billed + (usage.outputTokens || 0)), ' tok', hitRate === null ? null : React.createElement('em', null, '命中 ' + hitRate + '%'))
+				: h('span', { className: C.seg }, compact(billed + (usage.outputTokens || 0)), ' tok', hitRate === null ? null : h('em', null, '命中 ' + hitRate + '%'))
 		);
 
-		if (!open) return React.createElement('span', { className: C.root, ref: anchor }, trigger);
+		if (!open) return h('span', { className: C.root, ref: anchor }, trigger);
 
 		const total = breakdown === null ? 0 : (breakdown.systemTokens || 0) + (breakdown.toolsTokens || 0) + (breakdown.messageTokens || 0);
 		const segments =
@@ -351,7 +516,7 @@ function createStats(require, ctx, catalog, shared) {
 				? [{ key: 'total', tint: 'var(--dsw-alias-label-tertiary)', width: percent === null ? 0 : percent }]
 				: BUCKETS.map((bucket) => ({ key: bucket.key, tint: bucket.tint, width: (percent * (breakdown[bucket.key] || 0)) / total }));
 
-		const panel = React.createElement(
+		const panel = h(
 			'div',
 			{
 				className: C.panel,
@@ -362,39 +527,39 @@ function createStats(require, ctx, catalog, shared) {
 				'data-lg-placement': placement === null ? undefined : placement.side,
 				style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
 			},
-			React.createElement(
+			h(
 				'div',
 				{ className: C.head },
-				React.createElement('span', { className: C.headline }, '上下文已用', percent === null ? null : React.createElement('b', null, percent + '%')),
-				React.createElement('span', { className: C.figures }, used === null ? '—' : '~' + compact(used), window_ === null ? '' : ' / ' + compact(window_))
+				h('span', { className: C.headline }, '上下文已用', percent === null ? null : h('b', null, percent + '%')),
+				h('span', { className: C.figures }, used === null ? '—' : '~' + compact(used), window_ === null ? '' : ' / ' + compact(window_))
 			),
-			React.createElement(
+			h(
 				'div',
 				{ className: C.bar, 'aria-hidden': 'true' },
-				segments.filter((part) => part.width > 0).map((part) => React.createElement('span', { key: part.key, className: C.segment, style: { flexGrow: part.width, background: part.tint } }))
+				segments.filter((part) => part.width > 0).map((part) => h('span', { key: part.key, className: C.segment, style: { flexGrow: part.width, background: part.tint } }))
 			),
 			breakdown === null
 				? null
-				: React.createElement(
+				: h(
 						'div',
 						{ className: C.rows },
 						BUCKETS.map((bucket) =>
-							React.createElement(
+							h(
 								'div',
 								{ className: C.row, key: bucket.key },
-								React.createElement('span', { className: C.swatch, style: { background: bucket.tint }, 'aria-hidden': 'true' }),
-								React.createElement('span', { className: C.label }, bucket.label),
-								React.createElement('span', { className: C.value }, '~' + compact(breakdown[bucket.key] || 0))
+								h('span', { className: C.swatch, style: { background: bucket.tint }, 'aria-hidden': 'true' }),
+								h('span', { className: C.label }, bucket.label),
+								h('span', { className: C.value }, '~' + compact(breakdown[bucket.key] || 0))
 							)
 						)
 				  ),
 			stats === null
 				? null
-				: React.createElement(
+				: h(
 						'div',
 						{ className: C.section },
-						React.createElement('div', { className: 'lg-stats-section-title' }, '会话统计'),
-						React.createElement(
+						h('div', { className: 'lg-stats-section-title' }, '会话统计'),
+						h(
 							'div',
 							{ className: C.grid },
 							item('模型用时', duration(stats.llmMs)),
@@ -405,11 +570,11 @@ function createStats(require, ctx, catalog, shared) {
 				  ),
 			usage === null
 				? null
-				: React.createElement(
+				: h(
 						'div',
 						{ className: C.section },
-						React.createElement('div', { className: 'lg-stats-section-title' }, 'Token 用量'),
-						React.createElement(
+						h('div', { className: 'lg-stats-section-title' }, 'Token 用量'),
+						h(
 							'div',
 							{ className: C.grid },
 							item('缓存命中', hitRate === null ? '—' : hitRate + '%'),
@@ -420,15 +585,15 @@ function createStats(require, ctx, catalog, shared) {
 				  )
 		);
 
-		return React.createElement('span', { className: C.root, ref: anchor }, trigger, ReactDOMShared.createPortal(panel, document.body));
+		return h('span', { className: C.root, ref: anchor }, trigger, ReactDOMShared.createPortal(panel, document.body));
 	}
 
 	function item(label, value) {
-		return React.createElement(
+		return h(
 			'div',
 			{ className: 'lg-stats-item', key: label },
-			React.createElement('span', { className: 'lg-stats-label' }, label),
-			React.createElement('span', { className: 'lg-stats-value' }, value)
+			h('span', { className: 'lg-stats-label' }, label),
+			h('span', { className: 'lg-stats-value' }, value)
 		);
 	}
 
@@ -436,11 +601,11 @@ function createStats(require, ctx, catalog, shared) {
 	function ring(percent) {
 		const r = 5.5;
 		const circumference = 2 * Math.PI * r;
-		return React.createElement(
+		return h(
 			'svg',
 			{ viewBox: '0 0 14 14', width: 14, height: 14, 'aria-hidden': 'true' },
-			React.createElement('circle', { cx: 7, cy: 7, r, fill: 'none', stroke: 'currentColor', strokeWidth: 2, opacity: 0.18 }),
-			React.createElement('circle', {
+			h('circle', { cx: 7, cy: 7, r, fill: 'none', stroke: 'currentColor', strokeWidth: 2, opacity: 0.18 }),
+			h('circle', {
 				cx: 7,
 				cy: 7,
 				r,
@@ -486,6 +651,7 @@ function createStats(require, ctx, catalog, shared) {
 				dock.parentElement.children,
 				(el) => el !== dock && el.querySelector('textarea, [contenteditable=true]')
 			);
+		let lastMargin = -1;
 		const align = () => {
 			const card = findCard();
 			if (card === undefined) return;
@@ -493,18 +659,24 @@ function createStats(require, ctx, catalog, shared) {
 			   dock's own rect must stay independent of the value it is used to
 			   measure, or the next pass chases itself and the inset creeps. */
 			const inset = dock.getBoundingClientRect().right - card.getBoundingClientRect().right;
+			const nextMargin = Math.max(0, Math.round(inset));
+			if (nextMargin === lastMargin) return;
+			lastMargin = nextMargin;
 			seat.style.marginInlineEnd = Math.max(0, Math.round(inset)) + 'px';
 		};
 		align();
 		/* The card is observed directly — a web-font swap changes its width
 		   without moving the column, and only an observation of the card itself
-		   catches that. Session switches swap the card node, so every observer
-		   pass re-aligns AND re-targets the observation onto the current card
-		   (a detached node is observed no longer). The slow poll is the belt to
-		   this brace, for environments where neither resize nor font moves. */
+		   catches that. Session switches swap the card node, so every rAF-
+		   debounced observer pass re-aligns AND re-targets the observation onto
+		   the current card (a detached node is observed no longer). */
 		let observer = null;
 		let observedCard = findCard();
+		let alignRaf = null;
+		let unmounted = false;
 		const alignAndRetarget = () => {
+			alignRaf = null;
+			if (unmounted) return;
 			align();
 			if (observer === null) return;
 			const card = findCard();
@@ -513,22 +685,39 @@ function createStats(require, ctx, catalog, shared) {
 				observer.observe(card);
 			}
 		};
+		const scheduleAlign = () => {
+			if (unmounted || alignRaf !== null) return;
+			if (typeof requestAnimationFrame === 'function') {
+				alignRaf = requestAnimationFrame(alignAndRetarget);
+			} else {
+				alignAndRetarget();
+			}
+		};
 		if (typeof ResizeObserver === 'function') {
-			observer = new ResizeObserver(alignAndRetarget);
+			observer = new ResizeObserver(scheduleAlign);
 			observer.observe(dock.parentElement);
 			if (observedCard !== undefined) observer.observe(observedCard);
 		}
-		const poll = setInterval(alignAndRetarget, 2000);
+		if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+			window.addEventListener('resize', scheduleAlign);
+		}
 		const root = ReactDOM.createRoot(seat);
-		root.render(React.createElement(Stats));
+		root.render(h(Stats));
 		return () => {
+			unmounted = true;
+			if (alignRaf !== null && typeof cancelAnimationFrame === 'function') {
+				cancelAnimationFrame(alignRaf);
+				alignRaf = null;
+			}
 			try {
 				root.unmount();
 			} catch (error) {
 				/* already gone */
 			}
 			if (observer !== null) observer.disconnect();
-			clearInterval(poll);
+			if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+				window.removeEventListener('resize', scheduleAlign);
+			}
 			document.documentElement.removeAttribute('data-lg-stats');
 			if (seat && seat.parentNode) seat.parentNode.removeChild(seat);
 		};

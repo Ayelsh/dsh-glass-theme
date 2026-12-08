@@ -26,7 +26,7 @@
    (`AnXs9G_options { padding: 0 24px 24px }`), so the section repeats only the
    VERTICAL rhythm. Adding the same 24px again here would double the left inset
    while the right one stayed clipped — the asymmetry is the tell. */
-[class~='olCj9W_page'] {
+.olCj9W_page {
   box-sizing: border-box;
   max-width: 780px;
   margin-inline: auto;
@@ -37,7 +37,7 @@
    two-column grid of cards. At the settings measure (780px) each card was
    ~350px inside a 1144px column, so the page read as a narrow ribbon floating
    in empty space. A card grid earns width the way text does not. */
-[class~='V7pFBG_page'] {
+.V7pFBG_page {
   box-sizing: border-box;
   max-width: 1000px;
   margin-inline: auto;
@@ -47,11 +47,11 @@
   padding: 0 clamp(24px, 3vw, 40px) 48px;
 }
 
-[class~='V7pFBG_page'] > * {
+.V7pFBG_page > * {
   max-width: 100%;
 }
 
-[class~='AnXs9G_panel'] [class~='RmVo8q_section'] {
+.AnXs9G_panel .RmVo8q_section {
   box-sizing: border-box;
   max-width: 780px;
   margin-inline: auto;
@@ -60,24 +60,24 @@
 
 /* Every section the settings sheet can host, whatever package owns it: a
    section is a block in a 24px-inset column, never a box that overflows it. */
-[class~='AnXs9G_options'] > * {
+.AnXs9G_options > * {
   box-sizing: border-box;
   max-width: 100%;
 }
 
-[class~='V7pFBG_pageHead'],
-[class~='V7pFBG_pageHeading'] {
+.V7pFBG_pageHead,
+.V7pFBG_pageHeading {
   gap: 6px;
 }
 
-[class~='V7pFBG_pageTitle'] {
+.V7pFBG_pageTitle {
   font-size: 21px;
   font-weight: 660;
   letter-spacing: -0.022em;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='V7pFBG_pageIntro'] {
+.V7pFBG_pageIntro {
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--dsw-alias-label-tertiary);
@@ -93,7 +93,7 @@
 
    `V7pFBG_pageTabList` (plugin manager) is a real tablist whose children carry
    no class of their own, so they are addressed structurally. */
-[class~='XAL7Ya_tabs'] {
+.XAL7Ya_tabs {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -110,7 +110,7 @@
   margin-bottom: 16px;
 }
 
-[class~='XAL7Ya_tab'] {
+.XAL7Ya_tab {
   border-radius: calc(var(--lg-r-md) - 2px);
   padding: 5px 13px;
   font-size: 13px;
@@ -128,16 +128,16 @@
    It is emitted by `.XAL7Ya_tab[data-active=true]:after` and by
    `.XAL7Ya_tab:focus-visible:after`, i.e. specificity 0-2-1, so a bare
    `::after` reset (0-1-1) loses. Both source selectors are matched here. */
-[class~='XAL7Ya_tab'][data-active='true']::after,
-[class~='XAL7Ya_tab']:focus-visible::after {
+.XAL7Ya_tab[data-active='true']::after,
+.XAL7Ya_tab:focus-visible::after {
   content: none;
 }
 
-[class~='XAL7Ya_tab']:hover {
+.XAL7Ya_tab:hover {
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='XAL7Ya_tab'][data-active='true'] {
+.XAL7Ya_tab[data-active='true'] {
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
   font-weight: 560;
@@ -146,7 +146,7 @@
     0 1px 2px rgba(16, 22, 40, 0.07);
 }
 
-[class~='V7pFBG_pageTabList'] {
+.V7pFBG_pageTabList {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -155,7 +155,7 @@
   box-shadow: inset 0 0.5px 0 var(--lg-edge-bottom);
 }
 
-[class~='V7pFBG_pageTabList'] > * {
+.V7pFBG_pageTabList > * {
   border: 0;
   border-radius: calc(var(--lg-r-md) - 2px);
   background-color: transparent;
@@ -168,7 +168,7 @@
     color var(--lg-t-base) var(--lg-ease-out);
 }
 
-[class~='V7pFBG_pageTabList'] > *[data-active='true'] {
+.V7pFBG_pageTabList > *[data-active='true'] {
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
   font-weight: 560;
@@ -191,7 +191,7 @@
    `qgYWUG_group` is not one either: its body is a two-column GRID OF CARDS, so
    a surface here would be a card holding cards. Its header row is styled on its
    own below. */
-[class~='V7pFBG_group'] {
+.V7pFBG_group {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow:
@@ -203,12 +203,12 @@
   padding: 6px;
 }
 
-[class~='V7pFBG_cards'] > [class~='V7pFBG_card'] {
+.V7pFBG_cards > .V7pFBG_card {
   margin-inline: 0;
 }
 
-[class~='XAL7Ya_section'],
-[class~='qgYWUG_group'] {
+.XAL7Ya_section,
+.qgYWUG_group {
   box-sizing: border-box;
   max-width: 100%;
   gap: 14px;
@@ -219,31 +219,31 @@
    { padding: 0 24px 24px }`), because each page section is expected to bring
    its own leading space. `RmVo8q_section` does; this one does not, so the
    heading started flush under the header rule. */
-[class~='XAL7Ya_section'] {
+.XAL7Ya_section {
   padding: 18px 0 40px;
   margin-bottom: 0;
 }
 
-[class~='qgYWUG_group'] {
+.qgYWUG_group {
   gap: 10px;
 }
 
 /* The inventory group header is a section header, not a row inside a card: it
    names what the grid below it is. It therefore sits on the page floor with the
    same 12/640/uppercase voice as every other group label. */
-[class~='qgYWUG_groupTitleRow'] {
+.qgYWUG_groupTitleRow {
   padding: 0 2px;
   min-height: 30px;
 }
 
-[class~='V7pFBG_groupHead'],
-[class~='V7pFBG_sectionHead'] {
+.V7pFBG_groupHead,
+.V7pFBG_sectionHead {
   padding: 14px 16px 8px;
 }
 
-[class~='V7pFBG_groupTitle'],
-[class~='qgYWUG_groupTitle'],
-[class~='V7pFBG_sectionTitle'] {
+.V7pFBG_groupTitle,
+.qgYWUG_groupTitle,
+.V7pFBG_sectionTitle {
   font-size: 12px;
   font-weight: 640;
   letter-spacing: 0.035em;
@@ -254,21 +254,22 @@
 /* The page heading is a heading, not a group label: it names the whole pane, so
    it keeps sentence case at reading size. Uppercasing it made the settings page
    announce itself in the same voice as a list subhead. */
-[class~='XAL7Ya_heading'] {
+.XAL7Ya_heading {
   font-size: 17px;
   font-weight: 640;
   letter-spacing: -0.016em;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='V7pFBG_groupInfo'],
-[class~='qgYWUG_hint'] {
+.V7pFBG_updatesNote,
+.V7pFBG_templateHint,
+.qgYWUG_hint {
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--dsw-alias-label-caption);
 }
 
-[class~='XAL7Ya_intro'] {
+.XAL7Ya_intro {
   font-size: 13px;
   line-height: 1.55;
   color: var(--dsw-alias-label-tertiary);
@@ -276,9 +277,9 @@
 }
 
 /* ---- Rows ------------------------------------------------------------ */
-[class~='V7pFBG_row'],
-[class~='qgYWUG_card'],
-[class~='XAL7Ya_cards'] > * {
+.V7pFBG_row,
+.qgYWUG_card,
+.XAL7Ya_cards > * {
   /* Concentric: group radius (--lg-r-lg 18px) minus its 6px padding. */
   border-radius: calc(var(--lg-r-lg) - 6px);
   background-color: transparent;
@@ -287,51 +288,51 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='V7pFBG_row']:hover,
-[class~='qgYWUG_card']:hover {
+.V7pFBG_row:hover,
+.qgYWUG_card:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='V7pFBG_row']:active {
+.V7pFBG_row:active {
   transform: scale(0.995);
 }
 
-[class~='V7pFBG_rowMain'],
-[class~='qgYWUG_cardMainRow'] {
+.V7pFBG_rowMain,
+.qgYWUG_cardMainRow {
   gap: 12px;
   padding: 11px 14px;
   min-height: 52px;
 }
 
-[class~='V7pFBG_rowModule'],
-[class~='qgYWUG_cardTitle'],
-[class~='V7pFBG_cardTitle'],
-[class~='V7pFBG_detailName'] {
+.V7pFBG_rowModule,
+.qgYWUG_cardTitle,
+.V7pFBG_cardTitle,
+.V7pFBG_detailName {
   font-size: 14px;
   font-weight: 560;
   letter-spacing: -0.006em;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='V7pFBG_rowId'],
-[class~='qgYWUG_cardDescription'],
-[class~='V7pFBG_cardDesc'],
-[class~='V7pFBG_rowLine'] {
+.V7pFBG_rowId,
+.qgYWUG_cardDescription,
+.V7pFBG_cardDesc,
+.V7pFBG_rowLine {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='V7pFBG_rowId'] {
+.V7pFBG_rowId {
   font-family: var(--ds-font-family-code);
   font-size: 12px;
   letter-spacing: 0;
 }
 
 /* Plugin icon tile: a rounded square with a soft inner light. */
-[class~='V7pFBG_cardIcon'],
-[class~='qgYWUG_cardIdentity'],
-[class~='V7pFBG_iconWrap'] {
+.V7pFBG_cardIcon,
+.qgYWUG_cardIdentity,
+.V7pFBG_iconWrap {
   border-radius: var(--lg-r-md);
   border: 0.5px solid var(--lg-hairline);
   background-color: var(--lg-glass-tint);
@@ -340,9 +341,9 @@
 }
 
 /* Status tags: pills, toned, never outlined. */
-[class~='V7pFBG_statusTag'],
-[class~='qgYWUG_status'],
-[class~='V7pFBG_versionTag'] {
+.V7pFBG_statusTag,
+.qgYWUG_status,
+.V7pFBG_versionTag {
   border-radius: var(--lg-r-pill);
   padding: 1px 8px;
   font-size: 12px;
@@ -353,28 +354,28 @@
   border: none;
 }
 
-[class~='V7pFBG_statusTag']:has([class~='V7pFBG_status']),
-[class~='qgYWUG_statusWithDot'] {
+.V7pFBG_statusTag:has(.V7pFBG_status),
+.qgYWUG_statusWithDot {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-[class~='V7pFBG_status'],
-[class~='qgYWUG_phaseDot'] {
+.V7pFBG_status,
+.qgYWUG_phaseDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background-color: var(--dsw-alias-state-success-primary);
 }
 
-[class~='V7pFBG_rowFailure'] [class~='V7pFBG_status'],
-[class~='V7pFBG_failure'] {
+.V7pFBG_rowFailure .V7pFBG_status,
+.V7pFBG_failure {
   color: var(--dsw-alias-state-error-primary);
   background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
 }
 
-[class~='V7pFBG_rowFailure'] [class~='V7pFBG_status'] {
+.V7pFBG_rowFailure .V7pFBG_status {
   background-color: var(--dsw-alias-state-error-primary);
 }
 
@@ -388,9 +389,9 @@
    open a notch between the halves — so the radius must be written as longhands
    that keep the facing side at 0. The two halves are styled together so the
    fill, height and hover transition can never drift apart. */
-[class~='V7pFBG_addPrimary'],
-[class~='V7pFBG_addMore'],
-[class~='V7pFBG_installFooter'] button:last-child {
+.V7pFBG_addPrimary,
+.V7pFBG_addMore,
+.V7pFBG_installFooter button:last-child {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-accent);
   color: #fff;
@@ -404,31 +405,31 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='V7pFBG_addPrimary'] {
+.V7pFBG_addPrimary {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-[class~='V7pFBG_addMore'] {
+.V7pFBG_addMore {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   border-left: 0.5px solid color-mix(in srgb, #fff 26%, transparent);
 }
 
-[class~='V7pFBG_addPrimary']:hover,
-[class~='V7pFBG_addMore']:hover {
+.V7pFBG_addPrimary:hover,
+.V7pFBG_addMore:hover {
   background-color: var(--lg-accent-strong);
 }
 
-[class~='V7pFBG_addPrimary']:active,
-[class~='V7pFBG_addMore']:active {
+.V7pFBG_addPrimary:active,
+.V7pFBG_addMore:active {
   transform: scale(0.97);
 }
 
-[class~='V7pFBG_addButton'],
-[class~='V7pFBG_iconButton'],
-[class~='V7pFBG_footAction'],
-[class~='V7pFBG_infoButton'] {
+.V7pFBG_addButton,
+.V7pFBG_iconButton,
+.V7pFBG_footAction,
+.V7pFBG_infoButton {
   border-radius: var(--lg-r-md);
   background-color: var(--dsw-alias-button-elevated-fill);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -437,50 +438,50 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='V7pFBG_addButton']:hover,
-[class~='V7pFBG_iconButton']:hover,
-[class~='V7pFBG_footAction']:hover,
-[class~='V7pFBG_infoButton']:hover {
+.V7pFBG_addButton:hover,
+.V7pFBG_iconButton:hover,
+.V7pFBG_footAction:hover,
+.V7pFBG_infoButton:hover {
   background-color: var(--dsw-alias-button-floating-hover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='V7pFBG_dangerButton'],
-[class~='V7pFBG_deleteButton'] {
+.V7pFBG_dangerButton,
+.V7pFBG_deleteButton {
   border-radius: var(--lg-r-md);
   color: var(--dsw-alias-state-error-primary);
   background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, transparent);
 }
 
-[class~='V7pFBG_dangerButton']:hover,
-[class~='V7pFBG_deleteButton']:hover {
+.V7pFBG_dangerButton:hover,
+.V7pFBG_deleteButton:hover {
   background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent);
 }
 
 /* ---- Install wizard --------------------------------------------------
    A stepped panel: the step indicator is the only place colour is used. */
-[class~='V7pFBG_wizard'] {
+.V7pFBG_wizard {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='V7pFBG_wizardTitle'] {
+.V7pFBG_wizardTitle {
   font-size: 16px;
   font-weight: 620;
   letter-spacing: -0.012em;
 }
 
-[class~='V7pFBG_wizardSub'] {
+.V7pFBG_wizardSub {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12.5px;
 }
 
-[class~='V7pFBG_installField'],
-[class~='V7pFBG_registryCustomField'] {
+.V7pFBG_installField,
+.V7pFBG_registryCustomField {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.05);
@@ -488,35 +489,35 @@
   transition: box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='V7pFBG_installField']:focus-within,
-[class~='V7pFBG_registryCustomField']:focus-within {
+.V7pFBG_installField:focus-within,
+.V7pFBG_registryCustomField:focus-within {
   box-shadow:
     inset 0 1px 2px rgba(16, 22, 40, 0.05),
     0 0 0 3px var(--lg-accent-ring);
 }
 
-[class~='V7pFBG_inputError'],
-[class~='V7pFBG_installSafety'] {
+.V7pFBG_inputError,
+.V7pFBG_installSafety {
   border-radius: var(--lg-r-sm);
   font-size: 12.5px;
 }
 
-[class~='V7pFBG_inputError'] {
+.V7pFBG_inputError {
   color: var(--dsw-alias-state-error-primary);
   background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
   padding: 6px 10px;
 }
 
-[class~='V7pFBG_installSafety'] {
+.V7pFBG_installSafety {
   background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 26%, transparent);
   padding: 8px 12px;
 }
 
 /* ---- Empty / skeleton states ----------------------------------------- */
-[class~='V7pFBG_empty'],
-[class~='m2i3Fa_empty'],
-[class~='qgYWUG_hint'] {
+.V7pFBG_empty,
+.m2i3Fa_empty,
+.qgYWUG_hint {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -526,19 +527,31 @@
   font-size: 13px;
 }
 
-[class~='V7pFBG_skeletonBar'],
-[class~='qgYWUG_skeletonBar'],
-[class~='m2i3Fa_skeletonBar'],
-[class~='m2i3Fa_skeletonFill'] {
+.V7pFBG_skeletonBar,
+.qgYWUG_skeletonBar,
+.m2i3Fa_skeletonBar,
+.m2i3Fa_skeletonFill {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--lg-r-xs);
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+}
+
+.V7pFBG_skeletonBar::after,
+.qgYWUG_skeletonBar::after,
+.m2i3Fa_skeletonBar::after,
+.m2i3Fa_skeletonFill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent) 45%,
-    transparent 90%
+    color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent) 50%,
+    transparent 100%
   );
-  background-size: 160% 100%;
-  background-repeat: no-repeat;
+  pointer-events: none;
+  will-change: transform;
   animation: lg-shimmer 1.6s var(--lg-ease-in-out) infinite;
 }
 
@@ -558,7 +571,7 @@
    radius on a row-sized box is the box/edge collision the HIG forbids.
    Tracks are styled where the app or the plugin puts them; this sheet does
    not guess at a plugin's internal shape. */
-[class~='qgYWUG_switcher'] {
+.qgYWUG_switcher {
   border-radius: var(--lg-r-pill);
   transition:
     background-color var(--lg-t-base) var(--lg-ease-out),
@@ -566,7 +579,7 @@
 }
 
 /* ---- Market --------------------------------------------------------- */
-[class~='m2i3Fa_card'] {
+.m2i3Fa_card {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -575,29 +588,29 @@
     transform var(--lg-t-base) var(--lg-ease-out);
 }
 
-[class~='m2i3Fa_card']:hover {
+.m2i3Fa_card:hover {
   transform: translateY(-1px);
   box-shadow:
     inset 0 0 0 0.5px var(--lg-hairline),
     0 6px 18px -6px rgba(16, 22, 40, 0.16);
 }
 
-[class~='m2i3Fa_marketName'] {
+.m2i3Fa_marketName {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.008em;
 }
 
-[class~='m2i3Fa_description'],
-[class~='m2i3Fa_muted'],
-[class~='m2i3Fa_meta'] {
+.m2i3Fa_description,
+.m2i3Fa_muted,
+.m2i3Fa_meta {
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='m2i3Fa_tags'] > *,
-[class~='m2i3Fa_tags'] {
+.m2i3Fa_tags > *,
+.m2i3Fa_tags {
   border-radius: var(--lg-r-pill);
   padding: 1px 8px;
   font-size: 12px;
@@ -605,700 +618,102 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='m2i3Fa_categories'] button,
-[class~='m2i3Fa_toolbar'] button {
+.m2i3Fa_categories button,
+.m2i3Fa_toolbar button {
   border-radius: var(--lg-r-pill);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='m2i3Fa_categories'] button:hover,
-[class~='m2i3Fa_toolbar'] button:hover {
+.m2i3Fa_categories button:hover,
+.m2i3Fa_toolbar button:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* ---- Stat pills -------------------------------------------------------
-   Two tertiary readouts on the composer's bottom edge (turns/steps/speed and
-   tokens/cache-hit). They used to carry a sunken plate plus a hairline, which
-   at 22px tall turned them into two small BUTTONS competing with the send
-   button — the composer had three raised controls in a row and only one of
-   them actually sends.
-
-   Apple's treatment for tertiary chrome is no surface at rest: the affordance
-   is the icon, the tint appears under the pointer. That also removes two
-   rectangles from a row the user is trying to read as a sentence. */
-[class~='hNGZaa_pill'],
-[class~='BI5uFG_trigger'],
-[class~='A6Bq1a_trigger'] {
-  border-radius: var(--lg-r-pill);
-  background-color: transparent;
-  box-shadow: none;
-  border: none;
-  padding: 1px 7px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-tertiary);
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out);
+/* ---- Permission presets & web search (Settings) -------------------- */
+._1jfq5W_row {
+  border-bottom-color: var(--lg-hairline);
 }
 
-[class~='hNGZaa_pill']:hover,
-[class~='hNGZaa_pill'][aria-expanded='true'],
-[class~='BI5uFG_trigger']:hover,
-[class~='BI5uFG_trigger'][aria-expanded='true'],
-[class~='A6Bq1a_trigger']:hover,
-[class~='A6Bq1a_trigger'][aria-expanded='true'] {
-  background-color: var(--lg-hairline);
-  color: var(--dsw-alias-label-secondary);
-}
-
-/* The separator between a pill's two readings is punctuation, not structure. */
-[class~='hNGZaa_sep'] {
-  color: var(--dsw-alias-separator-primary);
-  opacity: 0.7;
-}
-
-/* ---- Stat popovers (session stats + token usage) ----------------------
-   The two dialogs those pills open. They ARE floating layers over a scrolling
-   transcript, so they earn the same glass as every other popover in the skin.
-
-   What they did not have was a typographic hierarchy: the shipped panel sets
-   one 12px/18px size for the title, for all four labels and for all four
-   values, so a reader faces eight lines of equal weight and has to read every
-   one of them to find the total. The rule applied here is that the TOTAL is
-   the headline — it arrives in xXe6ja_titleValue on the usage dialog and in
-   A6Bq1a_figures on the context meter. Where a dialog has no total (the
-   activity one), its title stays a plain label rather than being inflated to
-   fill the role. */
-[class~='xXe6ja_panel'] {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    inset 0 0 0 0.5px var(--lg-hairline),
-    var(--lg-shadow-3);
-  border: none;
-  padding: 14px 16px 15px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-[class~='xXe6ja_title'] {
-  align-items: baseline;
-  margin-bottom: 9px;
-  font-size: 12px;
-  font-weight: 590;
-  letter-spacing: 0.01em;
-  color: var(--dsw-alias-label-primary);
-}
-
-[class~='xXe6ja_titleLabel'] {
-  gap: 7px;
-  font-weight: 590;
-}
-
-[class~='xXe6ja_titleLabel'] svg {
-  width: 13px;
-  height: 13px;
-  opacity: 0.6;
-  translate: 0 1px;
-}
-
-[class~='xXe6ja_titleValue'] {
-  font-size: 14px;
-  font-weight: 590;
-  letter-spacing: -0.01em;
-  color: var(--dsw-alias-label-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* A divider is a property of a relationship, so this one stays — but the
-   shipped rule is a flat 0.5px border that reads as a table rule. Fading it at
-   both ends turns it back into a separation between two groups. */
-[class~='xXe6ja_titleRule'] {
-  border-top: none;
-  height: 1px;
-  margin-bottom: 8px;
-  background-image: linear-gradient(
-    to right,
-    transparent,
-    var(--lg-hairline-strong) 18%,
-    var(--lg-hairline-strong) 82%,
-    transparent
-  );
-}
-
-[class~='xXe6ja_details'] {
-  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
-  gap: 7px 18px;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-[class~='xXe6ja_details'] dt {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-[class~='xXe6ja_details'] dd {
-  color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.005em;
-}
-
-/* A route is an identifier, not prose: provider/model reads better in mono, and
-   must not be re-flowed mid-token by a narrow value column. */
-[class~='xXe6ja_route'] {
-  font-family: var(--dsw-font-mono);
-  font-size: 12px;
-  letter-spacing: 0;
-}
-
-[class~='xXe6ja_reasoning'] {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-
-/* ---- Context meter ---------------------------------------------------
-   The restyle keys off the meter's CSS-module hashes, which churn on every
-   upstream rebuild (`_2WTFBq_*` → `A6Bq1a_*` on 2026-10-23, and again on the
-   next one). Symptoms of a stale hash: the meter's ring/popover regress to
-   the stock look while everything else keeps the glass. Re-derive the prefix
-   from the newest dsh-client-ui-conversation client.js when that happens. */
-[class~='A6Bq1a_root'] {
-  border-radius: var(--lg-r-pill);
-}
-
-[class~='A6Bq1a_panel'] {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    inset 0 0 0 0.5px var(--lg-hairline),
-    var(--lg-shadow-3);
-  border: none;
-  padding: 13px 14px 14px;
-  font-size: 12px;
-  line-height: 19px;
-}
-
-[class~='A6Bq1a_header'] {
-  align-items: baseline;
-  gap: 8px;
-}
-
-[class~='A6Bq1a_headline'] {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-[class~='A6Bq1a_percent'] {
-  color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  font-weight: 590;
-  font-variant-numeric: tabular-nums;
-}
-
-[class~='A6Bq1a_figures'] {
-  color: var(--dsw-alias-label-primary);
-  font-size: 14px;
-  font-weight: 590;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-
-/* A meter is a measured quantity, so its track is a groove rather than a plate:
-   inset shadow, no border, and segments that keep a hairline of track between
-   them instead of butting together. */
-[class~='A6Bq1a_bar'] {
-  height: 5px;
-  margin: 9px 0 11px;
-  gap: 1px;
-  border-radius: var(--lg-r-pill);
-  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
-  box-shadow: inset 0 0.5px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
-  overflow: hidden;
-}
-
-[class~='A6Bq1a_segment'] {
-  border-radius: 1.5px;
-  min-width: 2px;
-  height: 100%;
-  transition: flex-grow var(--lg-t-slow) var(--lg-ease-out);
-}
-
-[class~='A6Bq1a_swatch'] {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  margin-right: 7px;
-  translate: 0 -1px;
-}
-
-[class~='A6Bq1a_rows'] {
-  margin: 8px 0 0;
-}
-
-[class~='A6Bq1a_row'] {
-  padding: 3px 0;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-[class~='A6Bq1a_track'] {
-  stroke: color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent);
-  stroke-width: 2px;
-}
-
-[class~='A6Bq1a_fill'] {
-  stroke: var(--lg-accent);
-  stroke-width: 2px;
-}
-
-/* ---- Jobs / schedules / goals ---------------------------------------
-   Schedules and goals are lists of CARDS, so each row is a plate. The
-   background-jobs popover is not: it is a HIG grouped list, where the row is
-   the group member and the section header is the grouping. A plate on every
-   row there re-draws the group once per row and leaves the reader counting
-   boxes instead of scanning commands — the user called this out directly
-   ("请不要在每个列表选项都增加一层灰色背景"). So the two idioms are now
-   authored separately and must not be merged again. */
-[class~='Luqt-a_row'],
-[class~='oT5lKa_row'] {
-  border-radius: var(--lg-r-sm);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Luqt-a_row']:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-[class~='Luqt-a_nextRunRelative'] {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--dsw-alias-label-caption);
-}
-
-/* The popover shell. It is a floating layer over the transcript, so it is the
-   one thing here that earns glass. `Ag-ohG_menu` is the MenuSurface; the
-   `panel` is the expanded output drawer inside a row, which must NOT repeat
-   the shell material — it sits on the shell, and glass-on-glass muddies. */
-[class~='Ag-ohG_menu'] {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    inset 0 0 0 0.5px var(--lg-hairline),
-    var(--lg-shadow-3);
-  border: none;
-  overflow: hidden;
-}
-
-/* The list body owns the inset, once, so every row shares one alignment and
-   no row can reach the shell's rounded edge. */
-[class~='Ag-ohG_menuBody'] {
-  padding: 6px;
-  gap: 0;
-}
-
-/* Section header = the grouping. It is a label, not a row: no fill, no rule
-   under it (the shipped `border-top` on every header drew a line through the
-   list at each section boundary). */
-[class~='Ag-ohG_sectionHeader'] {
-  margin: 8px 2px 2px;
-  padding: 2px 6px 4px;
-  border-top: none;
-  font-size: 12px;
-  font-weight: 560;
-  letter-spacing: 0.01em;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-[class~='Ag-ohG_sectionHeader']:first-child {
-  margin-top: 2px;
-}
-
-[class~='Ag-ohG_sectionToggle'],
-[class~='Ag-ohG_sectionClear'] {
-  border-radius: var(--lg-r-xs);
-  font-weight: 500;
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Ag-ohG_sectionToggle']:hover,
-[class~='Ag-ohG_sectionClear']:hover {
-  background-color: var(--lg-hairline);
-  color: var(--dsw-alias-label-secondary);
-}
-
-/* A row is a MEMBER of the group: transparent at rest, and it stays
-   transparent when it is the live one. The instruction here was explicit —
-   「请不要在每个列表选项都增加一层灰色背景」 — and a plate on the live row is
-   still a plate on a list option. The running row is told apart the way a HIG
-   list tells any row apart: a state-coloured dot and brighter text. That is
-   also the only distinction that survives a screenshot being read at a glance,
-   because the reader scans for "which line is different", not "which line is
-   boxed". */
-[class~='Ag-ohG_rowLine'],
-[class~='Ag-ohG_rowLineLive'] {
-  border-radius: var(--lg-r-sm);
-  background-color: transparent;
-  padding: 0;
-  box-shadow: none;
-}
-
-[class~='Ag-ohG_row'] {
-  border-radius: var(--lg-r-sm);
-  min-height: 30px;
-  padding: 5px 6px;
-  gap: 7px;
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Ag-ohG_row']:hover,
-[class~='Ag-ohG_row']:focus-visible {
-  background-color: var(--lg-hairline);
-}
-
-/* Hover is the one transient fill a flat list is allowed, and the live row gets
-   the same one as its siblings — it is not a special surface, it is a row that
-   happens to be running. */
-
-[class~='Ag-ohG_rowSettled'] {
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* `primary` is the TEXT COLUMN of a live row, not a control. The shipped class
-   name reads like a button, and painting it with the accent filled the whole
-   command line with saturated colour. */
-[class~='Ag-ohG_primary'] {
-  background-color: transparent;
-  color: inherit;
-  border-radius: 0;
-  gap: 0;
-}
-
-[class~='Ag-ohG_label'] {
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--dsw-alias-label-primary);
-}
-
-[class~='Ag-ohG_rowSettled'] [class~='Ag-ohG_label'] {
-  color: var(--dsw-alias-label-secondary);
-}
-
-/* The running row's command is tinted, which is the one state signal a flat
-   list can carry without inventing a surface. A colour on text is not a plate;
-   it costs no pixels and it survives at any list length. */
-[class~='Ag-ohG_rowLineLive'] [class~='Ag-ohG_label'] {
-  color: var(--lg-accent);
-}
-
-[class~='Ag-ohG_status'] {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 16px;
-  max-width: 46%;
-}
-
-[class~='Ag-ohG_duration'],
-[class~='Ag-ohG_count'] {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* The kind chip ("bash" / "pwsh") is metadata, so it is an outline and not a
-   second filled plate competing with the row. */
-[class~='Ag-ohG_kind'] {
-  border-radius: var(--lg-r-xs);
-  background-color: transparent;
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
-  color: var(--dsw-alias-label-tertiary);
-  padding: 0 5px;
-  font-size: 12px;
-  line-height: 15px;
-  letter-spacing: 0.01em;
-}
-
-[class~='Ag-ohG_rowLineLive'] [class~='Ag-ohG_kind'] {
-  background-color: transparent;
-}
-
-/* The state indicator is the ui-primitives StateDot, and it renders TWO
-   different things:
-     state === 'ongoing' -> an SVG spinner (`_spinner_1i3xo_37`, 14px)
-     otherwise           -> a span (`_dot_1i3xo_2`, 10px) whose visible circle
-                            is its `::after` at inset 20%
-   Both get their size from an INLINE style, so a width/height rule here is
-   dead on arrival — inline wins over any stylesheet. All this needs to do is
-   stop the flex row from shrinking it, which the shipped rule already says;
-   restating it keeps the row honest if the shipped one ever changes. */
-[class~='Ag-ohG_rowDot'],
-[class~='Ag-ohG_triggerDot'] {
-  flex: none;
-  border-radius: var(--lg-r-pill);
-}
-
-/* Chevron and stop are icon affordances on a row, so they are quiet by
-   default and gain their rim on hover — a permanent bordered square beside
-   every row is chrome the reader has to filter out. */
-[class~='Ag-ohG_chevronBox'],
-[class~='Ag-ohG_stop'] {
-  width: 20px;
-  height: 20px;
-  border: none;
-  border-radius: var(--lg-r-xs);
-  background-color: transparent;
-  box-shadow: none;
-  color: var(--dsw-alias-label-tertiary);
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Ag-ohG_row']:hover [class~='Ag-ohG_chevronBox'],
-[class~='Ag-ohG_chevronBox']:hover {
-  background-color: var(--lg-hairline);
-  color: var(--dsw-alias-label-secondary);
-}
-
-[class~='Ag-ohG_stop']:hover,
-[class~='Ag-ohG_stop']:focus-visible {
-  background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
-  color: var(--dsw-alias-state-error-primary);
-}
-
-/* Arming a stop is a destructive confirmation, so it stops being an icon and
-   becomes a labelled button — the one place here that may carry a fill. */
-[class~='Ag-ohG_stopArmed'],
-[class~='Ag-ohG_stopArmed']:hover,
-[class~='Ag-ohG_stopArmed']:focus-visible {
-  width: auto;
-  padding: 0 7px;
-  border-radius: var(--lg-r-xs);
-  background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
-  color: var(--dsw-alias-state-error-primary);
-}
-
-[class~='Ag-ohG_stopLabel'] {
-  font-size: 12px;
-  font-weight: 560;
-}
-
-/* The output drawer sits inside the shell: it is a reading surface, so it is
-   opaque enough to read terminal output on and carries no blur of its own. */
-[class~='Ag-ohG_panel'] {
-  margin: 2px 6px 8px;
-  border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-[class~='Ag-ohG_notice'] {
-  margin: 0 8px 6px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-
-/* The trigger is a chip in the conversation toolbar, so it takes the same
-   raised treatment as its neighbours instead of a bare text run. */
-[class~='Ag-ohG_trigger'] {
-  border-radius: var(--lg-r-pill);
-  padding: 2px 8px 2px 6px;
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-  color: var(--dsw-alias-label-secondary);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Ag-ohG_trigger']:hover,
-[class~='Ag-ohG_trigger'][aria-expanded='true'] {
-  background-color: var(--lg-surface-sunken);
-  color: var(--dsw-alias-label-primary);
-}
-
-[class~='Gc24Bq_bar'],
-[class~='Gc24Bq_dock'] {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-glass-1);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    var(--lg-shadow-1);
-}
-
-[class~='Gc24Bq_goalGlyph'] {
-  color: var(--lg-accent);
-}
-
-[class~='Gc24Bq_label'] {
-  font-weight: 560;
+._1jfq5W_title {
+  font-weight: 540;
   letter-spacing: -0.004em;
 }
 
-[class~='Gc24Bq_objective'] {
-  font: var(--dsw-font-xxs-12);
-  color: var(--dsw-alias-label-secondary);
-}
-
-[class~='Gc24Bq_iconBtn'] {
-  border-radius: var(--lg-r-sm);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='Gc24Bq_iconBtn']:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-/* ---- Skills / subagents --------------------------------------------- */
-[class~='iJmaOG_card'],
-[class~='GZFzRG_section'],
-[class~='rezYhW_root'] {
+._1jfq5W_selector {
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-raised);
+  background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-[class~='iJmaOG_summary'],
-[class~='iJmaOG_row'] {
-  border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='iJmaOG_summary']:hover,
-[class~='iJmaOG_row']:hover {
+._1jfq5W_selector:hover:not(:disabled) {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='iJmaOG_instructionsCard'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--dsw-alias-markdown-code-block);
-  box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.05);
+._6S0qQW_sectionTitle {
+  font-weight: 590;
+  letter-spacing: -0.008em;
 }
 
-[class~='rezYhW_metricDuration'],
-[class~='rezYhW_metricToken'] {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--dsw-alias-label-caption);
-}
-
-/* ---- Deliverables --------------------------------------------------- */
-[class~='K5rwea_cardPreview'],
-[class~='HOHHba_card'],
-[class~='YcWBLa_summary'] {
+._6S0qQW_selector {
+  border: none;
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-raised);
+  background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-[class~='HOHHba_row'],
-[class~='K5rwea_file'] {
-  border-radius: var(--lg-r-sm);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='HOHHba_row']:hover,
-[class~='K5rwea_file']:hover {
+._6S0qQW_selector:hover:not(:disabled) {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='HOHHba_added'],
-[class~='tQx-aa_added'] {
-  color: var(--dsw-alias-state-success-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-[class~='HOHHba_deleted'],
-[class~='tQx-aa_deleted'] {
-  color: var(--dsw-alias-state-error-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- Plan review / questions --------------------------------------- */
-[class~='Nksazq_card'],
-[class~='Nksazq_frame'] {
+._6S0qQW_panel {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='Nksazq_title'] {
-  font-size: 16px;
-  font-weight: 620;
-  letter-spacing: -0.014em;
+._6S0qQW_panel > * + ._6S0qQW_panelField {
+  border-top-color: var(--lg-hairline);
 }
 
-[class~='Nksazq_actions'] button,
-[class~='wnLwla_footerActions'] button {
-  border-radius: var(--lg-r-md);
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    transform var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='wnLwla_card'],
-[class~='wnLwla_frame'] {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-[class~='wnLwla_option'],
-[class~='wnLwla_customRow'] {
-  border-radius: var(--lg-r-md);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='wnLwla_option']:hover,
-[class~='wnLwla_customRow']:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-[class~='wnLwla_customRowActive'] {
-  background-color: var(--lg-accent-soft);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 34%, transparent);
-}
-
-[class~='wnLwla_checkboxChecked'] {
+._6S0qQW_link {
   color: var(--lg-accent);
 }
 
-[class~='wnLwla_eyebrow'] {
+/* ---- Schedules / tasks ---------------------------------------------- */
+.Luqt-a_row,
+.oT5lKa_row {
+  border-radius: var(--lg-r-sm);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.Luqt-a_row:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover);
+}
+
+.Luqt-a_nextRunRelative {
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 620;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--dsw-alias-label-caption);
 }
 
+/* ---- Subagents settings --------------------------------------------- */
+.GZFzRG_section {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-surface-raised);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
 /* ---- Trajectory ----------------------------------------------------- */
-[class~='Wd4N7W_root'] {
+.Wd4N7W_root {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
-[class~='Wd4N7W_searchInput'],
-[class~='Wd4N7W_control'] {
+.Wd4N7W_searchInput,
+.Wd4N7W_control {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -1307,7 +722,7 @@
 /* The plugin inventory search is an icon + an inner <input>, not a styled box,
    so the field itself carries the material and the wrapper stays a positioning
    context for the leading glyph. */
-[class~='qgYWUG_search'] input {
+.qgYWUG_search input {
   border: 0;
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
@@ -1317,7 +732,7 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='qgYWUG_search'] input:focus-visible {
+.qgYWUG_search input:focus-visible {
   outline: none;
   background-color: var(--lg-surface-raised);
   box-shadow:
@@ -1325,81 +740,51 @@
     0 0 0 3px color-mix(in srgb, var(--lg-accent) 16%, transparent);
 }
 
-[class~='Wd4N7W_toggle'] {
+.Wd4N7W_toggle {
   border-radius: var(--lg-r-pill);
 }
 
-[class~='xeixwq_message']:hover {
+.xeixwq_message:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='tzG23a_span'] {
+.tzG23a_span {
   border-radius: var(--lg-r-xs);
   transition: filter var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='tzG23a_span']:hover {
+.tzG23a_span:hover {
   filter: brightness(1.15);
 }
 
-[class~='tzG23a_hoverLine'] {
+.tzG23a_hoverLine {
   background-color: var(--lg-accent);
 }
 
-[class~='tzG23a_turnBoundary'] {
+.tzG23a_turnBoundary {
   background-color: var(--lg-hairline);
 }
 
-/* ---- Workflow run --------------------------------------------------- */
-[class~='b1rS4W_root'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-[class~='b1rS4W_phaseHeader'],
-[class~='b1rS4W_runHeader'] {
-  border-radius: var(--lg-r-sm);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-[class~='b1rS4W_phaseHeader']:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-[class~='b1rS4W_memberRow'] {
-  border-radius: var(--lg-r-sm);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [class~='m2i3Fa_card']:hover,
-  [class~='V7pFBG_row']:active {
+  .m2i3Fa_card:hover,
+  .V7pFBG_row:active {
     transform: none;
   }
-  [class~='V7pFBG_skeletonBar'],
-  [class~='qgYWUG_skeletonBar'],
-  [class~='m2i3Fa_skeletonBar'] {
+  .V7pFBG_skeletonBar,
+  .qgYWUG_skeletonBar,
+  .m2i3Fa_skeletonBar,
+  .m2i3Fa_skeletonFill,
+  .V7pFBG_skeletonBar::after,
+  .qgYWUG_skeletonBar::after,
+  .m2i3Fa_skeletonBar::after,
+  .m2i3Fa_skeletonFill::after {
     animation: none;
   }
-}
 
-@media (prefers-reduced-transparency: reduce) {
-  [class~='xXe6ja_panel'],
-  [class~='A6Bq1a_panel'],
-  [class~='Ag-ohG_menu'],
-  [class~='Gc24Bq_bar'],
-  [class~='Gc24Bq_dock'] {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-@media (prefers-contrast: more) {
-  [class~='xXe6ja_panel'],
-  [class~='A6Bq1a_panel'],
-  [class~='Ag-ohG_menu'],
-  [class~='Gc24Bq_bar'],
-  [class~='Gc24Bq_dock'] {
-    box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  .V7pFBG_skeletonBar::after,
+  .qgYWUG_skeletonBar::after,
+  .m2i3Fa_skeletonBar::after,
+  .m2i3Fa_skeletonFill::after {
+    display: none;
   }
 }

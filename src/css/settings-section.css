@@ -40,7 +40,6 @@
   --lg-glow-1: rgba(61, 90, 254, 0.26);
   --lg-glow-2: rgba(255, 146, 86, 0.2);
   --lg-glow-3: rgba(126, 96, 255, 0.17);
-  --lg-grain-opacity: 0.02;
 }
 
 /* ---- Caption row -------------------------------------------------------
@@ -149,10 +148,8 @@
   isolation: isolate;
 }
 
-/* The light the pane refracts. Absolutely positioned, so it can never push the
-   settings column wider; the blur softens its edges inside the board's radius,
-   which is why the coloured wash reads as light in the material rather than as
-   a gradient painted on top of it. */
+/* The light the pane paints behind itself via smooth multi-stop gradients,
+   without a full-bleed filter blur pass. */
 .lg-settings-glow {
   position: absolute;
   inset: 0;
@@ -162,7 +159,6 @@
     radial-gradient(58% 84% at 8% 0%, var(--lg-glow-1) 0%, transparent 62%),
     radial-gradient(54% 78% at 96% 14%, var(--lg-glow-2) 0%, transparent 58%),
     radial-gradient(76% 92% at 56% 108%, var(--lg-glow-3) 0%, transparent 64%);
-  filter: blur(18px) saturate(130%);
   pointer-events: none;
   animation: lg-settings-glow-in 520ms var(--lg-ease-out) both;
 }
@@ -200,22 +196,6 @@
   border-radius: var(--lg-r-xl) var(--lg-r-xl) 0 0;
   background-image: linear-gradient(180deg, var(--lg-board-sheen), transparent);
   opacity: 0.7;
-  pointer-events: none;
-}
-
-/* Frosted grain. Real etched glass scatters the light into speckle; a pure
-   blur+fill reads as plastic. This is a desaturated fractal-noise tile blended
-   OVER the pane's own sample (the board is a stacking context, so the blend
-   stops at the glass and never touches the rows' text). No z-index: the rows
-   and foot sit at z1 and stay above it. */
-.lg-settings-board::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  opacity: var(--lg-grain-opacity);
-  mix-blend-mode: overlay;
   pointer-events: none;
 }
 
@@ -470,106 +450,6 @@
 .lg-settings-utilityRow .lg-settings-note {
   font-size: 12px;
   line-height: 17px;
-}
-
-/* ---- Team group --------------------------------------------------------
-   The sub-controls that appear under the 团队 switch while it is on:
-   feature toggle chips and the reset-to-defaults button.
-   Unified into the same utility card with a subtle separator. */
-.lg-settings-utility:has(.lg-settings-formRow),
-.lg-settings-utility.has-features {
-  border-radius: 18px;
-  padding: 3px 3px 8px 3px;
-}
-
-.lg-settings-formRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 12px 4px 40px;
-  border-top: 0.5px solid var(--lg-edge-bottom, rgba(16, 22, 40, 0.08));
-  margin-top: 2px;
-}
-
-body[data-ds-dark-theme] .lg-settings-formRow {
-  border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-.lg-settings-teamFeature {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  width: auto;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 10px;
-  border: 0.5px solid rgba(16, 22, 40, 0.12);
-  border-radius: var(--lg-r-pill);
-  background-color: rgba(16, 22, 40, 0.04);
-  color: var(--dsw-alias-label-secondary);
-  font: inherit;
-  font-size: 12px;
-  line-height: 16px;
-  cursor: pointer;
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    border-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
-}
-
-.lg-settings-teamFeature:hover {
-  background-color: rgba(16, 22, 40, 0.08);
-  color: var(--dsw-alias-label-primary);
-}
-
-.lg-settings-teamFeature:active {
-  transform: scale(0.96);
-}
-
-.lg-settings-teamFeature[data-on='true'] {
-  background-color: var(--lg-accent-soft, rgba(0, 122, 255, 0.15));
-  border-color: var(--lg-accent-solid, rgba(0, 122, 255, 0.45));
-  color: var(--dsw-alias-label-primary);
-}
-
-body[data-ds-dark-theme] .lg-settings-teamFeature {
-  border-color: rgba(255, 255, 255, 0.12);
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
-body[data-ds-dark-theme] .lg-settings-teamFeature:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-body[data-ds-dark-theme] .lg-settings-teamFeature[data-on='true'] {
-  background-color: rgba(0, 122, 255, 0.22);
-  border-color: rgba(0, 122, 255, 0.6);
-}
-
-.lg-settings-teamFeature .lg-settings-checkMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1px solid var(--dsw-alias-label-tertiary);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.lg-settings-teamFeature[data-on='true'] .lg-settings-checkMark {
-  background-color: var(--lg-accent-solid, #007aff);
-  border-color: var(--lg-accent-solid, #007aff);
-  color: #fff;
-}
-
-.lg-settings-formRow .lg-settings-reset {
-  margin-left: auto;
-  font-size: 11.5px;
 }
 
 /* ---- Model door --------------------------------------------------------
@@ -987,22 +867,22 @@ body[data-ds-dark-theme] .lg-settings-teamFeature[data-on='true'] {
    backdrop (blur 34px). A second blur here is glass-on-glass, so the nested
    surfaces become raised, tinted, non-blurred fills and the ambient glow and
    grain are dropped. Standalone boards keep their own material. */
-[class~='AnXs9G_panel'] :is(.lg-settings-board, .lg-settings-utility, .lg-settings-meter) {
+.AnXs9G_panel :is(.lg-settings-board, .lg-settings-utility, .lg-settings-meter) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-[class~='AnXs9G_panel'] .lg-settings-board {
+.AnXs9G_panel .lg-settings-board {
   background-image: none;
   background-color: var(--lg-glass-tint);
 }
 
-[class~='AnXs9G_panel'] :is(.lg-settings-utility, .lg-settings-meter) {
+.AnXs9G_panel :is(.lg-settings-utility, .lg-settings-meter) {
   background-color: var(--lg-surface-raised);
 }
 
-[class~='AnXs9G_panel'] .lg-settings-glow,
-[class~='AnXs9G_panel'] .lg-settings-board::after {
+.AnXs9G_panel .lg-settings-glow,
+.AnXs9G_panel .lg-settings-board::after {
   display: none;
 }
 
@@ -1057,7 +937,6 @@ body[data-ds-dark-theme] .lg-settings {
   --lg-glow-1: rgba(123, 147, 255, 0.28);
   --lg-glow-2: rgba(255, 158, 120, 0.14);
   --lg-glow-3: rgba(150, 118, 255, 0.18);
-  --lg-grain-opacity: 0.025;
 }
 
 body[data-ds-dark-theme] .lg-settings-board {
@@ -1261,10 +1140,6 @@ body[data-ds-dark-theme] .lg-settings-toolSave[data-dirty='true']:hover {
   }
 
   .lg-settings-board::before {
-    display: none;
-  }
-
-  .lg-settings-board::after {
     display: none;
   }
 

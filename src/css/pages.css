@@ -13,21 +13,21 @@
    Three swatches that preview a theme. They are the one place in the app
    where a control is legitimately an image, so the chrome around them stays
    almost invisible: a hairline that only gains weight on selection. */
-[class~='Iwzhua_group'] {
+.Iwzhua_group {
   gap: 10px;
 }
 
-[class~='Iwzhua_title'] {
+.Iwzhua_title {
   font: var(--dsw-font-xs-strong-13);
   letter-spacing: 0.01em;
   color: var(--dsw-alias-label-secondary);
 }
 
-[class~='Iwzhua_cubeRow'] {
+.Iwzhua_cubeRow {
   gap: 8px;
 }
 
-[class~='Iwzhua_themeCube'] {
+.Iwzhua_themeCube {
   border-radius: var(--lg-r-md);
   border-width: 1px;
   border-color: var(--lg-hairline);
@@ -39,13 +39,13 @@
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='Iwzhua_themeCube']:hover:not([class~='Iwzhua_selected']) {
+.Iwzhua_themeCube:hover:not(.Iwzhua_selected) {
   border-color: var(--lg-hairline-strong);
 }
 
 /* Selection is a ring, not a fill: the swatch's own colours must not be
    tinted by the selection state or the preview lies. */
-[class~='Iwzhua_selected'] {
+.Iwzhua_selected {
   border-color: var(--lg-accent);
   background-color: var(--lg-accent-soft);
   box-shadow:
@@ -53,44 +53,44 @@
     0 0 0 2px var(--lg-accent-ring);
 }
 
-[class~='Iwzhua_themeCube']:active {
+.Iwzhua_themeCube:active {
   transform: scale(0.985);
 }
 
 /* ---- Font size row ----------------------------------------------------
    A stepper: minus, value, plus. The value is tabular so the row does not
    shift when it changes between 13 and 14. */
-[class~='_7qxJPq_row'] {
+._7qxJPq_row {
   border-bottom-color: var(--lg-hairline);
 }
 
-[class~='_7qxJPq_title'] {
+._7qxJPq_title {
   font: var(--dsw-font-s-strong-14);
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='_7qxJPq_desc'] {
+._7qxJPq_desc {
   font: var(--dsw-font-xxs-12);
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='_7qxJPq_stepper'] {
+._7qxJPq_stepper {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='_7qxJPq_value'] {
+._7qxJPq_value {
   font-variant-numeric: tabular-nums;
   font-weight: 560;
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='_7qxJPq_unit'] {
+._7qxJPq_unit {
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='_7qxJPq_arrow'] {
+._7qxJPq_arrow {
   border-radius: var(--lg-r-xs);
   color: var(--dsw-alias-label-secondary);
   transition:
@@ -98,7 +98,7 @@
     opacity var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='_7qxJPq_arrow']:hover {
+._7qxJPq_arrow:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
@@ -106,28 +106,28 @@
 /* The arrows are revealed on hover of the stepper. On a touch screen there
    is no hover, so they must be visible unconditionally. */
 @media (hover: none) {
-  [class~='_7qxJPq_arrows'] {
+  ._7qxJPq_arrows {
     opacity: 1;
   }
 }
 
 /* ---- Language row ----------------------------------------------------- */
-[class~='CDP_Dq_row'] {
+.CDP_Dq_row {
   border-radius: var(--lg-r-sm);
 }
 
-[class~='CDP_Dq_title'] {
+.CDP_Dq_title {
   font: var(--dsw-font-s-strong-14);
 }
 
-[class~='CDP_Dq_selector'] {
+.CDP_Dq_selector {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
   color: var(--dsw-alias-label-secondary);
 }
 
-[class~='CDP_Dq_chevron'] {
+.CDP_Dq_chevron {
   color: var(--dsw-alias-label-tertiary);
 }
 
@@ -136,28 +136,28 @@
    of a list selection — it is the preset the next session will run — so it
    gets an accent hairline plus a faint accent wash rather than a filled
    plate, which would compete with the model chips inside the composer. */
-[class~='Wsg8iW_section'] {
+.Wsg8iW_section {
   gap: 14px;
 }
 
-[class~='Wsg8iW_intro'] {
+.Wsg8iW_intro {
   font: var(--dsw-font-xs-13);
   color: var(--dsw-alias-label-secondary);
   max-width: 62ch;
 }
 
-[class~='Wsg8iW_groupHead'] {
+.Wsg8iW_groupHead {
   font: var(--dsw-font-xxs-strong-12);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='Wsg8iW_cards'] {
+.Wsg8iW_cards {
   gap: 10px;
 }
 
-[class~='Wsg8iW_card'] {
+.Wsg8iW_card {
   border-radius: var(--lg-r-lg);
   border-width: 1px;
   border-color: var(--lg-hairline);
@@ -169,12 +169,12 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='Wsg8iW_card']:hover:not([class~='Wsg8iW_cardActive']) {
+.Wsg8iW_card:hover:not(.Wsg8iW_cardActive) {
   border-color: var(--lg-hairline-strong);
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='Wsg8iW_cardActive'] {
+.Wsg8iW_cardActive {
   border-color: color-mix(in srgb, var(--lg-accent) 55%, transparent);
   background-color: var(--lg-accent-soft);
   box-shadow:
@@ -182,40 +182,40 @@
     0 0 0 1px color-mix(in srgb, var(--lg-accent) 22%, transparent);
 }
 
-[class~='Wsg8iW_cardName'] {
+.Wsg8iW_cardName {
   font: var(--dsw-font-s-strong-14);
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='Wsg8iW_cardId'] {
+.Wsg8iW_cardId {
   font-family: var(--dsw-font-mono);
   font-size: 12px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='Wsg8iW_cardDesc'] {
+.Wsg8iW_cardDesc {
   font: var(--dsw-font-xxs-12);
   color: var(--dsw-alias-label-secondary);
 }
 
-[class~='Wsg8iW_cardFoot'] {
+.Wsg8iW_cardFoot {
   border-top-color: var(--lg-hairline);
 }
 
-[class~='Wsg8iW_brokenBadge'] {
+.Wsg8iW_brokenBadge {
   border-radius: var(--lg-r-xs);
   background-color: var(--dsw-alias-state-error-tertiary);
   color: var(--dsw-alias-state-error-primary);
   font: var(--dsw-font-xxs-strong-12);
 }
 
-[class~='Wsg8iW_viewerCode'] {
+.Wsg8iW_viewerCode {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='Wsg8iW_dialog'] {
+.Wsg8iW_dialog {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(34px) saturate(190%);
@@ -227,11 +227,11 @@
    A list of rows where each row is a provider. The row itself is the card,
    so the radius is one step smaller than the settings cards around it —
    a row is not a container, it is an item in one. */
-[class~='jrmgQW_section'] {
+.jrmgQW_section {
   gap: 12px;
 }
 
-[class~='jrmgQW_rowCard'] {
+.jrmgQW_rowCard {
   border-radius: var(--lg-r-lg);
   border-width: 1px;
   border-color: var(--lg-hairline);
@@ -240,16 +240,16 @@
   padding: 12px 16px;
 }
 
-[class~='jrmgQW_rowCard']:hover {
+.jrmgQW_rowCard:hover {
   border-color: var(--lg-hairline-strong);
 }
 
-[class~='jrmgQW_rowName'] {
+.jrmgQW_rowName {
   font: var(--dsw-font-s-strong-14);
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='jrmgQW_rowTag'] {
+.jrmgQW_rowTag {
   border-radius: var(--lg-r-xs);
   border-color: var(--lg-hairline);
   background-color: var(--lg-glass-tint);
@@ -257,35 +257,35 @@
   font: var(--dsw-font-xxs-12);
 }
 
-[class~='jrmgQW_credentialDot'] {
+.jrmgQW_credentialDot {
   border-radius: var(--lg-r-pill);
 }
 
-[class~='jrmgQW_credentialDotConfigured'] {
+.jrmgQW_credentialDotConfigured {
   background-color: var(--dsw-alias-state-success-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
 }
 
-[class~='jrmgQW_credentialDotMissing'] {
+.jrmgQW_credentialDotMissing {
   background-color: var(--dsw-alias-state-warn-primary);
 }
 
-[class~='jrmgQW_editor'] {
+.jrmgQW_editor {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='jrmgQW_addCard'],
-[class~='jrmgQW_setupCard'] {
+.jrmgQW_addCard,
+.jrmgQW_setupCard {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='jrmgQW_input'],
-[class~='jrmgQW_keyInput'],
-[class~='jrmgQW_selectInput'] {
+.jrmgQW_input,
+.jrmgQW_keyInput,
+.jrmgQW_selectInput {
   border-radius: var(--lg-r-sm);
   border-width: 1px;
   border-color: var(--lg-hairline);
@@ -293,75 +293,75 @@
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='jrmgQW_input']:focus,
-[class~='jrmgQW_keyInput']:focus,
-[class~='jrmgQW_selectInput']:focus {
+.jrmgQW_input:focus,
+.jrmgQW_keyInput:focus,
+.jrmgQW_selectInput:focus {
   border-color: var(--lg-accent);
   box-shadow: 0 0 0 3px var(--lg-accent-ring);
 }
 
-[class~='jrmgQW_primaryButton'],
-[class~='jrmgQW_secondaryButton'],
-[class~='jrmgQW_addButton'] {
+.jrmgQW_primaryButton,
+.jrmgQW_secondaryButton,
+.jrmgQW_addButton {
   border-radius: var(--lg-r-sm);
   font: var(--dsw-font-xs-strong-13);
 }
 
-[class~='jrmgQW_primaryButton'] {
+.jrmgQW_primaryButton {
   background-color: var(--lg-accent);
   color: #fff;
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
 }
 
-[class~='jrmgQW_secondaryButton'],
-[class~='jrmgQW_addButton'] {
+.jrmgQW_secondaryButton,
+.jrmgQW_addButton {
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='jrmgQW_secondaryButton']:hover,
-[class~='jrmgQW_addButton']:hover {
+.jrmgQW_secondaryButton:hover,
+.jrmgQW_addButton:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='jrmgQW_dangerButton'] {
+.jrmgQW_dangerButton {
   border-radius: var(--lg-r-sm);
   color: var(--dsw-alias-state-error-primary);
 }
 
-[class~='jrmgQW_dangerButton']:hover {
+.jrmgQW_dangerButton:hover {
   background-color: var(--dsw-alias-interactive-bg-hover-danger);
 }
 
-[class~='jrmgQW_iconButton'] {
+.jrmgQW_iconButton {
   border-radius: var(--lg-r-xs);
 }
 
-[class~='jrmgQW_candidateList'] {
+.jrmgQW_candidateList {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
   padding: 4px;
 }
 
-[class~='jrmgQW_candidate'] {
+.jrmgQW_candidate {
   border-radius: var(--lg-r-sm);
 }
 
-[class~='jrmgQW_modelCatalog'] {
+.jrmgQW_modelCatalog {
   border-top-color: var(--lg-hairline);
 }
 
-[class~='jrmgQW_modelRow'] {
+.jrmgQW_modelRow {
   gap: 8px;
 }
 
 /* ---- Account ----------------------------------------------------------
    Balance and identity. The balance figure is the only large number on the
    page, so it carries the display weight and everything else recedes. */
-[class~='_6qcDqa_card'],
-[class~='_6qcDqa_balanceCard'] {
+._6qcDqa_card,
+._6qcDqa_balanceCard {
   border-radius: var(--lg-r-lg);
   border-width: 1px;
   border-color: var(--lg-hairline);
@@ -369,23 +369,23 @@
   box-shadow: 0 1px 2px rgba(16, 22, 40, 0.04);
 }
 
-[class~='_6qcDqa_balanceCard'] {
+._6qcDqa_balanceCard {
   background-image: var(--lg-surface-light-1), var(--lg-surface-light-2);
 }
 
-[class~='_6qcDqa_amount'] {
+._6qcDqa_amount {
   font: var(--dsw-font-xl-24);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
-[class~='_6qcDqa_avatar'] {
+._6qcDqa_avatar {
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='_6qcDqa_divider'] {
+._6qcDqa_divider {
   border-top-color: var(--lg-hairline);
 }
 
@@ -395,7 +395,7 @@
    `color` declaration, and the link colour (accent) then lands on top of the
    accent FILL — blue text on blue, invisible. The compound selector below pins
    the filled variant to white-on-accent regardless of source order. */
-[class~='_6qcDqa_primary'] {
+._6qcDqa_primary {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-accent);
   color: #fff;
@@ -404,28 +404,28 @@
     0 1px 2px rgba(16, 22, 40, 0.16);
 }
 
-[class~='_6qcDqa_linkButton'][class~='_6qcDqa_primary'],
-[class~='_6qcDqa_secondary'][class~='_6qcDqa_primary'] {
+._6qcDqa_linkButton._6qcDqa_primary,
+._6qcDqa_secondary._6qcDqa_primary {
   color: #fff;
 }
 
-[class~='_6qcDqa_linkButton'][class~='_6qcDqa_primary']:hover,
-[class~='_6qcDqa_secondary'][class~='_6qcDqa_primary']:hover {
+._6qcDqa_linkButton._6qcDqa_primary:hover,
+._6qcDqa_secondary._6qcDqa_primary:hover {
   background-color: var(--lg-accent-strong);
 }
 
-[class~='_6qcDqa_secondary'],
-[class~='_6qcDqa_linkButton'] {
+._6qcDqa_secondary,
+._6qcDqa_linkButton {
   border-radius: var(--lg-r-sm);
   color: var(--lg-accent);
 }
 
-[class~='_6qcDqa_secondary']:hover,
-[class~='_6qcDqa_linkButton']:hover {
+._6qcDqa_secondary:hover,
+._6qcDqa_linkButton:hover {
   background-color: var(--lg-accent-soft);
 }
 
-[class~='J8V0KW_dialog'] {
+.J8V0KW_dialog {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(34px) saturate(190%);
@@ -433,98 +433,29 @@
   box-shadow: var(--lg-shadow-3);
 }
 
-[class~='J8V0KW_primaryButton'] {
+.J8V0KW_primaryButton {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-accent);
   color: #fff;
 }
 
-[class~='J8V0KW_secondaryButton'],
-[class~='J8V0KW_close'] {
+.J8V0KW_secondaryButton,
+.J8V0KW_close {
   border-radius: var(--lg-r-sm);
 }
 
-/* ---- Approval ---------------------------------------------------------
-   The one card in the transcript that must interrupt. It keeps the warn
-   border — that is the app's safety language, not decoration — but the
-   strip becomes a soft tint instead of a saturated band, so the command
-   below it stays the loudest thing on the card. */
-[class~='Zf6DNq_card'] {
-  border-radius: var(--lg-r-lg);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 42%, transparent);
-  background-color: var(--lg-glass-2);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: var(--lg-shadow-2);
-}
-
-[class~='Zf6DNq_strip'] {
-  background-color: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-primary);
-  font: var(--dsw-font-xs-13);
-}
-
-[class~='Zf6DNq_headline'] {
-  font: var(--dsw-font-s-strong-14);
-  color: var(--dsw-alias-label-primary);
-}
-
-[class~='Zf6DNq_command'] {
-  border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-  font-family: var(--ds-font-family-code);
-}
-
-[class~='Zf6DNq_actionRow'] {
-  gap: 8px;
-}
-
-[class~='Zf6DNq_reject'] {
-  border-radius: var(--lg-r-sm);
-}
-
-/* ---- Plan preview ----------------------------------------------------- */
-[class~='lLdGaq_card'] {
-  border-radius: var(--lg-r-md);
-  border-width: 1px;
-  border-color: var(--lg-hairline);
-  background-color: var(--lg-surface-raised);
-}
-
-[class~='lLdGaq_cardTitle'] {
-  font: var(--dsw-font-s-strong-14);
-}
-
-[class~='lLdGaq_cardDescription'] {
-  font: var(--dsw-font-xxs-12);
-  color: var(--dsw-alias-label-secondary);
-}
-
-[class~='lLdGaq_document'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-  font-size: 14px;
-  line-height: 1.7;
-  letter-spacing: -0.003em;
-}
-
-[class~='C7Zcma_chip'] {
-  border-radius: var(--lg-r-sm);
-  background-color: var(--dsw-alias-state-business-tertiary);
-  color: var(--dsw-alias-state-business-primary);
-  font: var(--dsw-font-xxs-strong-12);
-}
+/* Chat-inline approval, plan preview, Cordis rows, skill rows, goal bar,
+   terminal guide, and model label rules live in src/css/widgets.css (core)
+   so cold chat renders them before pages.css lazy-mounts. */
 
 /* ---- Schedules / tasks ------------------------------------------------
    A two-pane page: list on the left, detail on the right. Both panes are
    reading surfaces, so neither gets a blur; the split is a hairline. */
-[class~='olCj9W_page'] {
+.olCj9W_page {
   background-color: transparent;
 }
 
-[class~='olCj9W_pageHeading'] {
+.olCj9W_pageHeading {
   font: var(--dsw-font-l-20);
   letter-spacing: -0.01em;
 }
@@ -533,7 +464,7 @@
    `hasDetails` — the class the page root only carries when a detail pane is
    actually rendered. Ungated, the line drew down the right edge of an
    otherwise empty page with nothing on the other side of it. */
-[class~='olCj9W_hasDetails'] > [class~='olCj9W_listPane'] {
+.olCj9W_hasDetails > .olCj9W_listPane {
   border-inline-end: 1px solid var(--lg-hairline);
 }
 
@@ -542,7 +473,7 @@
    one raised surface is the iOS grouped-list idiom: the card is the container,
    the rows are its cells, and the hairline between them is what says "these are
    peers". Without the container each row is a floating sentence. */
-[class~='olCj9W_listRows'] {
+.olCj9W_listRows {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow:
@@ -553,29 +484,29 @@
   overflow: hidden;
 }
 
-[class~='olCj9W_listRows'] > * + * {
+.olCj9W_listRows > * + * {
   border-top: 0.5px solid var(--lg-hairline);
 }
 
-[class~='olCj9W_row'] {
+.olCj9W_row {
   border-radius: var(--lg-r-md);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='olCj9W_row']:hover {
+.olCj9W_row:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='olCj9W_selectedRow'] {
+.olCj9W_selectedRow {
   background-color: var(--lg-accent-soft);
   box-shadow: inset 2px 0 0 var(--lg-accent);
 }
 
-[class~='olCj9W_rowTitle'] {
+.olCj9W_rowTitle {
   font: var(--dsw-font-xs-strong-13);
 }
 
-[class~='olCj9W_ruleCard'] {
+.olCj9W_ruleRows {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
@@ -585,11 +516,11 @@
    `filterTab` is a pill row (a filter, applied instantly); `detailTab` is an
    underline row inside a header bar (navigation between panes). Treating
    them as one control is what makes the page look unresolved. */
-[class~='olCj9W_filterTabs'] {
+.olCj9W_filterTabs {
   gap: 6px;
 }
 
-[class~='olCj9W_filterTab'] {
+.olCj9W_filterTab {
   border-radius: var(--lg-r-pill);
   height: 28px;
   color: var(--dsw-alias-label-secondary);
@@ -599,58 +530,58 @@
     color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='olCj9W_filterTab']:hover {
+.olCj9W_filterTab:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='olCj9W_filterTabActive'] {
+.olCj9W_filterTabActive {
   background-color: var(--lg-accent-soft);
   color: var(--lg-accent);
   font-weight: 560;
 }
 
-[class~='olCj9W_detailTabsBar'] {
+.olCj9W_detailTabsBar {
   border-bottom-color: var(--lg-hairline);
 }
 
-[class~='olCj9W_detailTab'] {
+.olCj9W_detailTab {
   color: var(--dsw-alias-label-tertiary);
   transition: color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-[class~='olCj9W_detailTab']:hover {
+.olCj9W_detailTab:hover {
   color: var(--dsw-alias-label-primary);
 }
 
-[class~='olCj9W_detailTab'][aria-selected='true'] {
+.olCj9W_detailTab[aria-selected='true'] {
   color: var(--lg-accent);
 }
 
-[class~='olCj9W_detailTab'][aria-selected='true']::after {
+.olCj9W_detailTab[aria-selected='true']::after {
   background-color: var(--lg-accent);
   border-radius: var(--lg-r-pill);
 }
 
-[class~='Luqt-a_title'] {
+.Luqt-a_title {
   font: var(--dsw-font-xs-strong-13);
 }
 
-[class~='Luqt-a_rowOverdue'] {
+.Luqt-a_rowOverdue {
   box-shadow: inset 2px 0 0 var(--dsw-alias-state-warn-primary);
 }
 
-[class~='oT5lKa_card'] {
+.oT5lKa_card {
   border-radius: var(--lg-r-md);
   border-width: 1px;
   border-color: var(--lg-hairline);
   background-color: var(--lg-surface-raised);
 }
 
-[class~='oT5lKa_title'] {
+.oT5lKa_title {
   font: var(--dsw-font-xs-strong-13);
 }
 
-[class~='Z17U9a_panel'] {
+.Z17U9a_panel {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(30px) saturate(190%);
@@ -658,25 +589,25 @@
   box-shadow: var(--lg-shadow-3);
 }
 
-[class~='TlO7Ga_cell'] {
+.TlO7Ga_cell {
   border-radius: var(--lg-r-xs);
 }
 
-[class~='TlO7Ga_selected'] {
+.TlO7Ga_selected {
   background-color: var(--lg-accent);
   color: #fff;
 }
 
-[class~='wS8JCq_option'] {
+.wS8JCq_option {
   border-radius: var(--lg-r-xs);
 }
 
-[class~='wS8JCq_selected'] {
+.wS8JCq_selected {
   background-color: var(--lg-accent-soft);
   color: var(--lg-accent);
 }
 
-[class~='js5r2G_root'] {
+.js5r2G_root {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(28px) saturate(185%);
@@ -684,31 +615,31 @@
   box-shadow: var(--lg-shadow-3);
 }
 
-[class~='js5r2G_item'] {
+.js5r2G_item {
   border-radius: var(--lg-r-xs);
 }
 
 /* ---- Trajectory -------------------------------------------------------
    The table is a dense instrument. It stays flat and monospaced; the only
    material in it is the details drawer, which floats over the table. */
-[class~='xeixwq_table'] {
+.xeixwq_table {
   font-family: var(--ds-font-family-code);
 }
 
-[class~='xeixwq_tablePane'] {
+.xeixwq_tablePane {
   background-color: transparent;
 }
 
-[class~='xeixwq_eventHeader'] {
+.xeixwq_eventHeader {
   border-bottom-color: var(--lg-hairline);
 }
 
-[class~='xeixwq_kindTag'] {
+.xeixwq_kindTag {
   border-radius: var(--lg-r-xs);
   font: var(--dsw-font-xxs-strong-12);
 }
 
-[class~='xeixwq_details'] {
+.xeixwq_details {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(30px) saturate(185%);
@@ -716,61 +647,61 @@
   box-shadow: var(--lg-shadow-3);
 }
 
-[class~='xeixwq_detailTabs'] {
+.xeixwq_detailTabs {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-glass-tint);
   padding: 2px;
 }
 
-[class~='xeixwq_detailTab'] {
+.xeixwq_detailTab {
   border-radius: var(--lg-r-sm);
 }
 
-[class~='xeixwq_detailTabActive'] {
+.xeixwq_detailTabActive {
   background-color: var(--lg-surface-raised);
   box-shadow: 0 1px 2px rgba(16, 22, 40, 0.08);
 }
 
-[class~='xeixwq_sourceBlock'],
-[class~='xeixwq_programPanel'],
-[class~='xeixwq_jsonPayload'] {
+.xeixwq_sourceBlock,
+.xeixwq_programPanel,
+.xeixwq_jsonPayload {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='tzG23a_root'] {
+.tzG23a_root {
   background-color: transparent;
 }
 
-[class~='tzG23a_track'] {
+.tzG23a_track {
   background-color: var(--lg-hairline);
   border-radius: var(--lg-r-pill);
 }
 
-[class~='tzG23a_selection'] {
+.tzG23a_selection {
   background-color: color-mix(in srgb, var(--lg-accent) 22%, transparent);
   border-radius: var(--lg-r-xs);
 }
 
-[class~='Wd4N7W_searchInput'] {
+.Wd4N7W_searchInput {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-glass-tint);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='Wd4N7W_action'] {
+.Wd4N7W_action {
   border-radius: var(--lg-r-xs);
 }
 
-[class~='Wd4N7W_control'] {
+.Wd4N7W_control {
   border-radius: var(--lg-r-pill);
 }
 
 /* ---- Shortcuts reference ---------------------------------------------
    A searchable table of key bindings. Keys are physical objects here: a
    key cap is a small raised plate, not a coloured tag. */
-[class~='St8tea_dialog'] {
+.St8tea_dialog {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
   backdrop-filter: blur(34px) saturate(190%);
@@ -778,27 +709,27 @@
   box-shadow: var(--lg-shadow-3);
 }
 
-[class~='St8tea_searchField'] {
+.St8tea_searchField {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='St8tea_group'] {
+.St8tea_group {
   border-bottom-color: var(--lg-hairline);
 }
 
-[class~='St8tea_row'] {
+.St8tea_row {
   border-radius: var(--lg-r-sm);
 }
 
-[class~='St8tea_row']:hover {
+.St8tea_row:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-[class~='St8tea_keyBadge'],
-[class~='St8tea_fixedKeyBadge'],
-[class~='St8tea_binding'] {
+.St8tea_keyBadge,
+.St8tea_fixedKeyBadge,
+.St8tea_binding {
   border-radius: var(--lg-r-xs);
   background-color: var(--lg-surface-raised);
   box-shadow:
@@ -809,156 +740,56 @@
   font-family: var(--ds-font-family-code);
 }
 
-[class~='St8tea_invalid'] {
+.St8tea_invalid {
   color: var(--dsw-alias-state-error-primary);
 }
 
 /* ---- Cordis panel ----------------------------------------------------- */
-[class~='Fu0XRq_panel'] {
+.Fu0XRq_panel {
   border-radius: var(--lg-r-lg);
   background-color: transparent;
 }
 
-[class~='Fu0XRq_header'] {
+.Fu0XRq_header {
   border-bottom-color: var(--lg-hairline);
 }
 
-[class~='Fu0XRq_row'] {
+.Fu0XRq_row {
   border-radius: var(--lg-r-sm);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-[class~='Fu0XRq_rowName'] {
+.Fu0XRq_rowName {
   font: var(--dsw-font-xs-strong-13);
 }
 
-[class~='Fu0XRq_rowId'] {
+.Fu0XRq_rowId {
   font-family: var(--dsw-font-mono);
   font-size: 12px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-[class~='Fu0XRq_badge'] {
+.Fu0XRq_badge {
   border-radius: var(--lg-r-pill);
 }
 
-[class~='Fu0XRq_actionButton'] {
+.Fu0XRq_actionButton {
   border-radius: var(--lg-r-xs);
 }
 
-[class~='M4PAiq_card'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-}
-
-[class~='M4PAiq_row'] {
-  border-radius: var(--lg-r-sm);
-}
-
-[class~='LyoXsq_card'],
-[class~='LyoXsq_sourceCard'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-}
-
-[class~='LyoXsq_sourceCode'],
-[class~='LyoXsq_bodyWrap'] {
-  border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
-}
-
-/* ---- Skill rows ------------------------------------------------------- */
-[class~='iJmaOG_row'] {
-  border-radius: var(--lg-r-sm);
-}
-
-[class~='iJmaOG_summary'] {
-  border-radius: var(--lg-r-sm);
-}
-
-[class~='iJmaOG_title'] {
-  font: var(--dsw-font-xs-strong-13);
-}
-
-[class~='iJmaOG_instructionsCard'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-}
-
-[class~='iJmaOG_instructionsHeader'] {
-  border-bottom-color: var(--lg-hairline);
-}
-
-[class~='iJmaOG_separator'] {
-  border-top-color: var(--lg-hairline);
-}
-
-/* ---- Jobs panel -------------------------------------------------------
-   Authored in settings.css alongside the schedules/goals lists, because the
-   two are the same subject and must be read together to stay distinct. This
-   sheet deliberately carries nothing for `Ag-ohG_*`: a second, weaker set of
-   rules for the same classes is how the row plates came back the first time. */
-
-/* ---- Goal bar ---------------------------------------------------------
-   Sits in the composer dock and states the session objective. It is chrome
-   over content, so it is glass, and it is quiet until hovered because the
-   objective is reference, not a call to action. */
-[class~='rhSLKq_bubble'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-}
-
-/* ---- Terminal guide / session log / model label ----------------------- */
-/* The TerminalGuide module hash is `-4GESq` — it begins with a digit, so the
-   build emits the byte form `-4GESq_*` (stylesheet `.-\34 GESq_entry`, JS
-   module map `"-4GESq_entry"`); a bare `GESq_*` spelling never matches. */
-[class~='-4GESq_entry'],
-[class~='-4GESq_trigger'] {
-  border-radius: var(--lg-r-sm);
-}
-
-[class~='-4GESq_entry']:hover,
-[class~='-4GESq_trigger']:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-[class~='-4GESq_menu'] {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  box-shadow: var(--lg-shadow-3);
-}
-
-[class~='-4GESq_shortcut'] {
-  border-radius: var(--lg-r-xs);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
-  font-family: var(--ds-font-family-code);
-  font-size: 12px;
-}
-
+/* ---- Session log ------------------------------------------------------ */
 /* The session-log upload row is one row in a list of rows, not a card. Giving it
    a raised surface made a 564px plate inside a 564px column: a box as wide as the
    thing that contains it stops saying "this is a group" and starts colliding with
    the column edge and the scrollbar. It keeps the same hairline divider as its
    neighbours instead, and the toggle carries the row's weight. */
-[class~='jxYm2G_row'] {
+.jxYm2G_row {
   border-bottom: 0.5px solid var(--lg-hairline);
 }
 
-[class~='jxYm2G_title'] {
+.jxYm2G_title {
   font: var(--dsw-font-xs-strong-13);
-}
-
-[class~='_2Cxzxa_label'] {
-  font: var(--dsw-font-xxs-12);
-  color: var(--dsw-alias-label-tertiary);
 }
 
 /* ---- Foreign pages ----------------------------------------------------
@@ -1020,54 +851,53 @@
 /* A foreign page's own headings and body copy join the app's scale instead of
    inheriting the browser's 16px/1.5 default.
 
-   Every text rule below excludes anything inside the markdown renderer. That
-   renderer emits unclassed `<p>`, `<h1>`, `<table>` and `<a>` too, and those
-   already have a typographic ladder driven by `--dsh-content-font-size`; a
-   foreign-page rule reaching them would silently override the user's font-size
-   setting. Controls are safe to style unconditionally because markdown never
-   contains them. */
-[data-slot='main'] h1:not([class]):not([class*='_markdown_'] *) {
+   Every text rule below scopes off `[data-slot='main']:not(:has(.an3WzG_root))`
+   so active conversation trees (`.an3WzG_root` and its markdown renderer, whose
+   `<p>`, `<h1>`, `<table>`, `<a>` follow `--dsh-content-font-size`) never trigger
+   ancestor-walking selector checks during streaming. Controls stay scoped to
+   `[data-slot='main']` directly because markdown never contains them. */
+[data-slot='main']:not(:has(.an3WzG_root)) h1:not([class]) {
   font: var(--dsw-font-xl-24);
   letter-spacing: -0.01em;
 }
 
-[data-slot='main'] h2:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) h2:not([class]) {
   font: var(--dsw-font-l-20);
   letter-spacing: -0.005em;
 }
 
-[data-slot='main'] h3:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) h3:not([class]) {
   font: var(--dsw-font-m-18);
 }
 
-[data-slot='main'] label:not([class]):not([class*='_markdown_'] *),
-[data-slot='main'] p:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) label:not([class]),
+[data-slot='main']:not(:has(.an3WzG_root)) p:not([class]) {
   font: var(--dsw-font-s-14);
   color: var(--dsw-alias-label-secondary);
 }
 
-[data-slot='main'] a:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) a:not([class]) {
   color: var(--lg-accent);
   text-decoration: none;
 }
 
-[data-slot='main'] a:not([class]):not([class*='_markdown_'] *):hover {
+[data-slot='main']:not(:has(.an3WzG_root)) a:not([class]):hover {
   text-decoration: underline;
 }
 
-[data-slot='main'] table:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) table:not([class]) {
   border-collapse: collapse;
   font: var(--dsw-font-xs-13);
 }
 
-[data-slot='main'] th:not([class]):not([class*='_markdown_'] *),
-[data-slot='main'] td:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) th:not([class]),
+[data-slot='main']:not(:has(.an3WzG_root)) td:not([class]) {
   border-bottom: 1px solid var(--lg-hairline);
   padding: 6px 10px;
   text-align: start;
 }
 
-[data-slot='main'] th:not([class]):not([class*='_markdown_'] *) {
+[data-slot='main']:not(:has(.an3WzG_root)) th:not([class]) {
   font: var(--dsw-font-xxs-strong-12);
   color: var(--dsw-alias-label-tertiary);
 }
@@ -1075,35 +905,31 @@
 /* ---- One motion floor for this sheet ---------------------------------
    These pages are dense; the only motion worth paying for is the press. */
 @media (prefers-reduced-motion: reduce) {
-  [class~='Iwzhua_themeCube']:active,
-  [class~='Wsg8iW_card']:active {
+  .Iwzhua_themeCube:active,
+  .Wsg8iW_card:active {
     transform: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  [class~='Wsg8iW_dialog'],
-  [class~='J8V0KW_dialog'],
-  [class~='Zf6DNq_card'],
-  [class~='Z17U9a_panel'],
-  [class~='js5r2G_root'],
-  [class~='xeixwq_details'],
-  [class~='St8tea_dialog'],
-  [class~='-4GESq_menu'] {
+  .Wsg8iW_dialog,
+  .J8V0KW_dialog,
+  .Z17U9a_panel,
+  .js5r2G_root,
+  .xeixwq_details,
+  .St8tea_dialog {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  [class~='Wsg8iW_dialog'],
-  [class~='J8V0KW_dialog'],
-  [class~='Zf6DNq_card'],
-  [class~='Z17U9a_panel'],
-  [class~='js5r2G_root'],
-  [class~='xeixwq_details'],
-  [class~='St8tea_dialog'],
-  [class~='-4GESq_menu'] {
+  .Wsg8iW_dialog,
+  .J8V0KW_dialog,
+  .Z17U9a_panel,
+  .js5r2G_root,
+  .xeixwq_details,
+  .St8tea_dialog {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

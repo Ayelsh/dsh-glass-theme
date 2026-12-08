@@ -51,6 +51,7 @@ class Session {
         const waiter = this.#pending.get(msg.id)
         if (waiter === undefined) return
         this.#pending.delete(msg.id)
+        clearTimeout(waiter.timer)
         if (msg.error !== undefined) waiter.reject(new Error(msg.error.message ?? JSON.stringify(msg.error)))
         else waiter.resolve(msg.result)
         return
@@ -66,13 +67,14 @@ class Session {
     const payload = { id, method, params }
     if (sessionId !== undefined) payload.sessionId = sessionId
     return new Promise((resolve, reject) => {
-      this.#pending.set(id, { resolve, reject })
-      this.#ws.send(JSON.stringify(payload))
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         if (!this.#pending.has(id)) return
         this.#pending.delete(id)
         reject(new Error(`${method} timed out`))
       }, 60000)
+      if (typeof timer.unref === 'function') timer.unref()
+      this.#pending.set(id, { resolve, reject, timer })
+      this.#ws.send(JSON.stringify(payload))
     })
   }
 
@@ -139,7 +141,15 @@ class Page {
 
   async goto(url, { settleMs = 4000, timeoutMs = 30000 } = {}) {
     const loaded = this.send('Page.navigate', { url })
-    await Promise.race([loaded, sleep(timeoutMs)])
+    let timer
+    await Promise.race([
+      loaded,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+        if (typeof timer.unref === 'function') timer.unref()
+      }),
+    ])
+    clearTimeout(timer)
     await sleep(settleMs)
   }
 
@@ -258,11 +268,23 @@ export async function launch({ headless = true, width = 1440, height = 960, port
     },
     async close() {
       try {
+        await session.send('Browser.close').catch(() => {})
+      } catch {
+        /* ignore */
+      }
+      try {
         ws.close()
       } catch {
         /* already gone */
       }
-      if (child !== null) child.kill()
+      if (child !== null) {
+        try {
+          child.kill()
+        } catch {
+          /* ignore */
+        }
+        if (typeof child.unref === 'function') child.unref()
+      }
       if (dir === null) return
       await sleep(300)
       try {

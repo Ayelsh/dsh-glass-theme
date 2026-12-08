@@ -1,6 +1,6 @@
 {
   "name": "dsh-glass-theme",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Apple Liquid Glass material system for the DeepSeek Harness Web UI. A pure-CSS skin that redraws every surface: floating glass chrome over an ambient light field.",
   "license": "MIT",
@@ -44,7 +44,8 @@
     "skin.json"
   ],
   "engines": {
-    "dsh": ">=0.1.7"
+    "dsh": ">=0.1.7",
+    "node": ">=18.17.0"
   },
   "peerDependencies": {
     "react": "^18.2.0",

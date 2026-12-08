@@ -38,27 +38,27 @@
    into a specific duration still wins by writing it in a later sheet or with a
    more specific selector.
    -------------------------------------------------------------------------- */
-[class~='wtg9ga_newSession'],
-[class~='wtg9ga_panelRow'],
-[class~='wtg9ga_toggle'],
-[class~='wnFoaW_sessionRow'],
-[class~='wnFoaW_projectRow'],
-[class~='V7pFBG_row'],
-[class~='AnXs9G_navCell'],
-[class~='GRgSLq_primary'],
-[class~='GRgSLq_add'],
-[class~='GRgSLq_tools'] button,
-[class~='GRgSLq_trailing'] button,
-[class~='V4vHZW_toBottom'],
-[class~='EEnIVa_card'],
-[class~='NOA9Ua_chip'],
-[class~='_9r0rkG_trigger'],
-[class~='Ag-ohG_trigger'],
-[class~='V68kMG_selector'],
-[class~='_9r0rkG_cell'],
-[class~='AnXs9G_close'],
-[class~='pc3rQa_item'],
-[class~='hNGZaa_pill'] {
+.wtg9ga_newSession,
+.wtg9ga_panelRow,
+.wtg9ga_toggle,
+.wnFoaW_sessionRow,
+.wnFoaW_projectRow,
+.V7pFBG_row,
+.AnXs9G_navCell,
+.GRgSLq_primary,
+.GRgSLq_add,
+.GRgSLq_tools button,
+.GRgSLq_trailing button,
+.V4vHZW_toBottom,
+.EEnIVa_card,
+.NOA9Ua_chip,
+._9r0rkG_trigger,
+.Ag-ohG_trigger,
+.V68kMG_selector,
+._9r0rkG_cell,
+.AnXs9G_close,
+.pc3rQa_item,
+.hNGZaa_pill {
   transition-duration: var(--lg-t-fast);
   transition-timing-function: var(--lg-ease-out);
 }
@@ -66,10 +66,11 @@
 /* Selection is a slower, calmer event than hover. A pointer crossing a row
    should light it instantly; the row that becomes *selected* is a state change
    the user is meant to register, so it settles rather than snaps. */
-[class~='wtg9ga_panelActive'],
-[class~='wnFoaW_selected'],
-[class~='an3WzG_tabActive'],
-[class~='an3WzG_tab'] {
+.wtg9ga_panelEntryActive,
+.wtg9ga_panelEntryActive .wtg9ga_panelRow,
+.wnFoaW_selected,
+.an3WzG_tabActive,
+.an3WzG_tab {
   transition-duration: var(--lg-t-base);
   transition-timing-function: var(--lg-ease-in-out);
 }
@@ -87,32 +88,32 @@
    duration on `:active` and the slower one on the base selector gives exactly
    that, because on release the base rule takes over.
    -------------------------------------------------------------------------- */
-[class~='wtg9ga_newSession']:active,
-[class~='wtg9ga_panelRow']:active,
-[class~='wnFoaW_sessionRow']:active,
-[class~='wnFoaW_projectRow']:active,
-[class~='AnXs9G_navCell']:active,
-[class~='pc3rQa_item']:active,
-[class~='GRgSLq_primary']:active:not(:disabled),
-[class~='EEnIVa_card']:active,
-[class~='NOA9Ua_chip']:active,
-[class~='V7pFBG_row']:active,
-[class~='V4vHZW_toBottom']:active {
+.wtg9ga_newSession:active,
+.wtg9ga_panelRow:active,
+.wnFoaW_sessionRow:active,
+.wnFoaW_projectRow:active,
+.AnXs9G_navCell:active,
+.pc3rQa_item:active,
+.GRgSLq_primary:active:not(:disabled),
+.EEnIVa_card:active,
+.NOA9Ua_chip:active,
+.V7pFBG_row:active,
+.V4vHZW_toBottom:active {
   transition-duration: 70ms;
   transition-timing-function: var(--lg-ease-out);
 }
 
-[class~='wtg9ga_newSession'],
-[class~='wtg9ga_panelRow'],
-[class~='wnFoaW_sessionRow'],
-[class~='wnFoaW_projectRow'],
-[class~='AnXs9G_navCell'],
-[class~='pc3rQa_item'],
-[class~='EEnIVa_card'],
-[class~='NOA9Ua_chip'],
-[class~='V7pFBG_row'],
-[class~='V4vHZW_toBottom'] {
-  transition-property: background-color, border-color, box-shadow, color, transform, opacity;
+.wtg9ga_newSession,
+.wtg9ga_panelRow,
+.wnFoaW_sessionRow,
+.wnFoaW_projectRow,
+.AnXs9G_navCell,
+.pc3rQa_item,
+.EEnIVa_card,
+.NOA9Ua_chip,
+.V7pFBG_row,
+.V4vHZW_toBottom {
+  transition-property: background-color, border-color, color, transform, opacity;
   transition-duration: var(--lg-t-fast);
   transition-timing-function: var(--lg-ease-spring);
 }
@@ -138,24 +139,13 @@
   }
 }
 
-@keyframes lg-surface-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-}
-
 /* Menus and popovers grow out of the control that opened them. `transform-origin`
    is set per-anchor by the sheets above where the anchor is known; the fallback
    here is the top edge, which is right for the overwhelmingly common case of a
    menu hanging below a button. */
-[class~='pc3rQa_menu'],
-[class*='_root_4ub78'],
-[class*='_card_1pq26'] {
+.pc3rQa_menu,
+[class*='_root_70kcw'],
+[class*='_card_l6gf9'] {
   animation: lg-surface-in var(--lg-t-base) var(--lg-ease-spring) both;
   transform-origin: top center;
   will-change: transform, opacity;
@@ -185,8 +175,9 @@
    duration so the change is still readable as a change.
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  [class~='pc3rQa_menu'],
-  [class*='_root_4ub78'] {
+  .pc3rQa_menu,
+  [class*='_root_70kcw'],
+  [class*='_card_l6gf9'] {
     animation: none;
     opacity: 1;
     transform: none;
@@ -194,31 +185,31 @@
 
   /* No element may translate or scale on interaction. Colour and shadow carry
      the feedback instead, which is what the surfaces above already provide. */
-  [class~='wtg9ga_newSession']:active,
-  [class~='wtg9ga_panelRow']:active,
-  [class~='wnFoaW_sessionRow']:active,
-  [class~='wnFoaW_projectRow']:active,
-  [class~='AnXs9G_navCell']:active,
-  [class~='pc3rQa_item']:active,
-  [class~='EEnIVa_card']:active,
-  [class~='NOA9Ua_chip']:active,
-  [class~='V7pFBG_row']:active,
-  [class~='V4vHZW_toBottom']:active,
-  [class~='GRgSLq_primary']:active:not(:disabled),
-  [class~='GRgSLq_tools'] button:active,
-  [class~='GRgSLq_trailing'] button:active,
-  [class~='AnXs9G_close']:active,
-  [class~='V7pFBG_addPrimary']:active,
-  [class~='V7pFBG_addMore']:active {
+  .wtg9ga_newSession:active,
+  .wtg9ga_panelRow:active,
+  .wnFoaW_sessionRow:active,
+  .wnFoaW_projectRow:active,
+  .AnXs9G_navCell:active,
+  .pc3rQa_item:active,
+  .EEnIVa_card:active,
+  .NOA9Ua_chip:active,
+  .V7pFBG_row:active,
+  .V4vHZW_toBottom:active,
+  .GRgSLq_primary:active:not(:disabled),
+  .GRgSLq_tools button:active,
+  .GRgSLq_trailing button:active,
+  .AnXs9G_close:active,
+  .V7pFBG_addPrimary:active,
+  .V7pFBG_addMore:active {
     transform: none;
   }
 
   /* Hover lifts are travel too. Keep the shadow change — that is depth, not
      motion — and drop the displacement. */
-  [class~='EEnIVa_card']:hover,
-  [class~='NOA9Ua_chip']:hover,
-  [class~='GRgSLq_card']:focus-within,
-  [class~='V4vHZW_toBottom']:hover {
+  .EEnIVa_card:hover,
+  .NOA9Ua_chip:hover,
+  .GRgSLq_card:focus-within,
+  .V4vHZW_toBottom:hover {
     transform: none;
   }
 
@@ -226,9 +217,22 @@
      animations in the skin. Under this preference they become static marks: the
      running divider keeps its tinted line, the session dot keeps its lit state,
      and neither pulses. */
-  [class~='V4vHZW_runningDivider'],
-  [class~='wnFoaW_dot'] {
+  .V4vHZW_runningDivider,
+  .V4vHZW_runningDivider::after,
+  .wnFoaW_dot,
+  .wnFoaW_dot::after {
     animation: none;
+  }
+
+  .wnFoaW_dot::after {
+    opacity: 0.7;
+    transform: none;
+  }
+
+  .V4vHZW_runningDivider::after {
+    width: 100%;
+    transform: none;
+    opacity: 1;
   }
 }
 
@@ -242,16 +246,16 @@
    emphasis, it is left alone.
    -------------------------------------------------------------------------- */
 @media (hover: none) {
-  [class~='xMeOpW_actions'],
-  [class~='_1KfHza_actions'] {
+  .xMeOpW_actions,
+  ._1KfHza_actions {
     opacity: 1;
     transform: none;
   }
 
   /* Touch targets get the full row height back; the compacted hit areas above
      assume a mouse can hit a 28px plate. */
-  [class~='wnFoaW_sessionRow'],
-  [class~='wtg9ga_panelRow'] {
+  .wnFoaW_sessionRow,
+  .wtg9ga_panelRow {
     min-height: 36px;
   }
 
@@ -259,8 +263,8 @@
      the whole interaction. The tint is already there; this only makes sure the
      press is visible at all on a surface that has no pointer cursor to warn
      the user something is interactive. */
-  [class~='EEnIVa_card']:active,
-  [class~='wnFoaW_sessionRow']:active {
+  .EEnIVa_card:active,
+  .wnFoaW_sessionRow:active {
     background-color: var(--dsw-alias-interactive-bg-active);
   }
 }
@@ -274,12 +278,12 @@
    settle instantly is the colour and transform transition on the focused
    control, so the ring never arrives over a half-lit plate.
    -------------------------------------------------------------------------- */
-[class~='wtg9ga_newSession']:focus-visible,
-[class~='wnFoaW_sessionRow']:focus-visible,
-[class~='V7pFBG_row']:focus-visible,
-[class~='GRgSLq_primary']:focus-visible,
-[class~='V4vHZW_toBottom']:focus-visible,
-[class~='AnXs9G_close']:focus-visible {
+.wtg9ga_newSession:focus-visible,
+.wnFoaW_sessionRow:focus-visible,
+.V7pFBG_row:focus-visible,
+.GRgSLq_primary:focus-visible,
+.V4vHZW_toBottom:focus-visible,
+.AnXs9G_close:focus-visible {
   transition-duration: 0ms;
 }
 
@@ -297,14 +301,14 @@
    This is the one performance rule in the skin, and it is here rather than in
    conversation.css because it is what makes the motion above affordable.
    -------------------------------------------------------------------------- */
-[class~='V4vHZW_flowItem'] {
+.V4vHZW_flowItem {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
 }
 
 /* Never let the engine skip the row that is actually streaming: its height
    changes every frame and a resolved placeholder would fight the live content. */
-[class~='V4vHZW_flowItem'][data-streaming],
-[class~='V4vHZW_flowItem'][data-running] {
+.V4vHZW_flowItem[data-streaming],
+.V4vHZW_flowItem[data-running] {
   content-visibility: visible;
 }

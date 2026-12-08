@@ -24,6 +24,7 @@
 function createWorkspace(require, ctx, catalog, shared) {
 	const React = require('react');
 	const h = React.createElement;
+	const { useState, useEffect, useCallback, useMemo } = React;
 	const LAYERS = (shared && shared.layers) || null;
 
 	const PANEL_ID = 'lg-workspace';
@@ -630,7 +631,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		const dialogRef = React.useRef(null);
 		const openerRef = React.useRef(typeof document !== 'undefined' ? document.activeElement : null);
 
-		React.useEffect(() => {
+		useEffect(() => {
 			if (LAYERS === null) {
 				const onKey = (event) => {
 					if (event.key === 'Escape') onClose();
@@ -685,13 +686,13 @@ function createWorkspace(require, ctx, catalog, shared) {
 
 	/** 流转状态: read the workflow, offer every reachable status. */
 	function TransitionDialog({ item, live, onDone, onClose, workitemTypeId }) {
-		const [statuses, setStatuses] = React.useState(null);
-		const [error, setError] = React.useState(null);
-		const [busyId, setBusyId] = React.useState(null);
-		const [note, setNote] = React.useState(null);
+		const [statuses, setStatuses] = useState(null);
+		const [error, setError] = useState(null);
+		const [busyId, setBusyId] = useState(null);
+		const [note, setNote] = useState(null);
 		const type = item.kind === 'story' ? 'story' : item.kind === 'task' ? 'task' : 'bug';
 
-		React.useEffect(() => {
+		useEffect(() => {
 			let alive = true;
 			if (!live) {
 				setStatuses(
@@ -771,9 +772,9 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* Prefill what TAPD actually holds: its multi-owner form is `甲;乙`, and
 		 * submitting a space-joined display string made TAPD store one owner
 		 * whose name was literally `甲, 乙`. */
-		const [owner, setOwner] = React.useState(String(item.ownerRaw ?? item.owner ?? ''));
-		const [busy, setBusy] = React.useState(false);
-		const [note, setNote] = React.useState(null);
+		const [owner, setOwner] = useState(String(item.ownerRaw ?? item.owner ?? ''));
+		const [busy, setBusy] = useState(false);
+		const [note, setNote] = useState(null);
 		const type = item.kind === 'story' ? 'story' : item.kind === 'task' ? 'task' : 'bug';
 		const apply = async () => {
 			const names = owner
@@ -1261,61 +1262,64 @@ function createWorkspace(require, ctx, catalog, shared) {
 	 * ================================================================ */
 
 	function WorkspacePanel() {
-		const [boot, setBoot] = React.useState({ phase: 'loading', serviceError: null });
-		const [clis, setClis] = React.useState(null);
-		const [data, setData] = React.useState(null);
+		if (shared && typeof shared.ensureSheet === 'function') {
+			shared.ensureSheet('dsh-glass-theme/workspace.css');
+		}
+		const [boot, setBoot] = useState({ phase: 'loading', serviceError: null });
+		const [clis, setClis] = useState(null);
+		const [data, setData] = useState(null);
 		/* kind → { status code: 中文名 }, filled after the first paint so rows
 		 * never show raw workflow codes such as `status_3`. */
-		const [statusNames, setStatusNames] = React.useState({ story: {}, bug: {}, task: {} });
+		const [statusNames, setStatusNames] = useState({ story: {}, bug: {}, task: {} });
 		/* One work-item type id drives both `workflow status-map` calls; story
 		 * rows carry their own, bugs do not. */
-		const [tapdTypeId, setTapdTypeId] = React.useState('');
-		const [loadedAt, setLoadedAt] = React.useState(null);
-		const [refreshing, setRefreshing] = React.useState(false);
-		const [tab, setTab] = React.useState('overview');
-		const [dialog, setDialog] = React.useState(null); // {kind:'transition'|'owner', item}
-		const [sessionNotes, setSessionNotes] = React.useState({}); // item id → note
-		const [docQuery, setDocQuery] = React.useState('');
-		const [docs, setDocs] = React.useState(null);
-		const [docError, setDocError] = React.useState(null);
-		const [consoleCli, setConsoleCli] = React.useState('tapd');
-		const [consoleInput, setConsoleInput] = React.useState('');
-		const [consoleBusy, setConsoleBusy] = React.useState(false);
-		const [consoleResult, setConsoleResult] = React.useState(null);
+		const [tapdTypeId, setTapdTypeId] = useState('');
+		const [loadedAt, setLoadedAt] = useState(null);
+		const [refreshing, setRefreshing] = useState(false);
+		const [tab, setTab] = useState('overview');
+		const [dialog, setDialog] = useState(null); // {kind:'transition'|'owner', item}
+		const [sessionNotes, setSessionNotes] = useState({}); // item id → note
+		const [docQuery, setDocQuery] = useState('');
+		const [docs, setDocs] = useState(null);
+		const [docError, setDocError] = useState(null);
+		const [consoleCli, setConsoleCli] = useState('tapd');
+		const [consoleInput, setConsoleInput] = useState('');
+		const [consoleBusy, setConsoleBusy] = useState(false);
+		const [consoleResult, setConsoleResult] = useState(null);
 		/* Login flow, keyed by CLI. phase is one of
 		 * idle | starting | running | needsToken | authorized | failed;
 		 * qr only ever holds a wecom QR URL. */
-		const [authFlow, setAuthFlow] = React.useState({ tapd: null, wecom: null });
-		const [authTokens, setAuthTokens] = React.useState({ tapd: '', wecom: '' });
+		const [authFlow, setAuthFlow] = useState({ tapd: null, wecom: null });
+		const [authTokens, setAuthTokens] = useState({ tapd: '', wecom: '' });
 		/* TAPD's other credential: API 账号 + 口令 from 公司管理 → 开放平台. */
-		const [authApiUsers, setAuthApiUsers] = React.useState({ tapd: '', wecom: '' });
-		const [authApiPasswords, setAuthApiPasswords] = React.useState({ tapd: '', wecom: '' });
-		const [authBusy, setAuthBusy] = React.useState({ tapd: false, wecom: false });
-		const [authQrBroken, setAuthQrBroken] = React.useState(false);
+		const [authApiUsers, setAuthApiUsers] = useState({ tapd: '', wecom: '' });
+		const [authApiPasswords, setAuthApiPasswords] = useState({ tapd: '', wecom: '' });
+		const [authBusy, setAuthBusy] = useState({ tapd: false, wecom: false });
+		const [authQrBroken, setAuthQrBroken] = useState(false);
 		/* TAPD project list, filled once when credentials exist but no
 		 * workspace_id does — `tapd-ai-cli` refuses every list command
 		 * without one (`workspace_required`). */
-		const [tapdWorkspaces, setTapdWorkspaces] = React.useState(null);
-		const [workspaceBusy, setWorkspaceBusy] = React.useState(false);
+		const [tapdWorkspaces, setTapdWorkspaces] = useState(null);
+		const [workspaceBusy, setWorkspaceBusy] = useState(false);
 		/* The project switcher's own list: every project the token can reach,
 		 * fetched with `refresh: true` because the host's login assist only
 		 * lists projects while none is configured. */
-		const [projects, setProjects] = React.useState(null);
-		const [projectMenuOpen, setProjectMenuOpen] = React.useState(false);
-		const [projectQuery, setProjectQuery] = React.useState('');
+		const [projects, setProjects] = useState(null);
+		const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+		const [projectQuery, setProjectQuery] = useState('');
 
 		/* In-page detail + the bug list's own sync. The detail is keyed by
 		 * `kind:id` rather than holding the item: a refresh replaces every
 		 * item object, and a held reference would freeze the panel on stale
 		 * status. */
-		const [inspectorKey, setInspectorKey] = React.useState('');
+		const [inspectorKey, setInspectorKey] = useState('');
 		/* 每个打开过的详情的渲染状态（loading/done/error），按 `kind:id`
 		 * 键存放。它只是下方 detailReads 请求层的投影：请求的生命周期不由
 		 * 这份渲染状态决定，项目切换时整体清空。 */
-		const [details, setDetails] = React.useState({});
-		const [rowQuery, setRowQuery] = React.useState('');
-		const [bugSync, setBugSync] = React.useState({ phase: 'idle', at: null, error: null });
-		const [toast, setToast] = React.useState('');
+		const [details, setDetails] = useState({});
+		const [rowQuery, setRowQuery] = useState('');
+		const [bugSync, setBugSync] = useState({ phase: 'idle', at: null, error: null });
+		const [toast, setToast] = useState('');
 		/* Every sync carries the sequence number it started with; a newer
 		 * sync (or a project switch) bumps it, so the older response is
 		 * dropped instead of overwriting fresher data. */
@@ -1330,17 +1334,33 @@ function createWorkspace(require, ctx, catalog, shared) {
 		const plateRef = React.useRef(null);
 		const richRef = React.useRef(null);
 
-		const showToast = React.useCallback((text) => {
+		const showToast = useCallback((text) => {
 			setToast(text);
 			if (toastTimer.current !== null) clearTimeout(toastTimer.current);
-			toastTimer.current = setTimeout(() => setToast(''), 2400);
+			toastTimer.current = setTimeout(() => {
+				toastTimer.current = null;
+				setToast('');
+			}, 2400);
 		}, []);
+
+		const closeDialog = useCallback(() => setDialog(null), []);
 
 		/* Auto-login fires at most once per CLI for the life of this panel —
 		 * a failed attempt is shown as text and never retried on its own. */
 		const autoLoginRef = React.useRef({ tapd: false, wecom: false });
 		const tokenInputRef = React.useRef(null);
 		const authHideTimerRef = React.useRef(null);
+
+		useEffect(() => () => {
+			if (toastTimer.current !== null) {
+				clearTimeout(toastTimer.current);
+				toastTimer.current = null;
+			}
+			if (authHideTimerRef.current !== null) {
+				clearTimeout(authHideTimerRef.current);
+				authHideTimerRef.current = null;
+			}
+		}, []);
 
 		const live = { tapd: clis?.tapd?.available === true, wecom: clis?.wecom?.available === true };
 		const demoTapd = clis !== null && !live.tapd;
@@ -1349,7 +1369,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * 项目 id 在渲染早期就要可用。 */
 		const projectId = String(clis?.tapd?.auth?.workspace?.id ?? '');
 
-		const load = React.useCallback(async () => {
+		const load = useCallback(async () => {
 			setRefreshing(true);
 			try {
 				const status = await callStatus();
@@ -1466,7 +1486,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			}
 		}, []);
 
-		React.useEffect(() => {
+		useEffect(() => {
 			void load();
 		}, [load]);
 
@@ -1481,7 +1501,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* The success line is a confirmation, not a permanent fixture: every
 		 * resolved row folds itself away a few seconds after the login lands.
 		 * One timer for all rows — a second login simply re-arms it. */
-		const armAuthHide = React.useCallback(() => {
+		const armAuthHide = useCallback(() => {
 			if (authHideTimerRef.current !== null) {
 				try {
 					clearTimeout(authHideTimerRef.current);
@@ -1505,7 +1525,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			}, LOGIN_DONE_HOLD_MS);
 		}, []);
 
-		React.useEffect(
+		useEffect(
 			() => () => {
 				if (authHideTimerRef.current === null) return;
 				try {
@@ -1518,7 +1538,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			[]
 		);
 
-		const startLogin = React.useCallback(
+		const startLogin = useCallback(
 			async (cli, credentials) => {
 				const method = cli === 'tapd' ? 'token' : 'qr';
 				setAuthBusy((prev) => ({ ...prev, [cli]: true }));
@@ -1575,7 +1595,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			[load, armAuthHide]
 		);
 
-		const ensureLogin = React.useCallback(
+		const ensureLogin = useCallback(
 			(cli) => {
 				if (autoLoginRef.current[cli] === true) return false;
 				autoLoginRef.current[cli] = true;
@@ -1588,7 +1608,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* Auto-start: an installed but unauthenticated CLI gets one login
 		 * attempt without the user hunting for a button. tapd answers
 		 * needsToken, which only moves the caret to its token field. */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (clis === null) return;
 			for (const cli of CLI_ORDER) {
 				const entry = clis?.[cli] ?? null;
@@ -1606,7 +1626,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			clis?.tapd?.available === true &&
 			clis?.tapd?.auth?.state === 'authorized' &&
 			clis?.tapd?.auth?.workspace?.state === 'missing';
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!tapdWorkspaceMissing) return undefined;
 			let alive = true;
 			void (async () => {
@@ -1634,7 +1654,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 			};
 		}, [tapdWorkspaceMissing, load]);
 
-		const chooseTapdWorkspace = React.useCallback(
+		const chooseTapdWorkspace = useCallback(
 			async (workspaceId) => {
 				const id = String(workspaceId ?? '').trim();
 				if (id === '') return;
@@ -1679,7 +1699,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * defect list, so only the defect list is re-read. Everything else
 		 * (stories, wecom, status names) keeps its current frame, which also
 		 * keeps the open detail from flickering. */
-		const refreshBugs = React.useCallback(async () => {
+		const refreshBugs = useCallback(async () => {
 			const seq = bugSyncSeq.current + 1;
 			bugSyncSeq.current = seq;
 			setBugSync({ phase: 'loading', at: null, error: null });
@@ -1717,7 +1737,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 
 		/* Escape and outside interactions are delegated to the layer coordinator
 		 * (or fallback event listeners when LAYERS is null). */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (LAYERS !== null) return undefined;
 			if (projectMenuOpen === false && inspectorKey === '') return undefined;
 			const onKey = (event) => {
@@ -1742,7 +1762,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		}, [projectMenuOpen, inspectorKey]);
 
 		/* Project menu coordinator layer */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (LAYERS === null || !projectMenuOpen) return undefined;
 			const layer = LAYERS.acquire({
 				owner: 'workspace.projectMenu',
@@ -1766,7 +1786,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		}, [projectMenuOpen]);
 
 		/* Inspector coordinator layer */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (LAYERS === null || inspectorKey === '') return undefined;
 			const isNarrow = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
 				? window.matchMedia('(max-width: 900px)').matches
@@ -1797,7 +1817,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* The segmented control's sliding plate is positioned from the live
 		 * button geometry, so it survives font loading, zoom, and a width the
 		 * CSS could not have known. */
-		React.useEffect(() => {
+		useEffect(() => {
 			const bar = segRef.current;
 			const plate = plateRef.current;
 			if (bar === null || plate === null) return;
@@ -1812,7 +1832,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * empty list once a project is configured, and the switcher must show
 		 * every project the token can reach — including the active one. */
 		const tapdAuthorized = clis?.tapd?.available === true && clis?.tapd?.auth?.state === 'authorized';
-		React.useEffect(() => {
+		useEffect(() => {
 			if (!tapdAuthorized) return undefined;
 			let alive = true;
 			void (async () => {
@@ -1890,7 +1910,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* 详情读取的唯一入口。依赖里只有 inspector key 与读取闸门（tapd
 		 * 可用、项目已确认、不在切换中）——loading 状态的发布不会再把请求
 		 * 一起带走。 */
-		React.useEffect(() => {
+		useEffect(() => {
 			if (inspectorKey === '' || !live.tapd) return undefined;
 			if (projectId === '' || workspaceBusy) return undefined;
 			const sep = inspectorKey.indexOf(':');
@@ -1917,7 +1937,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 
 		/* 面板卸载：一切在途读失去发布权——迟到的结果既不能上屏，也不能
 		 * 重新打开任何东西。宿主 CLI 进程是否被取消不在保证范围内。 */
-		React.useEffect(() => {
+		useEffect(() => {
 			return () => {
 				detailReads.current.epoch += 1;
 				detailReads.current.inflight.clear();
@@ -1928,7 +1948,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * 状态读会带回新的 workspace id。selectSpace 已显式作废，这里兜
 		 * 住外部变化：projectId 变化即证据。 */
 		const observedProjectRef = React.useRef(null);
-		React.useEffect(() => {
+		useEffect(() => {
 			if (observedProjectRef.current === null) {
 				observedProjectRef.current = projectId;
 				return;
@@ -1943,7 +1963,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* 描述里是净化过的外部 HTML，所以用两个容器级守卫代替逐节点绑定：
 		 * 捕获阶段的 error 监听把加载失败的 <img> 换成指向原图的链接；点击
 		 * 图片或链接一律交给真实浏览器打开（应用壳不能被带走到别的页面）。 */
-		React.useEffect(() => {
+		useEffect(() => {
 			const node = richRef.current;
 			if (node === null) return undefined;
 			const onError = (event) => {
@@ -1983,7 +2003,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * and on every tab switch (the banner is shared by all tabs, so a
 		 * fresh timer re-arms there). */
 		const wecomPhase = authFlow?.wecom?.phase ?? null;
-		React.useEffect(() => {
+		useEffect(() => {
 			if (wecomPhase !== 'running') return undefined;
 			let alive = true;
 			let misses = 0;
@@ -2047,9 +2067,9 @@ function createWorkspace(require, ctx, catalog, shared) {
 		/* One-click install of a missing CLI. The host performs the install
 		 * (npm for wecom, a checksum-verified GitHub download for tapd); the
 		 * panel only tracks progress and the tail of the log it reports. */
-		const [installBusy, setInstallBusy] = React.useState({ tapd: false, wecom: false });
-		const [installNotes, setInstallNotes] = React.useState({ tapd: null, wecom: null }); // { ok, text }
-		const install = React.useCallback(
+		const [installBusy, setInstallBusy] = useState({ tapd: false, wecom: false });
+		const [installNotes, setInstallNotes] = useState({ tapd: null, wecom: null }); // { ok, text }
+		const install = useCallback(
 			async (cli) => {
 				setInstallBusy((prev) => ({ ...prev, [cli]: true }));
 				setInstallNotes((prev) => ({ ...prev, [cli]: null }));
@@ -2104,7 +2124,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		// Derived collections. In demo mode the sample data stands in for the
 		// missing CLI, per-CLI, so a machine with only tapd installed still
 		// shows its real bugs next to demo wecom rows — each clearly labelled.
-		const bugList = React.useMemo(() => {
+		const bugList = useMemo(() => {
 			if (data === null) return null;
 			const list = demoTapd ? DEMO.tapd.bugs : data.bugs;
 			return [...list].sort((a, b) => {
@@ -2112,25 +2132,25 @@ function createWorkspace(require, ctx, catalog, shared) {
 				return rank(a) - rank(b);
 			});
 		}, [data, demoTapd]);
-		const storyList = React.useMemo(() => {
+		const storyList = useMemo(() => {
 			if (data === null) return null;
 			if (demoTapd) return DEMO.tapd.todos.filter((item) => item.kind === 'story');
 			return [...data.stories, ...data.tasks];
 		}, [data, demoTapd]);
-		const wecomTodoList = React.useMemo(
+		const wecomTodoList = useMemo(
 			() => (data === null ? null : demoWecom ? DEMO.wecom.todos : data.wecomTodos),
 			[data, demoWecom]
 		);
-		const attentionList = React.useMemo(() => {
+		const attentionList = useMemo(() => {
 			if (bugList === null || storyList === null || wecomTodoList === null) return null;
 			const all = [...bugList, ...storyList];
 			return all.filter(needsAttention).slice(0, 6);
 		}, [bugList, storyList, wecomTodoList]);
-		const myBugs = React.useMemo(
+		const myBugs = useMemo(
 			() => (bugList === null ? null : bugList.filter((item) => !item.status.includes('关闭') && !item.status.includes('关闭') && item.status !== 'closed' && item.status !== 'resolved')),
 			[bugList]
 		);
-		const todayList = React.useMemo(() => {
+		const todayList = useMemo(() => {
 			if (storyList === null || wecomTodoList === null) return null;
 			const merged = [...storyList, ...wecomTodoList];
 			return merged.sort((a, b) => (a.due ?? Number.MAX_SAFE_INTEGER) - (b.due ?? Number.MAX_SAFE_INTEGER));
@@ -2869,146 +2889,150 @@ function createWorkspace(require, ctx, catalog, shared) {
 			)
 		);
 
-		/* ---- content per tab -------------------------------------------- */
+		/* ---- content per tab (rendered lazily for active tab only) -------- */
 
-		const overviewPane = h(
-			'div',
-			{ className: 'lgwsp-list-section' },
-			h(
-				'div',
-				null,
-				h('h2', { className: 'lgwsp-list-section-title' }, '需要关注', h('small', null, `${attentionRows?.length ?? 0} 项`)),
-				listRows(attentionRows, '没有高严重度或逾期的条目，一切平稳。', { count: 2 }),
-				h('p', { className: 'lgwsp-section-note' }, '高严重度或逾期的项目事项会保持在这里。')
-			),
-			h(
-				'div',
-				{ className: 'lgwsp-list-section' },
-				h('h2', { className: 'lgwsp-list-section-title' }, '今日待办', h('small', null, `${todayRows?.length ?? 0} 项`)),
-				listRows(todayRows, '今天没有待办。', { count: 2 }),
-				h('p', { className: 'lgwsp-section-note' }, '按截止时间排序，已包含企微待办。')
-			)
-		);
-
-		const bugsPane = h(
-			'div',
-			{ className: 'lgwsp-list-section' },
-			syncBar,
-			data !== null && !demoTapd && data.authBlocked?.tapd === true
-				? renderAuthBlocked('tapd')
-				: data !== null && data.workspaceBlocked?.tapd === true
-					? h(ErrorNote, { error: 'TAPD 项目未选择：先在上方选择一个项目，缺陷列表才会出现。' })
-					: data !== null && data.errors.bugs !== null && !demoTapd
-						? h(ErrorNote, { error: `缺陷列表拉取失败：${data.errors.bugs}` })
-						: null,
-			bugSync.error === null ? null : h(ErrorNote, { error: `刷新失败：${bugSync.error}` }),
-			listRows(bugRows, '没有缺陷。', { loading: bugSync.phase === 'loading', count: Math.min(Math.max(bugRows?.length ?? 3, 2), 4) }),
-			h('p', { className: 'lgwsp-section-note' }, '按严重度排序 · 刷新只重新读取当前项目的「待我处理」缺陷；切换项目会作废在途的同步。')
-		);
-
-		const storiesPane = h(
-			'div',
-			{ className: 'lgwsp-list-section' },
-			h('h2', { className: 'lgwsp-list-section-title' }, '需求与任务', h('small', null, `${storyRows?.length ?? 0} 项`)),
-			listRows(storyRows, '没有进行中的需求或任务。', { count: 3 }),
-			h('p', { className: 'lgwsp-section-note' }, '需求与任务共用同一个项目上下文。')
-		);
-
-		const docsPane = h(
-			'div',
-			{ className: 'lgwsp-list-section' },
-			h('h2', { className: 'lgwsp-list-section-title' }, '企微协作'),
-			h(
-				'div',
-				{ className: 'lgwsp-search-row' },
-				h('input', {
-					className: 'lgwsp-input',
-					'aria-label': '企微文档关键词',
-					value: docQuery,
-					placeholder: '文档关键词，空格分隔',
-					onChange: (event) => setDocQuery(event.target.value),
-					onKeyDown: (event) => {
-						if (event.key === 'Enter') void searchDocs();
-					},
-				}),
-				h('button', { className: 'lgwsp-primary-button', onClick: () => void searchDocs(), disabled: docQuery.trim() === '' }, '搜索')
-			),
-			demoWecom ? h('div', { className: 'lgwsp-note' }, '演示模式 — 安装 wecom-cli 后可搜索真实文档') : null,
-			docError === null ? null : h(ErrorNote, { error: docError }),
-			wecomRows === null
-				? null
-				: h(
+		const renderActivePane = () => {
+			switch (tab) {
+				case 'bugs':
+					return h(
 						'div',
-						{ className: 'lgwsp-item-list' },
-						wecomRows.map((item) =>
-							h(SpaceRow, {
-								key: `w-${item.id}`,
-								item,
-								statusLabel,
-								selected: inspectorKey === `${item.kind}:${item.id}`,
-								onOpen: openItem,
-							})
+						{ className: 'lgwsp-list-section' },
+						syncBar,
+						data !== null && !demoTapd && data.authBlocked?.tapd === true
+							? renderAuthBlocked('tapd')
+							: data !== null && data.workspaceBlocked?.tapd === true
+								? h(ErrorNote, { error: 'TAPD 项目未选择：先在上方选择一个项目，缺陷列表才会出现。' })
+								: data !== null && data.errors.bugs !== null && !demoTapd
+									? h(ErrorNote, { error: `缺陷列表拉取失败：${data.errors.bugs}` })
+									: null,
+						bugSync.error === null ? null : h(ErrorNote, { error: `刷新失败：${bugSync.error}` }),
+						listRows(bugRows, '没有缺陷。', { loading: bugSync.phase === 'loading', count: Math.min(Math.max(bugRows?.length ?? 3, 2), 4) }),
+						h('p', { className: 'lgwsp-section-note' }, '按严重度排序 · 刷新只重新读取当前项目的「待我处理」缺陷；切换项目会作废在途的同步。')
+					);
+				case 'stories':
+					return h(
+						'div',
+						{ className: 'lgwsp-list-section' },
+						h('h2', { className: 'lgwsp-list-section-title' }, '需求与任务', h('small', null, `${storyRows?.length ?? 0} 项`)),
+						listRows(storyRows, '没有进行中的需求或任务。', { count: 3 }),
+						h('p', { className: 'lgwsp-section-note' }, '需求与任务共用同一个项目上下文。')
+					);
+				case 'docs':
+					return h(
+						'div',
+						{ className: 'lgwsp-list-section' },
+						h('h2', { className: 'lgwsp-list-section-title' }, '企微协作'),
+						h(
+							'div',
+							{ className: 'lgwsp-search-row' },
+							h('input', {
+								className: 'lgwsp-input',
+								'aria-label': '企微文档关键词',
+								value: docQuery,
+								placeholder: '文档关键词，空格分隔',
+								onChange: (event) => setDocQuery(event.target.value),
+								onKeyDown: (event) => {
+									if (event.key === 'Enter') void searchDocs();
+								},
+							}),
+							h('button', { className: 'lgwsp-primary-button', onClick: () => void searchDocs(), disabled: docQuery.trim() === '' }, '搜索')
+						),
+						demoWecom ? h('div', { className: 'lgwsp-note' }, '演示模式 — 安装 wecom-cli 后可搜索真实文档') : null,
+						docError === null ? null : h(ErrorNote, { error: docError }),
+						wecomRows === null
+							? null
+							: h(
+									'div',
+									{ className: 'lgwsp-item-list' },
+									wecomRows.map((item) =>
+										h(SpaceRow, {
+											key: `w-${item.id}`,
+											item,
+											statusLabel,
+											selected: inspectorKey === `${item.kind}:${item.id}`,
+											onOpen: openItem,
+										})
+									)
+								),
+						docs === null
+							? null
+							: docs.length === 0
+								? h('div', { className: 'lgwsp-empty-state' }, '没有匹配的文档。')
+								: h('div', { className: 'lgwsp-item-list' }, docs.map((doc) =>
+											h(DocRow, { key: `d-${doc.id}`, doc, onOpen: (url) => {
+												if (url !== '') void openExternal(url);
+											} })
+										))
+					);
+				case 'console':
+					return h(
+						'div',
+						{ className: 'lgwsp-list-section' },
+						h('h2', { className: 'lgwsp-list-section-title' }, '直接执行 CLI'),
+						h('p', { className: 'lgwsp-section-note' }, '执行成功会刷新各列表；命令原文与输出都会保留在下面。'),
+						h(
+							'div',
+							{ className: 'lgwsp-search-row' },
+							h(
+								'div',
+								{ className: 'lgwsp-cli-switch', role: 'group', 'aria-label': '选择 CLI' },
+								h('button', { className: `lgwsp-cli-option${consoleCli === 'tapd' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'tapd', onClick: () => setConsoleCli('tapd') }, 'tapd'),
+								h('button', { className: `lgwsp-cli-option${consoleCli === 'wecom' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'wecom', onClick: () => setConsoleCli('wecom') }, 'wecom-cli')
+							),
+							h('input', {
+								className: 'lgwsp-input lgwsp-mono',
+								'aria-label': 'CLI 命令',
+								value: consoleInput,
+								placeholder: consoleCli === 'tapd' ? 'bug todo' : 'doc search --keywords 周报 --limit 5',
+								onChange: (event) => setConsoleInput(event.target.value),
+								onKeyDown: (event) => {
+									if (event.key === 'Enter') void runConsole();
+								},
+							}),
+							h('button', { className: 'lgwsp-primary-button', onClick: () => void runConsole(), disabled: consoleBusy || consoleInput.trim() === '' }, consoleBusy ? '执行中…' : '执行')
+						),
+						consoleResult === null
+							? null
+							: consoleResult.error !== undefined
+								? h(ErrorNote, { error: consoleResult.error })
+								: h(
+										'pre',
+										{ className: 'lgwsp-console-out' },
+										typeof consoleResult.value === 'string' && consoleResult.value === ''
+											? consoleResult.stderr ||
+													(consoleResult.exitCode === 0
+														? `（无输出，退出码 0，${consoleResult.durationMs}ms）`
+														: `（无输出，退出码 ${consoleResult.exitCode}，${consoleResult.durationMs}ms）\n` +
+															`命令行：${consoleResult.command}\n` +
+															(consoleResult.cli === 'tapd'
+																? 'tapd 1.0.0 对参数错误不打印任何东西（SilenceErrors），空输出只说明写法不被接受：用 `tapd <子命令> --help` 看真实参数。'
+																: 'CLI 没有输出，先用 `<cli> help` 确认这次调用的写法。'))
+											: JSON.stringify(consoleResult.value, null, 2)
+									)
+					);
+				case 'overview':
+				default:
+					return h(
+						'div',
+						{ className: 'lgwsp-list-section' },
+						h(
+							'div',
+							null,
+							h('h2', { className: 'lgwsp-list-section-title' }, '需要关注', h('small', null, `${attentionRows?.length ?? 0} 项`)),
+							listRows(attentionRows, '没有高严重度或逾期的条目，一切平稳。', { count: 2 }),
+							h('p', { className: 'lgwsp-section-note' }, '高严重度或逾期的项目事项会保持在这里。')
+						),
+						h(
+							'div',
+							{ className: 'lgwsp-list-section' },
+							h('h2', { className: 'lgwsp-list-section-title' }, '今日待办', h('small', null, `${todayRows?.length ?? 0} 项`)),
+							listRows(todayRows, '今天没有待办。', { count: 2 }),
+							h('p', { className: 'lgwsp-section-note' }, '按截止时间排序，已包含企微待办。')
 						)
-					),
-			docs === null
-				? null
-				: docs.length === 0
-					? h('div', { className: 'lgwsp-empty-state' }, '没有匹配的文档。')
-					: h('div', { className: 'lgwsp-item-list' }, docs.map((doc) =>
-								h(DocRow, { key: `d-${doc.id}`, doc, onOpen: (url) => {
-									if (url !== '') void openExternal(url);
-								} })
-							))
-		);
-
-		const consolePane = h(
-			'div',
-			{ className: 'lgwsp-list-section' },
-			h('h2', { className: 'lgwsp-list-section-title' }, '直接执行 CLI'),
-			h('p', { className: 'lgwsp-section-note' }, '执行成功会刷新各列表；命令原文与输出都会保留在下面。'),
-			h(
-				'div',
-				{ className: 'lgwsp-search-row' },
-				h(
-					'div',
-					{ className: 'lgwsp-cli-switch', role: 'group', 'aria-label': '选择 CLI' },
-					h('button', { className: `lgwsp-cli-option${consoleCli === 'tapd' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'tapd', onClick: () => setConsoleCli('tapd') }, 'tapd'),
-					h('button', { className: `lgwsp-cli-option${consoleCli === 'wecom' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'wecom', onClick: () => setConsoleCli('wecom') }, 'wecom-cli')
-				),
-				h('input', {
-					className: 'lgwsp-input lgwsp-mono',
-					'aria-label': 'CLI 命令',
-					value: consoleInput,
-					placeholder: consoleCli === 'tapd' ? 'bug todo' : 'doc search --keywords 周报 --limit 5',
-					onChange: (event) => setConsoleInput(event.target.value),
-					onKeyDown: (event) => {
-						if (event.key === 'Enter') void runConsole();
-					},
-				}),
-				h('button', { className: 'lgwsp-primary-button', onClick: () => void runConsole(), disabled: consoleBusy || consoleInput.trim() === '' }, consoleBusy ? '执行中…' : '执行')
-			),
-			consoleResult === null
-				? null
-				: consoleResult.error !== undefined
-					? h(ErrorNote, { error: consoleResult.error })
-					: h(
-							'pre',
-							{ className: 'lgwsp-console-out' },
-							typeof consoleResult.value === 'string' && consoleResult.value === ''
-								? consoleResult.stderr ||
-										(consoleResult.exitCode === 0
-											? `（无输出，退出码 0，${consoleResult.durationMs}ms）`
-											: `（无输出，退出码 ${consoleResult.exitCode}，${consoleResult.durationMs}ms）\n` +
-												`命令行：${consoleResult.command}\n` +
-												(consoleResult.cli === 'tapd'
-													? 'tapd 1.0.0 对参数错误不打印任何东西（SilenceErrors），空输出只说明写法不被接受：用 `tapd <子命令> --help` 看真实参数。'
-													: 'CLI 没有输出，先用 `<cli> help` 确认这次调用的写法。'))
-								: JSON.stringify(consoleResult.value, null, 2)
-						)
-		);
-
-		const panes = { overview: overviewPane, bugs: bugsPane, stories: storiesPane, docs: docsPane, console: consolePane };
-		const activePane = panes[tab] ?? overviewPane;
+					);
+			}
+		};
+		const activePane = renderActivePane();
 
 		/* ---- focus cards + segmented ------------------------------------- */
 
@@ -3070,6 +3094,15 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * surface inside the shell, with the actions that used to be row
 		 * buttons living here where they have room for their consequence.
 		 * ----------------------------------------------------------------- */
+		const selectedDetail = selectedItem === null ? undefined : details[`${selectedItem.kind}:${selectedItem.id}`];
+		const selectedRaw = selectedItem === null ? null : selectedDetail?.raw ?? selectedItem.raw ?? {};
+		const raw = selectedRaw === null ? {} : selectedRaw;
+		const rawDescription = selectedItem === null ? null : firstOf(raw, ['description', 'desc', 'description_text', 'remark']);
+		const descriptionHtml = useMemo(
+			() => (selectedItem === null ? '' : descriptionToRichHtml(firstOf(raw, ['description', 'desc', 'description_text', 'remark']))),
+			[selectedItem === null, rawDescription]
+		);
+
 		const inspector =
 			selectedItem === null
 				? null
@@ -3077,12 +3110,10 @@ function createWorkspace(require, ctx, catalog, shared) {
 						const meta = KIND_META[selectedItem.kind] ?? KIND_META.bug;
 						/* 描述优先用 `show` 补齐的完整记录；`show` 还没回来（或失败）
 						 * 就退回列表自带的那份。 */
-						const detail = details[`${selectedItem.kind}:${selectedItem.id}`];
+						const detail = selectedDetail;
 						/* 显式机器可读的详情阶段（absent/loading/done/error），
 						 * 回归脚本靠它断言状态机的每一步。 */
 						const detailPhase = detail === undefined ? 'absent' : detail.phase;
-						const raw = detail?.raw ?? selectedItem.raw ?? {};
-						const descriptionHtml = descriptionToRichHtml(firstOf(raw, ['description', 'desc', 'description_text', 'remark']));
 						const detailNote =
 							descriptionHtml !== ''
 								? null
@@ -3337,13 +3368,13 @@ function createWorkspace(require, ctx, catalog, shared) {
 							live: live.tapd,
 							workitemTypeId: tapdTypeId,
 							onDone: () => void load(),
-							onClose: () => setDialog(null),
+							onClose: closeDialog,
 						})
 					: h(OwnerDialog, {
 							item: dialog.item,
 							live: live.tapd,
 							onDone: () => void load(),
-							onClose: () => setDialog(null),
+							onClose: closeDialog,
 						})
 		);
 	}
@@ -3415,6 +3446,9 @@ function createWorkspace(require, ctx, catalog, shared) {
 	/* The slot system renders whatever component we register; register the
 	 * guarded one so the boundary wraps every render, not just the first. */
 	function GuardedPanel(props) {
+		if (shared && typeof shared.ensureSheet === 'function') {
+			shared.ensureSheet('dsh-glass-theme/workspace.css');
+		}
 		return h(WorkspaceErrorBoundary, null, h(WorkspacePanel, props));
 	}
 
