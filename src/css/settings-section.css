@@ -1,25 +1,12 @@
 /* ===========================================================================
-   Settings — Liquid Glass section.
-
-   The page has one material object, not three. The settings shell already IS a
-   frosted panel (L3 glass, 34px blur); draping a second card on it would be the
-   box-in-a-box collision this skin spends its rules fixing, and glass on glass
-   turns both panes into flat plastic. So the board below is the page's entire
-   surface: it is inset far enough to read as an object on the sheet, its fill is
-   deliberately LIGHTER than the sheet's so its own backdrop-filter shows a
-   different sample, and it carries its light rather than borrowing the page's.
-
-   That last point is the one that makes a frosted pane read as glass instead of
-   as a grey rectangle: `backdrop-filter` can only frost what is behind it, and
-   behind this page is a white settings sheet. `lg-settings-glow` paints a light
-   field inside the board's own footprint — a cool source upper-left, a warm one
-   upper-right, a violet floor — so the blur has coloured light to smear. The
-   pane then behaves like real glass: the light moves with the surface, and the
-   rows sit on top of a material instead of on a tint.
-
-   Legibility is bought with fill, never with blur: the board sits at ~0.52
-   white, the rows add their own solid plates when selected, and no body text
-   ever sits directly on the moving field.
+   Settings — Liquid Glass section
+   ---------------------------------------------------------------------------
+   Calm macOS System Settings grouped inset lists:
+   - 14px elevated opaque groups with crisp 0.5px inset hairlines
+   - No decorative neon glow orbs, top-face sheen, noise grain, stadium pills,
+     or cascading entrance staggers
+   - Trailing disclosure chevrons (>= 28px hit target) & immediate-apply model
+     checklists with 180ms directional push/pop navigation
    =========================================================================== */
 
 .lg-settings {
@@ -27,240 +14,88 @@
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   line-height: 20px;
-
-  /* The board's own light. Alpha is high on purpose: it is refracted through a
-     24px blur and a half-opaque fill, so anything subtler disappears entirely. */
-  --lg-board-fill-top: rgba(255, 255, 255, 0.64);
-  --lg-board-fill-bottom: rgba(255, 255, 255, 0.46);
-  --lg-board-sheen: rgba(255, 255, 255, 0.5);
-  --lg-row-hover: rgba(255, 255, 255, 0.58);
-  --lg-glyph-fill-top: rgba(255, 255, 255, 0.96);
-  --lg-glyph-fill-bottom: rgba(255, 255, 255, 0.52);
-  --lg-glyph-ring: rgba(16, 22, 40, 0.07);
-  --lg-glow-1: rgba(61, 90, 254, 0.26);
-  --lg-glow-2: rgba(255, 146, 86, 0.2);
-  --lg-glow-3: rgba(126, 96, 255, 0.17);
 }
 
-/* ---- Caption row -------------------------------------------------------
-   A page heading, not a dialog title: 17/640 is the shell's own heading size.
-   The meter rides on the same baseline so capacity is answered where the eye
-   already is. */
+/* ---- Section header + plain tabular counter ---------------------------- */
 .lg-settings-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 6px;
+  padding: 0 2px;
 }
 
 .lg-settings-title {
   margin: 0;
   color: var(--dsw-alias-label-primary);
   font-size: 17px;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 24px;
-}
-
-/* ---- Capacity meter ----------------------------------------------------
-   Four pips and a count in a chip of glass. It is a picture, not a control:
-   the user should see the ceiling approaching before a switch refuses. */
-.lg-settings-meter {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: 26px;
-  padding: 0 10px 0 9px;
-  border-radius: var(--lg-r-pill);
-  background-color: rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(12px) saturate(170%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    0 0 0 0.5px rgba(16, 22, 40, 0.07),
-    0 1px 2px rgba(16, 22, 40, 0.05);
-  transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out);
-}
-
-/* Full is a different kind of state, not a louder colour: the chip picks up the
-   accent rim so the ceiling reads at a glance. */
-.lg-settings-meter[data-full='true'] {
-  background-color: color-mix(in srgb, var(--lg-accent) 9%, rgba(255, 255, 255, 0.62));
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 34%, transparent),
-    0 2px 8px -2px color-mix(in srgb, var(--lg-accent) 30%, transparent);
-}
-
-.lg-settings-pips {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.lg-settings-pip {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--lg-r-pill);
-  background-color: rgba(16, 22, 40, 0.16);
-  box-shadow: inset 0 0 0 0.5px rgba(16, 22, 40, 0.06);
-  transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out),
-    transform var(--lg-t-base) var(--lg-ease-spring);
-}
-
-.lg-settings-pip[data-on='true'] {
-  background-image: linear-gradient(180deg, #6b83fb, var(--lg-accent));
-  box-shadow:
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent-strong) 40%, transparent),
-    0 1px 2px color-mix(in srgb, var(--lg-accent) 45%, transparent);
-  transform: scale(1.12);
+  outline: none;
 }
 
 .lg-settings-count {
+  flex: none;
   margin: 0;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 500;
   line-height: 17px;
-  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
+.lg-settings-count[data-full='true'] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
 .lg-settings-intro {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
+  padding: 0 2px;
   max-width: 46em;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12.5px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 18px;
 }
 
-/* ---- The pane ---------------------------------------------------------- */
-.lg-settings-stage {
-  position: relative;
-  isolation: isolate;
-}
-
-/* The light the pane paints behind itself via smooth multi-stop gradients,
-   without a full-bleed filter blur pass. */
-.lg-settings-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: var(--lg-r-xl);
-  background-image:
-    radial-gradient(58% 84% at 8% 0%, var(--lg-glow-1) 0%, transparent 62%),
-    radial-gradient(54% 78% at 96% 14%, var(--lg-glow-2) 0%, transparent 58%),
-    radial-gradient(76% 92% at 56% 108%, var(--lg-glow-3) 0%, transparent 64%);
-  pointer-events: none;
-  animation: lg-settings-glow-in 520ms var(--lg-ease-out) both;
-}
-
+/* ---- Grouped inset containers (14px elevated opaque cards) ------------- */
+.lg-settings-group,
 .lg-settings-board {
   position: relative;
-  z-index: 1;
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 6px 0;
-  border-radius: var(--lg-r-xl);
-  background-image: linear-gradient(180deg, var(--lg-board-fill-top), var(--lg-board-fill-bottom));
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border-radius: 14px;
+  background-color: var(--lg-surface-raised);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.36),
-    0 0 0 0.5px rgba(16, 22, 40, 0.06),
-    0 2px 6px rgba(16, 22, 40, 0.05),
-    0 20px 44px -20px rgba(16, 22, 40, 0.2),
-    0 26px 64px -34px color-mix(in srgb, var(--lg-accent) 20%, transparent);
+    inset 0 0 0 0.5px var(--lg-hairline),
+    0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
-  /* Materialise: the surface arrives with a slight scale and lift, and its
-     shadow settles under it — not an opacity fade. */
-  animation: lg-settings-board-in 460ms var(--lg-ease-spring) both;
 }
 
-/* The lit top face of the glass. A pane this large catches the key light across
-   its upper third; without it the fill reads as flat paper. */
-.lg-settings-board::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 54%;
-  border-radius: var(--lg-r-xl) var(--lg-r-xl) 0 0;
-  background-image: linear-gradient(180deg, var(--lg-board-sheen), transparent);
-  opacity: 0.7;
-  pointer-events: none;
+.lg-settings-group {
+  margin-bottom: 18px;
 }
 
-.lg-settings-list {
+.lg-settings-stage {
   position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 2px 0 4px;
-  list-style: none;
 }
 
-/* ---- Rows --------------------------------------------------------------
-   No per-row plate by default — the pane is the plate. Hover borrows a lighter
-   sample of the same glass; a pinned row lays down a solid accent wash, which is
-   a different kind of thing from hover and so can outrank it. */
-.lg-settings-row {
-  position: relative;
+/* ---- Workspace + CLI grouped rows -------------------------------------- */
+.lg-settings-groupRow {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 10px;
-  /* Concentric with the board: 24px outer radius - 6px inset = 18px. */
-  border-radius: calc(var(--lg-r-xl) - 6px);
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    background-image var(--lg-t-fast) var(--lg-ease-out),
-    box-shadow var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
-  animation: lg-settings-row-in 420ms var(--lg-ease-out) both;
-  animation-delay: calc(var(--lg-row-index, 0) * 34ms + 90ms);
+  min-height: 44px;
+  padding: 10px 14px;
 }
 
-.lg-settings-row:hover {
-  background-color: var(--lg-row-hover);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.85),
-    0 1px 2px rgba(16, 22, 40, 0.05);
+.lg-settings-groupRow + .lg-settings-groupRow {
+  box-shadow: inset 0 0.5px 0 var(--lg-hairline);
 }
 
-/* Press feedback on pointer-down, continuous while the finger is on the row. */
-.lg-settings-row:active {
-  transform: scale(0.995);
-}
-
-.lg-settings-row[data-on='true'] {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 6%, transparent),
-    color-mix(in srgb, var(--lg-accent) 2%, transparent)
-  );
-}
-
-.lg-settings-row[data-on='true']:hover {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 8%, transparent),
-    color-mix(in srgb, var(--lg-accent) 3%, transparent)
-  );
-}
-
-/* Identity mark: the provider's first character on a small pane of glass. It
-   gives each row a face, and it is the only raised object besides the switch. */
+.lg-settings-utilityGlyph,
 .lg-settings-glyph {
   display: inline-flex;
   flex: none;
@@ -268,21 +103,87 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-  background-image: linear-gradient(160deg, var(--lg-glyph-fill-top), var(--lg-glyph-fill-bottom));
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 0.5px var(--lg-glyph-ring),
-    0 1px 2px rgba(16, 22, 40, 0.07);
+  border-radius: 8px;
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12.5px;
-  font-weight: 620;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.01em;
-  transition:
-    color var(--lg-t-base) var(--lg-ease-out),
-    background-image var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out);
+}
+
+.lg-settings-utilityGlyph {
+  width: 26px;
+  height: 26px;
+}
+
+.lg-settings-cmdRow {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-settings-cmdLabel {
+  flex: none;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.lg-settings-cmdInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--lg-r-sm);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  outline: none;
+  transition: box-shadow var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.lg-settings-cmdInput::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+html[data-lg-input='keyboard'] .lg-settings-cmdInput:focus-visible {
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-hairline-strong),
+    0 0 0 2px var(--lg-accent-ring);
+}
+
+/* ---- Provider list rows ------------------------------------------------ */
+.lg-settings-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 12px 9px 14px;
+  background-color: transparent;
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.lg-settings-row + .lg-settings-row {
+  box-shadow: inset 0 0.5px 0 var(--lg-hairline);
+}
+
+.lg-settings-row:hover {
+  background-color: var(--lg-hover);
 }
 
 .lg-settings-copy {
@@ -297,12 +198,11 @@
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-weight: 500;
-  line-height: 19px;
+  line-height: 18px;
   letter-spacing: -0.003em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: font-weight var(--lg-t-fast) var(--lg-ease-out);
 }
 
 .lg-settings-note {
@@ -312,48 +212,36 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Switch ------------------------------------------------------------
-   34x20 with a 16px knob: a settings switch, iOS proportions. The track has its
-   own specular rim so it reads as an object in the glass rather than as a
-   painted capsule; the knob is a lit sphere, which is why it keeps a white body
-   in both themes. */
+/* ---- Switch (34x20 native proportions, calm elevated fill) -------------- */
 .lg-settings-switch {
   position: relative;
   flex: none;
   box-sizing: border-box;
   width: 34px;
   height: 20px;
-  margin-inline-start: auto;
   padding: 0;
   border: 0;
   border-radius: var(--lg-r-pill);
-  background-color: rgba(16, 22, 40, 0.14);
-  box-shadow:
-    inset 0 0.5px 1px rgba(16, 22, 40, 0.12),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.4);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
   cursor: pointer;
   transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    background-image var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out),
-    transform 110ms var(--lg-ease-out);
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    box-shadow var(--lg-t-fast) var(--lg-ease-out),
+    transform 140ms var(--lg-ease-out);
 }
 
 .lg-settings-switch[data-on='true'] {
-  background-image: linear-gradient(180deg, #6f87ff, var(--lg-accent));
-  background-color: var(--lg-accent);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -0.5px 0 rgba(0, 0, 0, 0.14),
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent-strong) 45%, transparent),
-    0 2px 6px -1px color-mix(in srgb, var(--lg-accent) 45%, transparent);
+  background-color: var(--lg-accent-fill);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent-fill) 70%, #000000);
 }
 
 .lg-settings-switch:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
-.lg-settings-switch:focus-visible {
+html[data-lg-input='keyboard'] .lg-settings-switch:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: 2px;
 }
@@ -366,106 +254,39 @@
   width: 16px;
   height: 16px;
   border-radius: var(--lg-r-pill);
-  background-image: linear-gradient(180deg, #ffffff, #f4f6fb);
+  background-color: #ffffff;
   box-shadow:
-    0 1px 2px rgba(16, 22, 40, 0.3),
-    0 0 0 0.5px rgba(16, 22, 40, 0.08),
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+    0 1px 2px rgba(0, 0, 0, 0.24),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
   transition:
-    transform var(--lg-t-base) var(--lg-ease-settle),
+    transform var(--lg-t-fast) var(--lg-ease-settle),
     width 140ms var(--lg-ease-out);
-}
-
-/* iOS stretches the knob while the finger is down; at rest it stays round. */
-.lg-settings-switch:active .lg-settings-knob {
-  width: 19px;
 }
 
 .lg-settings-switch[data-on='true'] .lg-settings-knob {
   transform: translateX(14px);
 }
 
-.lg-settings-switch[data-on='true']:active .lg-settings-knob {
-  transform: translateX(11px);
-}
-
-/* A switch that cannot change anything looks like a switch that is broken. It
-   recedes instead, and the row's own label keeps full contrast: the provider is
-   still worth reading, only its control is unavailable. */
 .lg-settings-row[data-blocked='true'] .lg-settings-switch {
-  opacity: 0.38;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
-/* ---- Utility row -------------------------------------------------------
-   One switch that is not part of the quick-provider board: the 工作空间 panel.
-   It sits ABOVE the board and OUTSIDE it, because the board is the quick-list
-   object and this row configures a different surface. Giving it the same pill
-   material keeps the page one family without pretending the two belong to the
-   same list — and because it is the page's only always-on control, it must read
-   as a stable object before the board materialises under it. */
-.lg-settings-utility {
-  margin-bottom: 14px;
-  padding: 2px;
-  border-radius: var(--lg-r-pill);
-  background-color: rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 -0.5px 0 var(--lg-edge-bottom),
-    0 0 0 0.5px rgba(16, 22, 40, 0.06),
-    0 1px 2px rgba(16, 22, 40, 0.05);
-}
-
-.lg-settings-utilityRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px 6px 8px;
-  border-radius: var(--lg-r-pill);
-}
-
-/* A smaller glyph than the board's: this row is a summary line, not a list
-   entry, and a 28px tile would out-weigh the heading it sits above. */
-.lg-settings-utilityGlyph {
+/* ---- Trailing disclosure chevron (>= 28px hit target) ------------------ */
+.lg-settings-modelDoor {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 8px;
-  background-image: linear-gradient(160deg, var(--lg-glyph-fill-top), var(--lg-glyph-fill-bottom));
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
-    0 0 0 0.5px var(--lg-glyph-ring),
-    0 1px 2px rgba(16, 22, 40, 0.07);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  font-weight: 620;
-  line-height: 1;
-}
-
-.lg-settings-utilityRow .lg-settings-note {
-  font-size: 12px;
-  line-height: 17px;
-}
-
-/* ---- Model door --------------------------------------------------------
-   The affordance that opens one provider's model list. It is a DOOR, not a
-   checkbox: the row's switch says whether the provider is in the quick list,
-   and this says "there is more inside". Keeping the two apart is what stops a
-   user from reading the provider switch as "select all models". */
-.lg-settings-modelDoor {
   flex: none;
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--lg-r-sm);
   background-color: transparent;
   color: var(--dsw-alias-label-tertiary);
   font: inherit;
@@ -473,52 +294,92 @@
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
     color var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
+    transform 140ms var(--lg-ease-out);
 }
 
-.lg-settings-modelDoor:hover {
-  background-color: rgba(16, 22, 40, 0.07);
+.lg-settings-modelDoor:hover:not(:disabled) {
+  background-color: var(--lg-hairline);
   color: var(--dsw-alias-label-primary);
 }
 
-.lg-settings-modelDoor:active {
-  transform: scale(0.94);
+.lg-settings-modelDoor:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
-.lg-settings-modelDoor:focus-visible {
+html[data-lg-input='keyboard'] .lg-settings-modelDoor:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 
-/* A provider that is not pinned has no list to configure; its stored choice is
-   kept for the day it comes back, and the door says so by going quiet. */
 .lg-settings-modelDoor:disabled {
   opacity: 0.28;
   cursor: not-allowed;
 }
 
-.lg-settings-modelDoor:disabled:hover {
-  background-color: transparent;
-  color: var(--dsw-alias-label-tertiary);
-}
-
 .lg-settings-modelDoorMark {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 22px;
-  text-align: center;
+  line-height: 1;
 }
 
-/* ---- Model list view ---------------------------------------------------
-   The second view of the SAME board. Nothing new is drawn around it: the pane,
-   its light field and its grain are unchanged, which is what makes the swap
-   read as the same object showing different contents rather than as a dialog
-   opened inside a card. */
+/* ---- Foot bar ---------------------------------------------------------- */
+.lg-settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 8px 14px;
+  box-shadow: inset 0 0.5px 0 var(--lg-hairline);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.lg-settings-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-settings-reset {
+  flex: none;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--lg-r-sm);
+  background-color: transparent;
+  color: var(--lg-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    transform 140ms var(--lg-ease-out);
+}
+
+.lg-settings-reset:hover {
+  background-color: var(--lg-hairline);
+}
+
+.lg-settings-reset:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+html[data-lg-input='keyboard'] .lg-settings-reset:focus-visible {
+  outline: 2px solid var(--lg-accent-ring);
+  outline-offset: 1px;
+}
+
+/* ---- Drill-down model checklist view ----------------------------------- */
 .lg-settings-view {
-  position: relative;
-  z-index: 1;
-  padding: 4px 6px 8px;
+  padding: 8px 0 12px;
 }
 
 .lg-settings-viewHead {
@@ -526,39 +387,39 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 2px 4px 8px;
+  padding: 2px 12px 8px;
 }
 
 .lg-settings-back {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  min-height: 28px;
   margin: 0;
-  padding: 3px 9px 3px 5px;
+  padding: 3px 8px 3px 4px;
   border: 0;
-  border-radius: var(--lg-r-pill);
+  border-radius: var(--lg-r-sm);
   background-color: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--lg-accent);
   font: inherit;
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
+    transform 140ms var(--lg-ease-out);
 }
 
 .lg-settings-back:hover {
-  background-color: rgba(16, 22, 40, 0.07);
-  color: var(--dsw-alias-label-primary);
+  background-color: var(--lg-hairline);
 }
 
 .lg-settings-back:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
-.lg-settings-back:focus-visible {
+html[data-lg-input='keyboard'] .lg-settings-back:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: 1px;
 }
@@ -580,150 +441,106 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 6px 8px;
+  padding: 4px 14px 8px;
 }
 
-/* Bulk affordances share a line with 保存 so the row reads as one sentence
-   about the list below it: change the set, or be done with it. Same pill
-   grammar as the back button — these are quiet text controls, not chips. */
 .lg-settings-viewTools {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 4px 8px;
-}
-
-.lg-settings-toolsSpace {
-  flex: 1;
+  padding: 0 14px 10px;
+  box-shadow: inset 0 -0.5px 0 var(--lg-hairline);
 }
 
 .lg-settings-tool {
   display: inline-flex;
   align-items: center;
+  min-height: 28px;
   margin: 0;
   padding: 3px 10px;
   border: 0;
-  border-radius: var(--lg-r-pill);
-  background-color: transparent;
-  color: var(--dsw-alias-label-secondary);
+  border-radius: var(--lg-r-sm);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 500;
   line-height: 18px;
   cursor: pointer;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
+    transform 140ms var(--lg-ease-out);
 }
 
 .lg-settings-tool:disabled {
-  opacity: 0.32;
+  opacity: 0.36;
   cursor: not-allowed;
 }
 
 .lg-settings-tool:not(:disabled):hover {
-  background-color: rgba(16, 22, 40, 0.07);
-  color: var(--dsw-alias-label-primary);
+  background-color: var(--lg-hairline);
 }
 
 .lg-settings-tool:not(:disabled):active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
-.lg-settings-tool:focus-visible {
+html[data-lg-input='keyboard'] .lg-settings-tool:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: 1px;
-}
-
-/* 保存 is the affirmative close of the view, so it carries the accent the
-   way a checked row does — a tint on the same material, not a second object. */
-.lg-settings-toolSave {
-  background-color: color-mix(in srgb, var(--lg-accent) 14%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 30%, transparent);
-  color: var(--dsw-alias-label-primary);
-}
-
-.lg-settings-toolSave:hover {
-  background-color: color-mix(in srgb, var(--lg-accent) 22%, transparent);
-}
-
-/* An unsaved draft gives 保存 something to flush: the same accent, one step
-   deeper, so "there is something to save" is legible without a second
-   object on the board. */
-.lg-settings-toolSave[data-dirty='true'] {
-  background-color: color-mix(in srgb, var(--lg-accent) 22%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 55%, transparent);
-}
-
-.lg-settings-toolSave[data-dirty='true']:hover {
-  background-color: color-mix(in srgb, var(--lg-accent) 30%, transparent);
 }
 
 .lg-settings-modelList {
   display: flex;
   flex-direction: column;
-  gap: 1px;
   margin: 0;
-  padding: 0 0 2px;
+  padding: 0;
   list-style: none;
 }
 
-.lg-settings-model {
-  animation: lg-settings-row-in 360ms var(--lg-ease-out) both;
-  animation-delay: calc(var(--lg-row-index, 0) * 22ms);
+.lg-settings-model + .lg-settings-model {
+  box-shadow: inset 0 0.5px 0 var(--lg-hairline);
 }
 
-/* The whole row is the checkbox. A 25-row list of small hit targets is a list
-   that cannot be used with a thumb, and the row already has the plate. */
 .lg-settings-check {
   display: flex;
   box-sizing: border-box;
   width: 100%;
+  min-height: 36px;
   align-items: center;
   gap: 10px;
   margin: 0;
-  padding: 7px 10px;
+  padding: 8px 14px;
   border: 0;
-  /* Concentric with the board: 24px outer radius - 6px view inset = 18px. */
-  border-radius: calc(var(--lg-r-xl) - 6px);
+  border-radius: 0;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   text-align: start;
   cursor: pointer;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
-    box-shadow var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
+    transform 140ms var(--lg-ease-out);
 }
 
 .lg-settings-check:hover {
-  background-color: var(--lg-row-hover);
+  background-color: var(--lg-hover);
 }
 
 .lg-settings-check:active {
-  transform: scale(0.995);
+  transform: scale(0.99);
+  transition-duration: 60ms;
 }
 
-.lg-settings-check:focus-visible {
+html[data-lg-input='keyboard'] .lg-settings-check:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
-.lg-settings-check[data-on='true'] {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 13%, transparent),
-    color-mix(in srgb, var(--lg-accent) 4%, transparent)
-  );
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 28%, transparent);
-}
-
-/* A tick box, not a switch: 16px, and the mark is a glyph rather than a moving
-   knob, because these are independent items in a set, not states of one thing. */
 .lg-settings-checkMark {
   display: inline-flex;
   flex: none;
@@ -732,29 +549,22 @@
   height: 16px;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
-  background-color: rgba(255, 255, 255, 0.72);
-  box-shadow:
-    inset 0 0.5px 1px rgba(16, 22, 40, 0.1),
-    0 0 0 0.5px rgba(16, 22, 40, 0.12);
+  border-radius: 4px;
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
   color: transparent;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    background-image var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out),
-    color var(--lg-t-base) var(--lg-ease-out);
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    box-shadow var(--lg-t-fast) var(--lg-ease-out),
+    color var(--lg-t-fast) var(--lg-ease-out);
 }
 
 .lg-settings-check[data-on='true'] .lg-settings-checkMark {
-  background-image: linear-gradient(180deg, #6f87ff, var(--lg-accent));
-  background-color: var(--lg-accent);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.4),
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent-strong) 42%, transparent),
-    0 1px 3px -0.5px color-mix(in srgb, var(--lg-accent) 42%, transparent);
+  background-color: var(--lg-accent-fill);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent-fill) 70%, #000000);
   color: #ffffff;
 }
 
@@ -766,342 +576,65 @@
 }
 
 .lg-settings-viewHint {
-  margin: 6px 6px 0;
+  margin: 8px 14px 2px;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 17px;
-}
-
-/* ---- Foot --------------------------------------------------------------
-   A hairline that floats inside the pane, not a border under it: the line is
-   inset so the glass keeps its edge all the way around. */
-.lg-settings-foot {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 4px;
-  padding: 8px 8px 12px;
-  box-shadow: inset 0 0.5px 0 var(--lg-hairline);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 17px;
-}
-
-.lg-settings-hint {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lg-settings-reset {
-  flex: none;
-  margin: 0;
-  padding: 3px 10px;
-  border: 0;
-  border-radius: var(--lg-r-pill);
-  background-color: transparent;
-  color: var(--dsw-alias-label-secondary);
-  font: inherit;
-  font-weight: 560;
-  cursor: pointer;
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    color var(--lg-t-fast) var(--lg-ease-out),
-    transform 90ms var(--lg-ease-out);
-}
-
-.lg-settings-reset:hover {
-  background-color: rgba(16, 22, 40, 0.06);
-  color: var(--dsw-alias-label-primary);
-}
-
-.lg-settings-reset:active {
-  transform: scale(0.96);
-}
-
-.lg-settings-reset:focus-visible {
-  outline: 2px solid var(--lg-accent-ring);
-  outline-offset: 2px;
 }
 
 .lg-settings-empty {
-  position: relative;
-  z-index: 1;
   margin: 0;
   padding: 26px 18px 28px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 20px;
   text-align: center;
 }
 
-/* ---- Entrance ----------------------------------------------------------
-   Short, stagger-limited, and never on a gesture path: the page is entered by
-   navigation, so travel is allowed here and stops at 6px. */
-/* Drill-down: the model checklist arrives from the right (forward), the
-   provider list returns from the left (back). Horizontal slide-and-fade only,
-   settling without overshoot. */
+/* ---- 180ms directional horizontal push/pop transition ------------------ */
 @keyframes lg-settings-slide-forward {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes lg-settings-slide-back {
-  from { opacity: 0; transform: translateX(-18px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .lg-settings-view[data-lg-direction='forward'] {
-  animation: lg-settings-slide-forward 280ms var(--lg-ease-settle) both;
+  animation: lg-settings-slide-forward 180ms var(--lg-ease-out) both;
 }
 
 .lg-settings-list[data-lg-direction='back'] {
-  animation: lg-settings-slide-back 280ms var(--lg-ease-settle) both;
+  animation: lg-settings-slide-back 180ms var(--lg-ease-out) both;
 }
 
-/* Inside the host settings modal the modal shell already samples the
-   backdrop (blur 34px). A second blur here is glass-on-glass, so the nested
-   surfaces become raised, tinted, non-blurred fills and the ambient glow and
-   grain are dropped. Standalone boards keep their own material. */
-.AnXs9G_panel :is(.lg-settings-board, .lg-settings-utility, .lg-settings-meter) {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.AnXs9G_panel .lg-settings-board {
-  background-image: none;
-  background-color: var(--lg-glass-tint);
-}
-
-.AnXs9G_panel :is(.lg-settings-utility, .lg-settings-meter) {
-  background-color: var(--lg-surface-raised);
-}
-
-.AnXs9G_panel .lg-settings-glow,
-.AnXs9G_panel .lg-settings-board::after {
-  display: none;
-}
-
-@keyframes lg-settings-board-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.986);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Travel is expressed on the individual `translate` property, not on
-   `transform`: the entrance uses `animation-fill-mode: both`, so its final
-   keyframe would otherwise pin `transform` to `none` and swallow the row's
-   press-down scale. `translate` and `transform` compose instead of competing. */
-@keyframes lg-settings-row-in {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes lg-settings-glow-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* ---- Dark --------------------------------------------------------------
-   Glass in the dark is not white fill at low alpha: it is a lighter material on
-   a darker field, so the fill stays near-transparent while the rim stays bright.
-   The light field gets *more* saturated, because a 24px blur through an 8% fill
-   eats most of it. */
-body[data-ds-dark-theme] .lg-settings {
-  --lg-board-fill-top: rgba(255, 255, 255, 0.085);
-  --lg-board-fill-bottom: rgba(255, 255, 255, 0.04);
-  --lg-board-sheen: rgba(255, 255, 255, 0.09);
-  --lg-row-hover: rgba(255, 255, 255, 0.06);
-  --lg-glyph-fill-top: rgba(255, 255, 255, 0.11);
-  --lg-glyph-fill-bottom: rgba(255, 255, 255, 0.045);
-  --lg-glyph-ring: rgba(255, 255, 255, 0.12);
-  --lg-glow-1: rgba(123, 147, 255, 0.28);
-  --lg-glow-2: rgba(255, 158, 120, 0.14);
-  --lg-glow-3: rgba(150, 118, 255, 0.18);
-}
-
-body[data-ds-dark-theme] .lg-settings-board {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.06),
-    0 0 0 0.5px rgba(255, 255, 255, 0.09),
-    0 2px 8px rgba(0, 0, 0, 0.4),
-    0 22px 48px -20px rgba(0, 0, 0, 0.72),
-    0 28px 68px -34px color-mix(in srgb, var(--lg-accent) 24%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-meter {
-  background-color: rgba(255, 255, 255, 0.07);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 0.5px rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-body[data-ds-dark-theme] .lg-settings-meter[data-full='true'] {
-  background-color: color-mix(in srgb, var(--lg-accent) 16%, transparent);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.06),
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 55%, transparent),
-    0 2px 10px -2px color-mix(in srgb, var(--lg-accent) 45%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-pip {
-  background-color: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-}
-
-body[data-ds-dark-theme] .lg-settings-row:hover {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(0, 0, 0, 0.24);
-}
-
-body[data-ds-dark-theme] .lg-settings-row[data-on='true'] {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 8%, transparent),
-    color-mix(in srgb, var(--lg-accent) 3%, transparent)
-  );
-}
-
-body[data-ds-dark-theme] .lg-settings-row[data-on='true']:hover {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 10%, transparent),
-    color-mix(in srgb, var(--lg-accent) 4%, transparent)
-  );
-}
-
-body[data-ds-dark-theme] .lg-settings-glyph {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 0.5px var(--lg-glyph-ring),
-    0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-body[data-ds-dark-theme] .lg-settings-switch {
-  background-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 0.5px 1px rgba(0, 0, 0, 0.36),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.1);
-}
-
-body[data-ds-dark-theme] .lg-settings-reset:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-body[data-ds-dark-theme] .lg-settings-utility {
-  background-color: rgba(255, 255, 255, 0.055);
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 0.5px rgba(255, 255, 255, 0.09),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-body[data-ds-dark-theme] .lg-settings-utilityGlyph {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 0.5px var(--lg-glyph-ring),
-    0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-body[data-ds-dark-theme] .lg-settings-modelDoor:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-body[data-ds-dark-theme] .lg-settings-back:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-/* An unchecked box in the dark is a hole in the material, not a white chip:
-   the fill goes dark and the rim carries the edge. */
-body[data-ds-dark-theme] .lg-settings-checkMark {
-  background-color: rgba(255, 255, 255, 0.06);
-  box-shadow:
-    inset 0 0.5px 1px rgba(0, 0, 0, 0.4),
-    0 0 0 0.5px rgba(255, 255, 255, 0.16);
-}
-
-body[data-ds-dark-theme] .lg-settings-check[data-on='true'] {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--lg-accent) 20%, transparent),
-    color-mix(in srgb, var(--lg-accent) 6%, transparent)
-  );
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 40%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-check[data-on='true'] .lg-settings-checkMark {
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.34),
-    0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 55%, transparent),
-    0 1px 3px -0.5px color-mix(in srgb, var(--lg-accent) 55%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-tool:not(:disabled):hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-body[data-ds-dark-theme] .lg-settings-toolSave {
-  background-color: color-mix(in srgb, var(--lg-accent) 22%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 45%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-toolSave:hover {
-  background-color: color-mix(in srgb, var(--lg-accent) 30%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-toolSave[data-dirty='true'] {
-  background-color: color-mix(in srgb, var(--lg-accent) 30%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 70%, transparent);
-}
-
-body[data-ds-dark-theme] .lg-settings-toolSave[data-dirty='true']:hover {
-  background-color: color-mix(in srgb, var(--lg-accent) 38%, transparent);
-}
-
-/* ---- Environment answers ----------------------------------------------- */
+/* ---- Environment preferences ------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .lg-settings-board,
-  .lg-settings-glow,
-  .lg-settings-row,
-  .lg-settings-model,
   .lg-settings-view[data-lg-direction],
   .lg-settings-list[data-lg-direction] {
     animation: none;
   }
 
   .lg-settings-row,
-  .lg-settings-row:active,
   .lg-settings-switch,
   .lg-settings-switch:active,
   .lg-settings-knob,
   .lg-settings-reset,
-  .lg-settings-meter,
-  .lg-settings-pip,
+  .lg-settings-reset:active,
   .lg-settings-modelDoor,
   .lg-settings-modelDoor:active,
   .lg-settings-back,
@@ -1110,73 +643,27 @@ body[data-ds-dark-theme] .lg-settings-toolSave[data-dirty='true']:hover {
   .lg-settings-check:active,
   .lg-settings-checkMark,
   .lg-settings-tool,
-  .lg-settings-tool:active {
+  .lg-settings-tool:active,
+  .lg-settings-cmdInput {
     transition: none;
     transform: none;
   }
 
-  /* The knob still has to land on the right side; only the travel goes. */
   .lg-settings-switch[data-on='true'] .lg-settings-knob {
     transform: translateX(14px);
   }
 }
 
-/* Reduced transparency: the pane stops being glass and becomes a surface. The
-   light field goes with it, because a solid fill would hide it anyway. */
-@media (prefers-reduced-transparency: reduce) {
-  .lg-settings-board {
-    background-image: none;
-    background-color: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  body[data-ds-dark-theme] .lg-settings-board {
-    background-color: #181b24;
-  }
-
-  .lg-settings-glow {
-    display: none;
-  }
-
-  .lg-settings-board::before {
-    display: none;
-  }
-
-  .lg-settings-meter {
-    background-color: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  body[data-ds-dark-theme] .lg-settings-meter {
-    background-color: #181b24;
-  }
-
-  .lg-settings-utility {
-    background-color: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  body[data-ds-dark-theme] .lg-settings-utility {
-    background-color: #181b24;
-  }
-}
-
 @media (prefers-contrast: more) {
+  .lg-settings-group,
   .lg-settings-board {
-    box-shadow:
-      inset 0 0.5px 0 var(--lg-edge-top),
-      0 0 0 1px var(--dsw-alias-label-primary),
-      0 2px 6px rgba(16, 22, 40, 0.08);
-  }
-
-  .lg-settings-switch {
     box-shadow: inset 0 0 0 1px var(--dsw-alias-label-primary);
   }
 
-  .lg-settings-row[data-on='true'] {
-    box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);
+  .lg-settings-switch,
+  .lg-settings-checkMark,
+  .lg-settings-tool,
+  .lg-settings-cmdInput {
+    box-shadow: inset 0 0 0 1px var(--dsw-alias-label-primary);
   }
 }

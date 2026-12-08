@@ -26,13 +26,6 @@
    (`AnXs9G_options { padding: 0 24px 24px }`), so the section repeats only the
    VERTICAL rhythm. Adding the same 24px again here would double the left inset
    while the right one stayed clipped — the asymmetry is the tell. */
-.olCj9W_page {
-  box-sizing: border-box;
-  max-width: 780px;
-  margin-inline: auto;
-  padding: 20px 24px 48px;
-}
-
 /* The plugin manager is a browsing page, not a settings page: its body is a
    two-column grid of cards. At the settings measure (780px) each card was
    ~350px inside a 1144px column, so the page read as a narrow ribbon floating
@@ -72,7 +65,7 @@
 
 .V7pFBG_pageTitle {
   font-size: 21px;
-  font-weight: 660;
+  font-weight: 700;
   letter-spacing: -0.022em;
   color: var(--dsw-alias-label-primary);
 }
@@ -129,7 +122,7 @@
    `.XAL7Ya_tab:focus-visible:after`, i.e. specificity 0-2-1, so a bare
    `::after` reset (0-1-1) loses. Both source selectors are matched here. */
 .XAL7Ya_tab[data-active='true']::after,
-.XAL7Ya_tab:focus-visible::after {
+html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   content: none;
 }
 
@@ -140,7 +133,7 @@
 .XAL7Ya_tab[data-active='true'] {
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
-  font-weight: 560;
+  font-weight: 600;
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 1px 2px rgba(16, 22, 40, 0.07);
@@ -171,7 +164,7 @@
 .V7pFBG_pageTabList > *[data-active='true'] {
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
-  font-weight: 560;
+  font-weight: 600;
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 1px 2px rgba(16, 22, 40, 0.07);
@@ -245,7 +238,7 @@
 .qgYWUG_groupTitle,
 .V7pFBG_sectionTitle {
   font-size: 12px;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: 0.035em;
   text-transform: uppercase;
   color: var(--dsw-alias-label-tertiary);
@@ -256,7 +249,7 @@
    announce itself in the same voice as a list subhead. */
 .XAL7Ya_heading {
   font-size: 17px;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: -0.016em;
   color: var(--dsw-alias-label-primary);
 }
@@ -295,6 +288,7 @@
 
 .V7pFBG_row:active {
   transform: scale(0.995);
+  transition-duration: 60ms;
 }
 
 .V7pFBG_rowMain,
@@ -309,7 +303,7 @@
 .V7pFBG_cardTitle,
 .V7pFBG_detailName {
   font-size: 14px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: -0.006em;
   color: var(--dsw-alias-label-primary);
 }
@@ -324,7 +318,7 @@
 }
 
 .V7pFBG_rowId {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
   font-size: 12px;
   letter-spacing: 0;
 }
@@ -347,7 +341,7 @@
   border-radius: var(--lg-r-pill);
   padding: 1px 8px;
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: 0.01em;
   background-color: var(--lg-glass-tint);
   color: var(--dsw-alias-label-tertiary);
@@ -393,16 +387,16 @@
 .V7pFBG_addMore,
 .V7pFBG_installFooter button:last-child {
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-accent);
+  background-color: var(--lg-accent-fill);
   color: #fff;
   border: none;
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
     0 1px 2px rgba(16, 22, 40, 0.16);
-  font-weight: 560;
+  font-weight: 600;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
-    transform var(--lg-t-fast) var(--lg-ease-out);
+    transform 140ms var(--lg-ease-out);
 }
 
 .V7pFBG_addPrimary {
@@ -417,13 +411,15 @@
 }
 
 .V7pFBG_addPrimary:hover,
-.V7pFBG_addMore:hover {
-  background-color: var(--lg-accent-strong);
+.V7pFBG_addMore:hover,
+.V7pFBG_installFooter button:last-child:hover {
+  background-color: var(--lg-accent-fill-hover);
 }
 
 .V7pFBG_addPrimary:active,
 .V7pFBG_addMore:active {
   transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
 .V7pFBG_addButton,
@@ -471,7 +467,7 @@
 
 .V7pFBG_wizardTitle {
   font-size: 16px;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.012em;
 }
 
@@ -635,7 +631,7 @@
 }
 
 ._1jfq5W_title {
-  font-weight: 540;
+  font-weight: 500;
   letter-spacing: -0.004em;
 }
 
@@ -651,7 +647,7 @@
 }
 
 ._6S0qQW_sectionTitle {
-  font-weight: 590;
+  font-weight: 600;
   letter-spacing: -0.008em;
 }
 
@@ -681,40 +677,9 @@
   color: var(--lg-accent);
 }
 
-/* ---- Schedules / tasks ---------------------------------------------- */
-.Luqt-a_row,
-.oT5lKa_row {
-  border-radius: var(--lg-r-sm);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-.Luqt-a_row:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.Luqt-a_nextRunRelative {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--dsw-alias-label-caption);
-}
-
 /* ---- Subagents settings --------------------------------------------- */
 .GZFzRG_section {
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-/* ---- Trajectory ----------------------------------------------------- */
-.Wd4N7W_root {
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-.Wd4N7W_searchInput,
-.Wd4N7W_control {
-  border-radius: var(--lg-r-sm);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
@@ -732,37 +697,12 @@
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-.qgYWUG_search input:focus-visible {
+html[data-lg-input='keyboard'] .qgYWUG_search input:focus-visible {
   outline: none;
   background-color: var(--lg-surface-raised);
   box-shadow:
     inset 0 0 0 0.5px var(--lg-accent-ring),
     0 0 0 3px color-mix(in srgb, var(--lg-accent) 16%, transparent);
-}
-
-.Wd4N7W_toggle {
-  border-radius: var(--lg-r-pill);
-}
-
-.xeixwq_message:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.tzG23a_span {
-  border-radius: var(--lg-r-xs);
-  transition: filter var(--lg-t-fast) var(--lg-ease-out);
-}
-
-.tzG23a_span:hover {
-  filter: brightness(1.15);
-}
-
-.tzG23a_hoverLine {
-  background-color: var(--lg-accent);
-}
-
-.tzG23a_turnBoundary {
-  background-color: var(--lg-hairline);
 }
 
 @media (prefers-reduced-motion: reduce) {

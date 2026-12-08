@@ -102,18 +102,19 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 			shared.ensureSheet('dsh-glass-theme/settings-section.css');
 			shared.ensureSheet('dsh-glass-theme/settings.css');
 		}
+		const readScalar = (key, fallback) => {
+			if (!prefs || typeof prefs.get !== 'function') return fallback;
+			const val = prefs.get(key);
+			return val === undefined ? fallback : val;
+		};
 		const [selection, setSelection] = useState(() => (prefs ? prefs.selection() : EMPTY));
 		const [list, setList] = useState(() => providers());
 		/* null = the provider board; an id = that provider's model list. */
 		const [view, setView] = useState(null);
-		/* The unsaved model choice for the open view: { id, value } where
-		   value is undefined (= 全部) or an array of model ids. */
-		const [draft, setDraft] = useState(null);
-		const [workspace, setWorkspace] = useState(() => {
-			if (!prefs) return true;
-			const value = prefs.get('workspaceView');
-			return value === undefined ? true : value !== false;
-		});
+		const [workspace, setWorkspace] = useState(() => readScalar('workspaceView', true) !== false);
+		const [tapdCommand, setTapdCommand] = useState(() => String(readScalar('tapdCommand', '') || ''));
+		const [wecomCommand, setWecomCommand] = useState(() => String(readScalar('wecomCommand', '') || ''));
+		const editingCmdRef = useRef(null);
 
 		/* The adapter is the single source of truth for preferences: the page
 		   re-renders from its published state, not from a local copy, so a write
@@ -123,8 +124,16 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 			if (!prefs) return undefined;
 			const read = () => {
 				setSelection(prefs.selection());
-				const value = prefs.get('workspaceView');
-				setWorkspace(value === undefined ? true : value !== false);
+				const wsVal = prefs.get('workspaceView');
+				setWorkspace(wsVal === undefined ? true : wsVal !== false);
+				if (editingCmdRef.current !== 'tapdCommand') {
+					const tVal = prefs.get('tapdCommand');
+					if (typeof tVal === 'string') setTapdCommand(tVal);
+				}
+				if (editingCmdRef.current !== 'wecomCommand') {
+					const wVal = prefs.get('wecomCommand');
+					if (typeof wVal === 'string') setWecomCommand(wVal);
+				}
 			};
 			read();
 			return prefs.subscribe(read);
@@ -208,55 +217,44 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 			commit({ providers, models: selection.models });
 		};
 
-		/* The model list is a DRAFT until 保存 confirms it: a checkbox or a
-		   bulk button mutates only the local draft, so every click is pure UI
-		   with no round trip to wait for. The draft copies the saved entry when
-		   the view opens, and leaving without 保存 discards it. */
-		const copyEntry = (entry) => (Array.isArray(entry) ? entry.slice() : undefined);
-		const sameEntry = (a, b) => {
-			if (a === b) return true;
-			if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-			for (let index = 0; index < a.length; index += 1) {
-				if (a[index] !== b[index]) return false;
-			}
-			return true;
+		/* Model checklist toggles apply immediately via prefs.commit(), so every
+		   checkbox and bulk action persists right away with no separate save step.
+		   "全部" is stored as an absent entry so newly added catalog models join
+		   automatically. */
+		const commitProviderModels = (providerId, nextEntry) => {
+			const models = Object.assign({}, selection.models);
+			if (nextEntry === undefined) delete models[providerId];
+			else models[providerId] = nextEntry.slice();
+			commit({ providers: pinned, models });
 		};
-		const changeDraft = (value) => setDraft({ id: view, value });
-		const toggleModelDraft = (modelId, entry) => {
+		const toggleModel = (modelId, entry) => {
+			if (current === null) return;
 			const ids = current.models.map((model) => model.id);
 			const base = entry === undefined ? ids : entry;
 			const next = base.indexOf(modelId) >= 0 ? base.filter((value) => value !== modelId) : base.concat(modelId);
-			/* Choosing everything again drops the entry instead of writing the
-			   full list: "全部" is the same behaviour and survives a model being
-			   added to the provider later. */
-			changeDraft(next.length === ids.length ? undefined : next);
+			commitProviderModels(current.id, next.length === ids.length ? undefined : next);
 		};
-		/* The bulk affordances speak the same two states the checkboxes do:
-		   "everything" is the absent entry (it survives models added later),
-		   "nothing" is the empty list, and an inversion is whatever set
-		   remains after the flip — an inversion that covers everything folds
-		   back into the absent entry, so a later model still joins. */
-		const selectAllDraft = () => changeDraft(undefined);
-		const selectNoDraft = () => changeDraft([]);
-		const invertDraft = (entry) => {
+		const selectAllModels = () => {
+			if (current !== null) commitProviderModels(current.id, undefined);
+		};
+		const selectNoModels = () => {
+			if (current !== null) commitProviderModels(current.id, []);
+		};
+		const invertModels = (entry) => {
+			if (current === null) return;
 			const ids = current.models.map((model) => model.id);
 			if (ids.length === 0) return;
 			const effective = entry === undefined ? ids : entry;
 			const inverted = ids.filter((id) => effective.indexOf(id) < 0);
-			changeDraft(inverted.length === ids.length ? undefined : inverted);
+			commitProviderModels(current.id, inverted.length === ids.length ? undefined : inverted);
 		};
-		/* 保存 is the only place the model choice is written: the confirmed
-		   draft leaves as one host mutation (and one mirror write), and the
-		   board behind it already shows the result. */
-		const saveModels = () => {
-			if (current !== null) {
-				const entry = draft === null ? chosen(selection, current.id) : draft.value;
-				const models = Object.assign({}, selection.models);
-				if (entry === undefined) delete models[current.id];
-				else models[current.id] = entry.slice();
-				commit({ providers: pinned, models });
+		const commitCommand = (field, rawValue) => {
+			const clean = String(rawValue == null ? '' : rawValue).trim().slice(0, 128);
+			if (field === 'tapdCommand') setTapdCommand(clean);
+			else setWecomCommand(clean);
+			if (prefs && typeof prefs.set === 'function') {
+				prefs.set(field, clean);
 			}
-			closeModels();
 		};
 
 		const current = view === null ? null : list.filter((provider) => provider.id === view)[0] || null;
@@ -271,20 +269,16 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 		const boardRef = useRef(null);
 		/* Which way the last view change travelled: 'forward' into a provider's
 		   model list, 'back' to the provider list. Emitted as data-lg-direction so
-		   the incoming view slides in from the matching side. */
+		   the incoming view slides in horizontally over 180ms. */
 		const directionRef = useRef(null);
-		const openModels = (provider, element) => {
+		const openModels = (provider) => {
 			directionRef.current = 'forward';
 			returnProviderId.current = provider ? provider.id : null;
-			/* The draft starts as a copy of the saved entry, so the view always
-			   opens on the persisted truth, never on a previous unsaved visit. */
-			setDraft({ id: provider.id, value: copyEntry(chosen(selection, provider.id)) });
 			setView(provider.id);
 		};
 		const closeModels = () => {
 			directionRef.current = 'back';
 			setView(null);
-			setDraft(null);
 		};
 
 		/* View change focus management:
@@ -341,42 +335,59 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 			}
 		}, [view]);
 
-		/* The meter is a picture of the remaining capacity, not a control: four
-		   pips that fill as providers are pinned, so "how much room is left" is
-		   legible before the user reaches for a switch that would refuse. It
-		   counts what the picker treats as pinned, which is `providers`. */
-		const meter = h(
-			'div',
+		/* Plain right-aligned tabular capacity readout (`已选 N / 4`), replacing
+		   decorative glowing pill/pip meters. */
+		const counter = h(
+			'span',
 			{
-				className: 'lg-settings-meter',
+				className: 'lg-settings-count',
 				'data-full': full ? 'true' : 'false',
-				role: 'img',
 				'aria-label': '已选 ' + pinned.length + ' 个，最多 ' + QUICK_MAX + ' 个',
 			},
-			h(
-				'span',
-				{ className: 'lg-settings-pips', 'aria-hidden': 'true' },
-				Array.from({ length: QUICK_MAX }, (unused, index) =>
-					h('span', {
-						key: index,
-						className: 'lg-settings-pip',
-						'data-on': index < pinned.length ? 'true' : 'false',
-					})
-				)
-			),
-			h('span', { className: 'lg-settings-count' }, pinned.length + ' / ' + QUICK_MAX)
+			'已选 ' + pinned.length + ' / ' + QUICK_MAX
 		);
 
-		/* The 工作空间 switch: presence is the user's choice, and it is the same
-		   preference the client effect reads to register or dispose the panel. A
-		   switch here is the honest control — the panel is genuinely gone when it
-		   is off, not hidden. */
-		const workspaceRow = h(
-			'div',
-			{ className: 'lg-settings-utility' },
+		/* Grouped macOS System Settings card for Workspace + optional CLI binary
+		   path overrides (`tapdCommand`, `wecomCommand`). */
+		const commandRow = (id, label, field, value, setValue, placeholder) =>
 			h(
 				'div',
-				{ className: 'lg-settings-utilityRow' },
+				{ className: 'lg-settings-groupRow lg-settings-cmdRow' },
+				h('label', { className: 'lg-settings-cmdLabel', htmlFor: id }, label),
+				h('input', {
+					id: id,
+					type: 'text',
+					className: 'lg-settings-cmdInput',
+					value: value,
+					maxLength: 128,
+					placeholder: placeholder,
+					spellCheck: false,
+					autoComplete: 'off',
+					'data-pref-key': field,
+					onFocus: () => {
+						editingCmdRef.current = field;
+					},
+					onChange: (event) => setValue(event.target.value),
+					onBlur: (event) => {
+						editingCmdRef.current = null;
+						commitCommand(field, event.target.value);
+					},
+					onKeyDown: (event) => {
+						if (event.key === 'Enter') {
+							event.preventDefault();
+							editingCmdRef.current = null;
+							commitCommand(field, event.currentTarget.value);
+						}
+					},
+				})
+			);
+
+		const workspaceGroup = h(
+			'div',
+			{ className: 'lg-settings-utility lg-settings-group' },
+			h(
+				'div',
+				{ className: 'lg-settings-utilityRow lg-settings-groupRow' },
 				h('span', { className: 'lg-settings-utilityGlyph', 'aria-hidden': 'true' }, '工'),
 				h(
 					'span',
@@ -401,7 +412,9 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 					},
 					h('span', { className: 'lg-settings-knob' })
 				)
-			)
+			),
+			commandRow('lg-settings-tapd-cmd', 'TAPD CLI 命令', 'tapdCommand', tapdCommand, setTapdCommand, 'tapd'),
+			commandRow('lg-settings-wecom-cmd', '企微 CLI 命令', 'wecomCommand', wecomCommand, setWecomCommand, 'wecom-cli')
 		);
 
 		const modelList = () => {
@@ -422,9 +435,7 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 					h('p', { className: 'lg-settings-empty' }, '该供应商已不可用。')
 				);
 			}
-			const saved = chosen(selection, current.id);
-			const entry = draft === null ? saved : draft.value;
-			const dirty = draft === null ? false : !sameEntry(draft.value, saved);
+			const entry = chosen(selection, current.id);
 			const selectedCount = entry === undefined ? current.models.length : entry.length;
 			const rows =
 				current.models.length === 0
@@ -432,11 +443,11 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 					: h(
 							'ul',
 							{ className: 'lg-settings-modelList' },
-							current.models.map((model, index) => {
+							current.models.map((model) => {
 								const on = entry === undefined || entry.indexOf(model.id) >= 0;
 								return h(
 									'li',
-									{ className: 'lg-settings-model', key: model.id, style: { '--lg-row-index': index } },
+									{ className: 'lg-settings-model', key: model.id },
 									h(
 										'button',
 										{
@@ -446,7 +457,7 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 											'aria-checked': on ? 'true' : 'false',
 											'aria-label': model.name,
 											'data-on': on ? 'true' : 'false',
-											onClick: () => toggleModelDraft(model.id, entry),
+											onClick: () => toggleModel(model.id, entry),
 										},
 										h('span', { className: 'lg-settings-checkMark', 'aria-hidden': 'true' }, on ? '✓' : ''),
 										h('span', { className: 'lg-settings-modelName' }, model.name)
@@ -462,7 +473,7 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 					{ className: 'lg-settings-viewHead' },
 					h(
 						'button',
-						{ type: 'button', className: 'lg-settings-back', onClick: closeModels, 'aria-label': '返回供应商列表（不保存）' },
+						{ type: 'button', className: 'lg-settings-back', onClick: closeModels, 'aria-label': '返回供应商列表' },
 						h('span', { className: 'lg-settings-backMark', 'aria-hidden': 'true' }, '‹'),
 						'供应商'
 					),
@@ -474,9 +485,6 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 					h('span', { className: 'lg-settings-glyph', 'aria-hidden': 'true' }, (current.name.trim() || '?').slice(0, 1)),
 					h('span', { className: 'lg-settings-name' }, current.name)
 				),
-				/* Every check and bulk button edits the local draft only — no host
-				   round trip, nothing to wait for. 保存 writes the confirmed draft
-				   once and returns; leaving any other way discards the draft. */
 				h(
 					'div',
 					{ className: 'lg-settings-viewTools' },
@@ -488,9 +496,10 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 									{
 										type: 'button',
 										className: 'lg-settings-tool',
+										key: 'all',
 										disabled: entry === undefined,
 										'aria-label': '全选 ' + current.name + ' 的全部模型',
-										onClick: selectAllDraft,
+										onClick: selectAllModels,
 									},
 									'全选'
 								),
@@ -499,9 +508,10 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 									{
 										type: 'button',
 										className: 'lg-settings-tool',
+										key: 'none',
 										disabled: entry !== undefined && entry.length === 0,
 										'aria-label': '全不选 ' + current.name + ' 的模型',
-										onClick: selectNoDraft,
+										onClick: selectNoModels,
 									},
 									'全不选'
 								),
@@ -510,32 +520,21 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 									{
 										type: 'button',
 										className: 'lg-settings-tool',
+										key: 'invert',
 										'aria-label': '反选 ' + current.name + ' 的模型',
-										onClick: () => invertDraft(entry),
+										onClick: () => invertModels(entry),
 									},
 									'反选'
 								),
-							],
-					h('span', { className: 'lg-settings-toolsSpace', 'aria-hidden': 'true' }),
-					h(
-						'button',
-						{
-							type: 'button',
-							className: 'lg-settings-tool lg-settings-toolSave',
-							'aria-label': '保存并返回供应商列表',
-							'data-dirty': dirty ? 'true' : 'false',
-							onClick: saveModels,
-						},
-						'保存'
-					)
+							]
 				),
 				rows,
 				h(
 					'p',
 					{ className: 'lg-settings-viewHint' },
 					entry === undefined
-						? '未单独挑选时，这个供应商的全部模型都会出现在选择器里；改动点保存后生效。'
-						: '只有勾选的模型会出现在选择器里，当前正在使用的模型始终可见；改动点保存后生效。'
+						? '未单独挑选时，这个供应商的全部模型都会出现在选择器里；改动立即生效。'
+						: '只有勾选的模型会出现在选择器里，当前正在使用的模型始终可见；改动立即生效。'
 				)
 			);
 		};
@@ -551,13 +550,10 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 						key: 'list',
 						'data-lg-direction': directionRef.current === 'back' ? 'back' : undefined,
 					},
-					list.map((provider, index) => {
+					list.map((provider) => {
 						const on = pinned.indexOf(provider.id) >= 0;
 						const entry = chosen(selection, provider.id);
 						const every = allChosen(selection, provider);
-						/* At the limit an unchecked switch cannot do anything. Saying
-						   so is the difference between a control that refuses and a
-						   control that appears broken. */
 						const blocked = !on && full;
 						const note = !on
 							? provider.models.length + ' 个模型'
@@ -570,7 +566,6 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 								className: 'lg-settings-row',
 								key: provider.id,
 								'data-provider-id': provider.id,
-								style: { '--lg-row-index': index },
 								'data-on': on ? 'true' : 'false',
 								'data-blocked': blocked ? 'true' : 'false',
 							},
@@ -580,23 +575,6 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 								{ className: 'lg-settings-copy' },
 								h('span', { className: 'lg-settings-name' }, provider.name),
 								h('span', { className: 'lg-settings-note' }, note)
-							),
-							/* A provider that is not in the quick list has no list to
-							   configure: its choice is kept, not offered. */
-							h(
-								'button',
-								{
-									type: 'button',
-									className: 'lg-settings-modelDoor',
-									'aria-label': provider.name + ' 的模型',
-									'aria-disabled': on ? 'false' : 'true',
-									disabled: !on,
-									'data-on': on ? 'true' : 'false',
-									onClick: (event) => {
-										if (on) openModels(provider, event.currentTarget);
-									},
-								},
-								h('span', { className: 'lg-settings-modelDoorMark', 'aria-hidden': 'true' }, '›')
 							),
 							h(
 								'button',
@@ -612,6 +590,21 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 									onClick: () => toggleProvider(provider.id),
 								},
 								h('span', { className: 'lg-settings-knob' })
+							),
+							h(
+								'button',
+								{
+									type: 'button',
+									className: 'lg-settings-modelDoor',
+									'aria-label': provider.name + ' 的模型',
+									'aria-disabled': on ? 'false' : 'true',
+									disabled: !on,
+									'data-on': on ? 'true' : 'false',
+									onClick: () => {
+										if (on) openModels(provider);
+									},
+								},
+								h('span', { className: 'lg-settings-modelDoorMark', 'aria-hidden': 'true' }, '›')
 							)
 						);
 					})
@@ -638,13 +631,13 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 		return h(
 			'div',
 			{ className: 'lg-settings' },
-			workspaceRow,
+			workspaceGroup,
 			view === null
 				? h(
 						'div',
 						{ className: 'lg-settings-head' },
 						h('h2', { className: 'lg-settings-title', tabIndex: -1 }, '快捷供应商'),
-						meter
+						counter
 					)
 				: null,
 			view === null
@@ -655,15 +648,9 @@ function createSettingsSection(require, ctx, catalog, prefs, shared) {
 						'一个都不勾选时，选择器会列出全部供应商。'
 					)
 				: null,
-			/* The board is the page's one material object: a lit pane that the rows
-			   sit ON, not a second card around a card. `lg-settings-glow` is the
-			   light field painted INSIDE the pane's footprint — backdrop-filter has
-			   nothing to frost on a white settings sheet, so the page supplies the
-			   colour it refracts. */
 			h(
 				'div',
 				{ className: 'lg-settings-stage' },
-				h('div', { className: 'lg-settings-glow', 'aria-hidden': 'true' }),
 				h('div', { className: 'lg-settings-board', ref: boardRef }, board())
 			)
 		);

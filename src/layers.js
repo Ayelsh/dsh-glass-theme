@@ -130,6 +130,9 @@ function createLayers() {
 		if (entry === null) return;
 		if (event.key === 'Escape') {
 			if (event.defaultPrevented) return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
 			/* Only the top layer sees the gesture; everything below keeps its
 			 * state. The component decides what "dismiss" means. */
 			entry.onDismiss({ reason: 'escape', event });

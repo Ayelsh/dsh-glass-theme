@@ -82,7 +82,7 @@ const routes = () => {
 			map.set('/src/catalog.js', [Buffer.from(`window.__lgCatalog = (${readFileSync(file, 'utf8')});`), 'text/javascript']);
 		}
 	}
-	for (const name of ['tokens', 'base', 'picker', 'stats', 'settings-section', 'workspace', 'motion']) {
+	for (const name of ['tokens', 'base', 'overlays', 'picker', 'stats', 'settings-section', 'workspace', 'motion']) {
 		const file = join(root, `src/css/${name}.css`);
 		if (existsSync(file)) map.set(`/src/css/${name}.css`, serve(file, 'text/css'));
 	}
@@ -99,6 +99,8 @@ const pageHtml = (names) => `<!doctype html>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/css/tokens.css">
 <link rel="stylesheet" href="/src/css/base.css">
+<link rel="stylesheet" href="/src/css/picker.css">
+<link rel="stylesheet" href="/src/css/overlays.css">
 <link rel="stylesheet" href="/src/css/workspace.css">
 <link rel="stylesheet" href="/src/css/motion.css">
 <style>
@@ -149,7 +151,7 @@ const pageHtml = (names) => `<!doctype html>
 				for (const coordinator of window.__lgLayers.splice(0)) {
 					try { coordinator.release(); } catch (e) { /* already torn down */ }
 				}
-				for (const node of document.querySelectorAll('.fixture-layer, .fixture-scrim, .fixture-workspace-slot, .fixture-settings-slot')) node.remove();
+				for (const node of document.querySelectorAll('.fixture-layer, .fixture-scrim, .fixture-workspace-slot, .fixture-settings-slot, [data-slot="main"].fixture-workspace-host, .lgws-dialogScrim')) node.remove();
 				document.querySelectorAll('[data-lg-picker-host]').forEach((n) => n.removeAttribute('data-lg-picker-host'));
 				document.documentElement.removeAttribute('data-lg-stats');
 			};
@@ -169,7 +171,7 @@ const pageHtml = (names) => `<!doctype html>
 				] },
 			];
 			window.__lgMountPicker = () => {
-				const snap = { current: null, routable: true, groups: [], failures: {}, status: 'loading', pending: true, error: null };
+				let snap = { current: null, routable: true, groups: [], failures: {}, status: 'loading', pending: true, error: null };
 				const listeners = new Set();
 				const calls = { select: [] };
 				const behavior = { select: () => ({ ok: true }) };
@@ -178,7 +180,7 @@ const pageHtml = (names) => `<!doctype html>
 					load: () => {},
 					select: (selection) => { calls.select.push(selection); return behavior.select(selection); },
 				};
-				directory.__publish = (patch) => { Object.assign(snap, patch); for (const fn of Array.from(listeners)) fn(); };
+				directory.__publish = (patch) => { snap = Object.assign({}, snap, patch); for (const fn of Array.from(listeners)) fn(); };
 				directory.__calls = calls;
 				directory.__behavior = behavior;
 				directory.__snapshot = () => snap;
@@ -232,24 +234,88 @@ const pageHtml = (names) => `<!doctype html>
 				return { layers, stop };
 			};
 			window.__lgMountWorkspace = (options = {}) => {
-				const listeners = new Set();
-				const ctx = {
-					get(name) {
-						if (name === 'slots') {
-							return {
-								register: (slotName, component) => {
-									const container = document.createElement('div');
-									container.className = 'fixture-workspace-slot';
-									document.body.appendChild(container);
-									const root = window.ReactDOM.createRoot(container);
-									root.render(window.React.createElement(component));
-									return () => {
-										root.unmount();
-										container.remove();
-									};
-								},
+				const slotHost = document.createElement('div');
+				slotHost.setAttribute('data-slot', 'main');
+				slotHost.className = 'fixture-workspace-host';
+				document.body.appendChild(slotHost);
+
+				/* Script local same-origin fixture endpoints so real WorkspacePanel
+				   renders projects, bugs, workflows, and transitions completely offline. */
+				window.__lgResponses['GET /dsh-glass-theme/ws/status'] = {
+					ok: true,
+					clis: {
+						tapd: {
+							available: true,
+							command: 'tapd',
+							auth: { state: 'authorized', workspace: { state: 'configured', id: '1001', name: 'Alpha Space' } },
+						},
+						wecom: { available: false, command: 'wecom-cli', auth: { state: 'unauthenticated' } },
+					},
+				};
+				const baseFetch = window.fetch;
+				window.fetch = function (input, init) {
+					const url = typeof input === 'string' ? input : (input && input.url) || '';
+					const path = (() => { try { return new URL(url, location.href).pathname; } catch (e) { return String(url); } })();
+					if (path === '/dsh-glass-theme/ws/run') {
+						calls.push({ url: String(url), method: 'POST', foreign: false });
+						let body = {};
+						try { body = JSON.parse((init && init.body) || '{}'); } catch (e) {}
+						const args = Array.isArray(body.args) ? body.args : [];
+						let value = { items: [] };
+						if (args[0] === 'workspace' && args[1] === 'list') {
+							value = { items: [{ id: '1001', name: 'Alpha Space' }, { id: '1002', name: 'Beta Space' }] };
+						} else if (args[0] === 'bug' && args[1] === 'todo') {
+							value = {
+								items: [
+									{ id: '9001', title: 'Hosted Workspace Bug', status: 'developing', severity: 'high', current_owner: '张三', created: '2026-12-01' },
+									{ id: '9002', title: 'Second Bug Item', status: 'testing', severity: 'normal', current_owner: '李四', created: '2026-12-02' },
+								],
 							};
+						} else if (args[0] === 'story' && args[1] === 'todo') {
+							value = { items: [{ id: '8001', title: 'Story Sample', status: 'planning', workitem_type_id: '11' }] };
+						} else if (args[0] === 'task' && args[1] === 'todo') {
+							value = { items: [] };
+						} else if (args[0] === 'workitem-type' && args[1] === 'list') {
+							value = [{ id: '1', entity_type: 'bug', english_name: 'Bug', name: '缺陷' }, { id: '11', entity_type: 'story', english_name: 'Story', name: '需求' }];
+						} else if (args[0] === 'workflow' && args[1] === 'status-map') {
+							value = { developing: '开发中', testing: '测试中', resolved: '已解决', closed: '已关闭' };
+						} else if (args[0] === 'bug' && args[1] === 'show') {
+							value = { bug: { id: '9001', title: 'Hosted Workspace Bug', status: 'developing', description: '<p>Detail body</p>' } };
+						} else if (args[0] === 'bug' && args[1] === 'update') {
+							value = { ok: true };
 						}
+						return Promise.resolve(new Response(JSON.stringify({ ok: true, exitCode: 0, timedOut: false, durationMs: 2, stdout: { json: true, value }, stderr: '' }), { status: 200, headers: { 'content-type': 'application/json' } }));
+					}
+					if (path === '/dsh-glass-theme/ws/login') {
+						calls.push({ url: String(url), method: 'POST', foreign: false });
+						return Promise.resolve(new Response(JSON.stringify({ ok: true, phase: 'authorized' }), { status: 200, headers: { 'content-type': 'application/json' } }));
+					}
+					return baseFetch.call(this, input, init);
+				};
+
+				const unmountFns = [];
+				const slotsApi = {
+					inject: (_slotName, cb) => cb(),
+					register: (meta, component) => {
+						const slotName = typeof meta === 'string' ? meta : meta && meta.name;
+						if (slotName !== 'main') return () => {};
+						const container = document.createElement('div');
+						container.className = 'fixture-workspace-slot';
+						slotHost.appendChild(container);
+						const root = window.ReactDOM.createRoot(container);
+						root.render(window.React.createElement(component));
+						const stop = () => {
+							root.unmount();
+							container.remove();
+						};
+						unmountFns.push(stop);
+						return stop;
+					},
+				};
+				const ctx = {
+					slots: slotsApi,
+					get(name) {
+						if (name === 'slots') return slotsApi;
 						throw new Error('service absent: ' + name);
 					},
 				};
@@ -261,7 +327,16 @@ const pageHtml = (names) => `<!doctype html>
 				const layers = options.layers || createLayers();
 				window.__lgLayers.push(layers);
 				const workspace = createWorkspace(requireShim, ctx, window.__lgCatalog, { layers });
-				return { workspace, layers };
+				const reg = workspace.register();
+				if (reg && typeof reg.start === 'function') reg.start();
+				const stopAll = () => {
+					if (reg && typeof reg.stop === 'function') reg.stop();
+					for (const fn of unmountFns.splice(0)) fn();
+					slotHost.remove();
+					window.fetch = baseFetch;
+				};
+				window.__lgSeats.push(stopAll);
+				return { workspace, layers, slotHost, stop: stopAll };
 			};
 			window.__lgMountSettings = (options = {}) => {
 				const initialGroups = options.groups || [
@@ -311,12 +386,18 @@ const pageHtml = (names) => `<!doctype html>
 					throw new Error('unexpected module: ' + name);
 				};
 				let currentSelection = options.selection || { providers: ['prov-a'], models: {} };
+				const scalarPrefs = Object.assign({ workspaceView: true, tapdCommand: '', wecomCommand: '' }, options.prefs || {});
 				const prefListeners = new Set();
 				const commits = [];
+				const sets = [];
 				const prefs = {
 					selection: () => currentSelection,
-					get: (key) => (options.prefs ? options.prefs[key] : true),
-					set: () => {},
+					get: (key) => scalarPrefs[key],
+					set: (key, val) => {
+						sets.push({ key, val });
+						scalarPrefs[key] = val;
+						for (const fn of Array.from(prefListeners)) fn();
+					},
 					subscribe: (fn) => { prefListeners.add(fn); return () => prefListeners.delete(fn); },
 					commit: (next, liveIds) => {
 						commits.push({ next, liveIds });
@@ -337,6 +418,7 @@ const pageHtml = (names) => `<!doctype html>
 				return {
 					container,
 					commits,
+					sets,
 					layers,
 					stop,
 					getSelection: () => currentSelection,
@@ -500,10 +582,23 @@ const scenarios = async (page) => {
 		`const layers = createLayers();
 		window.__lgLayers.push(layers);
 		const seen = [];
-		const modal = layers.acquire({ owner: 'modal', kind: 'modal', surface: ${layer('l-modal-esc')}, onDismiss: (info) => seen.push(info.reason) });
-		${keydown('Escape')}
-		if (seen.join(',') !== 'escape') return { ok: false, note: seen.join(',') };
+		const hostCalls = [];
+		const surface = ${layer('l-modal-esc')};
+		const inside = surface.querySelector('[data-x="1"]');
+		const onDocEscape = (e) => { if (e.key === 'Escape') hostCalls.push('doc'); };
+		const onSurfaceEscape = (e) => { if (e.key === 'Escape') hostCalls.push('surface'); };
+		document.addEventListener('keydown', onDocEscape);
+		surface.addEventListener('keydown', onSurfaceEscape);
+		const modal = layers.acquire({ owner: 'modal', kind: 'modal', surface, onDismiss: (info) => seen.push(info.reason) });
+		inside.focus();
+		const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		inside.dispatchEvent(esc);
+		document.removeEventListener('keydown', onDocEscape);
+		surface.removeEventListener('keydown', onSurfaceEscape);
 		modal.dispose({ focus: false });
+		if (seen.join(',') !== 'escape') return { ok: false, note: seen.join(',') };
+		if (!esc.defaultPrevented) return { ok: false, note: 'Escape defaultPrevented was false' };
+		if (hostCalls.length !== 0) return { ok: false, note: 'Escape leaked to host listeners: ' + hostCalls.join(',') };
 		return { ok: true };`,
 	);
 
@@ -626,7 +721,7 @@ const scenarios = async (page) => {
 
 	await check(
 		page,
-		'picker: Escape closes the all-providers card first, one layer per press',
+		'picker: single-frame push/pop navigation, Escape pop-back, and 1-click outside dismiss',
 		`window.localStorage.setItem('dsh-glass-theme:quick-providers', JSON.stringify({ providers: ['prov-a'], models: {} }));
 		const m = window.__lgMountPicker();
 		m.directory.__publish({ status: 'ready', pending: false, error: null, groups: window.__lgPickerGroups, current: { provider: 'prov-a', model: 'shared' } });
@@ -638,17 +733,41 @@ const scenarios = async (page) => {
 		if (more === null) return { ok: false, note: 'all-providers opener missing (quick list not picked up)' };
 		more.click();
 		await new Promise((r) => setTimeout(r, 90));
-		if (document.querySelector('.lg-picker-card-all') === null) return { ok: false, note: 'all-providers card did not open' };
-		if (document.querySelector('.lg-picker-card') === null) return { ok: false, note: 'main card closed under the child' };
+		const cards = document.querySelectorAll('.lg-picker-card');
+		if (cards.length !== 1) return { ok: false, note: 'expected single .lg-picker-card, saw ' + cards.length };
+		const card = cards[0];
+		if (card.getAttribute('data-lg-view') !== 'all') return { ok: false, note: 'card did not push into all view' };
+		const back = card.querySelector('.lg-picker-back');
+		if (back === null || back.textContent.indexOf('‹ 快捷供应商') < 0) return { ok: false, note: 'missing ‹ 快捷供应商 back button' };
+		let leaked = 0;
+		const onDocEsc = (e) => { if (e.key === 'Escape') leaked += 1; };
+		document.addEventListener('keydown', onDocEsc);
+		${keydown('Escape')}
+		await new Promise((r) => setTimeout(r, 90));
+		document.removeEventListener('keydown', onDocEsc);
+		if (leaked !== 0) return { ok: false, note: 'Escape leaked past picker to host (' + leaked + ')' };
+		if (document.querySelector('.lg-picker-card') === null || card.getAttribute('data-lg-view') !== 'main') {
+			return { ok: false, note: 'Escape did not pop back to main view' };
+		}
+		if (document.activeElement !== document.querySelector('.lg-picker-more')) {
+			return { ok: false, note: 'Escape pop-back did not restore focus to opener' };
+		}
 		${keydown('Escape')}
 		await new Promise((r) => setTimeout(r, 60));
-		if (document.querySelector('.lg-picker-card-all') !== null) return { ok: false, note: 'Escape closed more than the top card' };
-		if (document.querySelector('.lg-picker-card') === null) return { ok: false, note: 'Escape leaked past the top card' };
-		if (document.activeElement !== more) return { ok: false, note: 'Escape did not return to the child opener' };
-		${keydown('Escape')}
+		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'second Escape left card open' };
+		if (document.activeElement !== trigger) return { ok: false, note: 'second Escape did not return to trigger' };
+		/* One outside click from pushed all-providers view dismisses entire card cleanly */
+		trigger.click();
+		await new Promise((r) => setTimeout(r, 90));
+		document.querySelector('.lg-picker-more').click();
+		await new Promise((r) => setTimeout(r, 90));
+		if (document.querySelector('.lg-picker-card').getAttribute('data-lg-view') !== 'all') return { ok: false, note: 're-push failed' };
+		const outside = document.getElementById('bg-a');
+		outside.focus();
+		outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await new Promise((r) => setTimeout(r, 60));
-		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'second Escape left the main card open' };
-		if (document.activeElement !== trigger) return { ok: false, note: 'second Escape did not return to the trigger' };
+		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'one outside click from all view failed to close picker' };
+		if (document.activeElement !== outside) return { ok: false, note: 'outside dismissal from all view stole focus' };
 		window.localStorage.removeItem('dsh-glass-theme:quick-providers');
 		return { ok: true };`,
 	);
@@ -667,19 +786,18 @@ const scenarios = async (page) => {
 		const more = document.querySelector('.lg-picker-more');
 		more.click();
 		await new Promise((r) => setTimeout(r, 90));
-		const allCard = document.querySelector('.lg-picker-card-all');
-		if (allCard === null) return { ok: false, note: 'all-providers card did not open' };
-		const row = allCard.querySelector('button');
-		if (row === null) return { ok: false, note: 'no model row in the all-providers card' };
+		const allCard = document.querySelector('.lg-picker-card[data-lg-view="all"]');
+		if (allCard === null) return { ok: false, note: 'all-providers view did not open' };
+		const row = allCard.querySelector('.lg-picker-option');
+		if (row === null) return { ok: false, note: 'no model row in all view' };
 		row.click();
-		/* The user dismisses the card BEFORE the command resolves. */
-		${keydown('Escape')}
+		/* User dismisses the entire card via outside press BEFORE command resolves. */
+		document.getElementById('bg-a').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await new Promise((r) => setTimeout(r, 400));
-		if (document.querySelector('.lg-picker-card-all') !== null) return { ok: false, note: 'dismissed card reopened on completion' };
-		/* A matching projection later changes nothing either. */
+		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'dismissed card reopened on completion' };
 		m.directory.__publish({ current: { provider: 'prov-a', model: 'a-2' } });
 		await new Promise((r) => setTimeout(r, 120));
-		if (document.querySelector('.lg-picker-card-all') !== null) return { ok: false, note: 'late projection reopened the dismissed card' };
+		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'late projection reopened the dismissed card' };
 		window.localStorage.removeItem('dsh-glass-theme:quick-providers');
 		return { ok: true };`,
 	);
@@ -691,12 +809,18 @@ const scenarios = async (page) => {
 		await new Promise((r) => setTimeout(r, 120));
 		const trig = document.querySelector('.lg-stats-trigger');
 		if (trig === null) return { ok: false, note: 'stats trigger missing' };
+		document.documentElement.dataset.lgInput = 'keyboard';
 		trig.focus();
 		trig.click();
 		await new Promise((r) => setTimeout(r, 90));
 		const panel = document.querySelector('.lg-stats-panel');
 		if (panel === null) return { ok: false, note: 'panel did not open' };
-		if (document.activeElement !== panel) return { ok: false, note: 'focus did not enter the panel' };
+		if (!panel.contains(document.activeElement) || document.activeElement === panel) {
+			return { ok: false, note: 'focus did not land on internal semantic target inside panel' };
+		}
+		if (getComputedStyle(panel).outlineStyle !== 'none') {
+			return { ok: false, note: 'stats panel drew focus outline: ' + getComputedStyle(panel).outlineStyle };
+		}
 		const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
 		document.dispatchEvent(tabEvent);
 		if (tabEvent.defaultPrevented) return { ok: false, note: 'nonmodal panel trapped Tab' };
@@ -718,40 +842,99 @@ const scenarios = async (page) => {
 
 	await check(
 		page,
-		'picker: listbox combobox navigation, active descendant, Enter selection, effort radiogroup',
-		`const m = window.__lgMountPicker();
-		m.directory.__publish({ status: 'ready', pending: false, error: null, groups: window.__lgPickerGroups, current: { provider: 'prov-a', model: 'shared', reasoningEffort: 'low' } });
+		'picker: listbox combobox navigation, hover sync, global primary search, 6-level effort bar, no-effort auto-dismiss',
+		`window.localStorage.setItem('dsh-glass-theme:quick-providers', JSON.stringify({ providers: ['prov-a'], models: {} }));
+		const sixLevels = [
+			{ id: 'off', name: 'off' },
+			{ id: 'low', name: 'low' },
+			{ id: 'medium', name: 'medium' },
+			{ id: 'high', name: 'high' },
+			{ id: 'xhigh', name: 'xhigh' },
+			{ id: 'max', name: 'max' },
+		];
+		const groupsWithSix = [
+			{ id: 'prov-a', name: '甲供应商', models: [
+				{ id: 'shared', name: 'Shared Model', reasoning: { efforts: sixLevels, defaultEffort: 'high' } },
+				{ id: 'a-2', name: 'Alpha Two' },
+			] },
+			window.__lgPickerGroups[1],
+		];
+		const m = window.__lgMountPicker();
+		m.directory.__publish({ status: 'ready', pending: false, error: null, groups: groupsWithSix, current: { provider: 'prov-a', model: 'shared', reasoningEffort: 'low' } });
 		await new Promise((r) => setTimeout(r, 140));
 		const trigger = document.querySelector('.lg-picker-trigger');
 		if (trigger === null) return { ok: false, note: 'trigger missing' };
 		trigger.focus();
 		trigger.click();
-		await new Promise((r) => setTimeout(r, 60));
+		await new Promise((r) => setTimeout(r, 90));
+		const card = document.querySelector('.lg-picker-card');
 		const input = document.querySelector('.lg-picker-search input');
-		if (input === null) return { ok: false, note: 'search input missing' };
-		if (input.getAttribute('role') !== 'combobox') return { ok: false, note: 'input role != combobox' };
-		if (input.getAttribute('aria-expanded') !== 'true') return { ok: false, note: 'aria-expanded != true' };
-		const list = document.querySelector('.lg-picker-body[role="listbox"]');
-		if (list === null) return { ok: false, note: 'listbox missing' };
-
-		// ArrowDown should move active descendant to first option
-		input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
-		await new Promise((r) => setTimeout(r, 30));
-		const actId = input.getAttribute('aria-activedescendant');
-		if (!actId) return { ok: false, note: 'aria-activedescendant not set after ArrowDown' };
-		const actOpt = document.getElementById(actId);
-		if (!actOpt || actOpt.getAttribute('data-lg-active') !== 'true') {
-			return { ok: false, note: 'option element missing data-lg-active' };
+		if (!card || !input) return { ok: false, note: 'card or input missing' };
+		if (input.getAttribute('role') !== 'combobox' || input.getAttribute('aria-expanded') !== 'true') {
+			return { ok: false, note: 'combobox aria attributes wrong' };
 		}
+		// Default index 0 highlight on open
+		if (input.getAttribute('aria-activedescendant') !== 'lg-picker-opt-0') {
+			return { ok: false, note: 'expected default activedescendant lg-picker-opt-0, got ' + input.getAttribute('aria-activedescendant') };
+		}
+		const opt0 = document.getElementById('lg-picker-opt-0');
+		if (!opt0 || opt0.getAttribute('data-lg-active') !== 'true') return { ok: false, note: 'index 0 not highlighted by default' };
 
-		// Effort radiogroup arrows
-		const radios = Array.from(document.querySelectorAll('.lg-picker-seg button[role="radio"]'));
-		if (radios.length < 2) return { ok: false, note: 'expected effort radios, got ' + radios.length };
+		// Card-level ArrowDown -> opt-1, Home -> opt-0, End -> opt-1, Hover -> opt-0
+		card.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 30));
+		if (input.getAttribute('aria-activedescendant') !== 'lg-picker-opt-1') {
+			return { ok: false, note: 'card ArrowDown did not advance to opt-1' };
+		}
+		card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 30));
+		if (input.getAttribute('aria-activedescendant') !== 'lg-picker-opt-0') return { ok: false, note: 'Home did not jump to opt-0' };
+		card.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 30));
+		if (input.getAttribute('aria-activedescendant') !== 'lg-picker-opt-1') return { ok: false, note: 'End did not jump to last' };
+		opt0.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+		await new Promise((r) => setTimeout(r, 30));
+		if (input.getAttribute('aria-activedescendant') !== 'lg-picker-opt-0') return { ok: false, note: 'hover did not sync active row to opt-0' };
+
+		// Effort footer bar below list & 6-level clean fit
+		const body = card.querySelector('.lg-picker-body');
+		const effortBar = card.querySelector('.lg-picker-effort-bar');
+		if (!body || !effortBar) return { ok: false, note: 'missing body or labeled effort bar' };
+		if (effortBar.textContent.indexOf('思考强度') < 0) return { ok: false, note: 'effort bar missing 思考强度 label' };
+		const bodyRect = body.getBoundingClientRect();
+		const barRect = effortBar.getBoundingClientRect();
+		if (barRect.top < bodyRect.bottom - 1) return { ok: false, note: 'effort bar not positioned below model list' };
+		const seg = card.querySelector('.lg-picker-seg');
+		const radios = Array.from(seg.querySelectorAll('button[role="radio"]'));
+		if (radios.length !== 6) return { ok: false, note: 'expected 6 effort radios, got ' + radios.length };
+		if (seg.scrollWidth > seg.clientWidth + 1) return { ok: false, note: '6-level effort seg overflowed horizontally' };
 		radios[0].focus();
 		radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
 		await new Promise((r) => setTimeout(r, 30));
-		if (m.directory.__calls.length === 0) return { ok: false, note: 'ArrowRight in radiogroup did not invoke select' };
+		if (m.directory.__calls.select.length === 0) return { ok: false, note: 'ArrowRight in 6-level radiogroup did not invoke select' };
 
+		// Primary search finds unpinned provider matches under 其他供应商 & Enter auto-dismisses on no-effort confirm
+		input.focus();
+		const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+		setter.call(input, 'Beta');
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await new Promise((r) => setTimeout(r, 60));
+		const otherGroup = card.querySelector('[data-lg-group="other"]');
+		if (!otherGroup || otherGroup.textContent.indexOf('其他供应商') < 0 || otherGroup.textContent.indexOf('Beta Two') < 0) {
+			return { ok: false, note: 'global primary search missing 其他供应商 unpinned match' };
+		}
+		card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 30));
+		const lastPick = m.directory.__calls.select[m.directory.__calls.select.length - 1];
+		if (!lastPick || lastPick.provider !== 'prov-b' || lastPick.model !== 'b-2') {
+			return { ok: false, note: 'Enter did not select prov-b/b-2, saw ' + JSON.stringify(lastPick) };
+		}
+		m.directory.__publish({ current: { provider: 'prov-b', model: 'b-2' } });
+		await new Promise((r) => setTimeout(r, 90));
+		if (document.querySelector('.lg-picker-card') !== null) return { ok: false, note: 'no-effort confirmed pick did not auto-dismiss card' };
+		if (document.activeElement !== trigger) return { ok: false, note: 'auto-dismiss did not return focus to trigger' };
+
+		window.localStorage.removeItem('dsh-glass-theme:quick-providers');
 		return { ok: true };`,
 	);
 
@@ -863,11 +1046,32 @@ const scenarios = async (page) => {
 
 	await check(
 		page,
-		'settings: drill-down entry focus, discard/save focus restoration, provider disappearance fallback',
+		'settings: drill-down entry focus, immediate-apply persistence, command overrides, back restoration & disappearance fallback',
 		`const m = window.__lgMountSettings({ selection: { providers: ['prov-a'], models: {} } });
 		await new Promise((r) => setTimeout(r, 140));
 
 		const slot = m.container;
+		// 0. Check tapdCommand / wecomCommand override inputs persist via prefs.set
+		const tapdInput = slot.querySelector('input[data-pref-key="tapdCommand"]');
+		const wecomInput = slot.querySelector('input[data-pref-key="wecomCommand"]');
+		if (!tapdInput || !wecomInput) return { ok: false, note: 'command override inputs missing' };
+		const valSet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+		tapdInput.focus();
+		valSet.call(tapdInput, '/usr/local/bin/tapd-custom');
+		tapdInput.dispatchEvent(new Event('input', { bubbles: true }));
+		tapdInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		wecomInput.focus();
+		valSet.call(wecomInput, '/opt/wecom-cli');
+		wecomInput.dispatchEvent(new Event('input', { bubbles: true }));
+		wecomInput.blur();
+		await new Promise((r) => setTimeout(r, 40));
+		if (!m.sets.some((s) => s.key === 'tapdCommand' && s.val === '/usr/local/bin/tapd-custom')) {
+			return { ok: false, note: 'tapdCommand override not saved via prefs.set: ' + JSON.stringify(m.sets) };
+		}
+		if (!m.sets.some((s) => s.key === 'wecomCommand' && s.val === '/opt/wecom-cli')) {
+			return { ok: false, note: 'wecomCommand override not saved via prefs.set: ' + JSON.stringify(m.sets) };
+		}
+
 		const rowA = slot.querySelector('li.lg-settings-row[data-provider-id="prov-a"]');
 		if (!rowA) return { ok: false, note: 'prov-a row not found' };
 		const doorA = rowA.querySelector('.lg-settings-modelDoor');
@@ -880,45 +1084,37 @@ const scenarios = async (page) => {
 		const backBtn = slot.querySelector('.lg-settings-back');
 		if (!backBtn) return { ok: false, note: 'back button not found in drill-down' };
 		if (document.activeElement !== backBtn) return { ok: false, note: 'drill-down entry did not focus back button' };
+		if (slot.querySelector('.lg-settings-toolSave') !== null) return { ok: false, note: 'unexpected draft 保存 button present' };
 
-		// 2. Edit draft and discard by clicking back
+		// 2. Checkbox toggle commits IMMEDIATELY via prefs.commit()
 		const check = slot.querySelector('.lg-settings-check');
-		if (check) check.click();
-		await new Promise((r) => setTimeout(r, 30));
+		if (!check) return { ok: false, note: 'model checkbox missing' };
+		check.click();
+		await new Promise((r) => setTimeout(r, 40));
 
+		if (m.commits.length !== 1) return { ok: false, note: 'expected immediate commit on checkbox toggle, got ' + m.commits.length };
+		if (slot.querySelector('.lg-settings-check').getAttribute('aria-checked') !== 'false') {
+			return { ok: false, note: 'checkbox did not reflect committed toggle immediately' };
+		}
+
+		// 3. Returning via back preserves toggled selection and restores focus to prov-a door
 		backBtn.click();
 		await new Promise((r) => setTimeout(r, 60));
 
-		if (m.commits.length !== 0) return { ok: false, note: 'commits made after back discard' };
+		if (m.commits.length !== 1) return { ok: false, note: 'back triggered unexpected commit' };
 		const doorAAfterBack = slot.querySelector('li.lg-settings-row[data-provider-id="prov-a"] .lg-settings-modelDoor');
+		const noteAAfterBack = slot.querySelector('li.lg-settings-row[data-provider-id="prov-a"] .lg-settings-note');
+		if (!noteAAfterBack || noteAAfterBack.textContent.indexOf('1 / 2') < 0) {
+			return { ok: false, note: 'persisted model count not reflected on list after back: ' + (noteAAfterBack && noteAAfterBack.textContent) };
+		}
 		if (document.activeElement !== doorAAfterBack) {
 			return { ok: false, note: 'focus not restored to prov-a control after back; active=' + (document.activeElement && document.activeElement.className) };
 		}
 
-		// 3. Enter drill-down again, edit and save
+		// 4. Enter drill-down, provider disappears from directory, return -> fallback focus
 		doorAAfterBack.click();
 		await new Promise((r) => setTimeout(r, 60));
 
-		const saveBtn = slot.querySelector('.lg-settings-toolSave');
-		if (!saveBtn) return { ok: false, note: 'save button not found' };
-		const check2 = slot.querySelector('.lg-settings-check');
-		if (check2) check2.click();
-		await new Promise((r) => setTimeout(r, 30));
-
-		saveBtn.click();
-		await new Promise((r) => setTimeout(r, 60));
-
-		if (m.commits.length !== 1) return { ok: false, note: 'commit was not called on save' };
-		const doorAAfterSave = slot.querySelector('li.lg-settings-row[data-provider-id="prov-a"] .lg-settings-modelDoor');
-		if (document.activeElement !== doorAAfterSave) {
-			return { ok: false, note: 'focus not restored to prov-a control after save' };
-		}
-
-		// 4. Enter drill-down, provider disappears from directory, return -> fallback focus
-		doorAAfterSave.click();
-		await new Promise((r) => setTimeout(r, 60));
-
-		// Remove prov-a from directory
 		m.setGroups([{ id: 'prov-b', name: '乙供应商', models: [{ id: 'm-b1', name: 'Beta 1' }] }]);
 		await new Promise((r) => setTimeout(r, 60));
 
@@ -926,7 +1122,6 @@ const scenarios = async (page) => {
 		backBtn2.click();
 		await new Promise((r) => setTimeout(r, 60));
 
-		// prov-a row is gone; focus should fall back to settings title or switch
 		const title = slot.querySelector('.lg-settings-title');
 		const anyControl = slot.querySelector('.lg-settings-switch');
 		if (document.activeElement !== title && document.activeElement !== anyControl) {
@@ -1071,6 +1266,26 @@ const scenarios = async (page) => {
 							return { ok: false, note: 'retained inspector under reduced motion display is not none: ' + dummyDisplay };
 						}
 
+						// 6. Reduced-motion completeness: overlays dialogs + cards stop animation and workspace keeps non-1ms opacity fade
+						for (const cls of ['IunAUa_dialog', '_3zXc5G_dialog', '_3zXc5G_createDialog', 'TLFO4W_dialog', 'm2i3Fa_dialog', 'Wsg8iW_dialog', 'guikTG_dialog', 'ZG377q_card']) {
+							const d = document.createElement('div');
+							d.className = cls;
+							document.body.appendChild(d);
+							const anim = getComputedStyle(d).animationName;
+							d.remove();
+							if (anim !== 'none') return { ok: false, note: cls + ' animation not none under reduced motion: ' + anim };
+						}
+						const openInsp = document.createElement('aside');
+						openInsp.className = 'lgwsp-inspector';
+						t.shell.classList.add('lgwsp-has-inspector');
+						t.shell.appendChild(openInsp);
+						const inspCs = getComputedStyle(openInsp);
+						const dur = inspCs.transitionDuration;
+						openInsp.remove();
+						if (dur === '0.001s') {
+							return { ok: false, note: 'workspace inspector still throttled by 1ms override under reduced motion' };
+						}
+
 						return { ok: true };
 					})()`);
 
@@ -1094,6 +1309,130 @@ const scenarios = async (page) => {
 			})()`);
 		}
 	}
+
+	await check(
+		page,
+		'workspace: hosted [data-slot="main"] chrome, 4 tabs, projectMenu keyboard, clean inspector & portalled Dialog inert',
+		`const m = window.__lgMountWorkspace();
+		await new Promise((r) => setTimeout(r, 200));
+
+		const host = m.slotHost;
+		const crash = host.querySelector('.lgws-crashPre');
+		if (crash) return { ok: false, note: 'Workspace crash: ' + crash.textContent };
+		const rail = host.querySelector('.lgwsp-space-rail');
+		if (!rail || getComputedStyle(rail).display !== 'none') {
+			return { ok: false, note: 'space rail not hidden in hosted [data-slot="main"]: rail=' + (rail ? getComputedStyle(rail).display : 'NULL html=' + host.innerHTML.slice(0, 220)) };
+		}
+		const pageEl = host.querySelector('.lgwsp-workspace-page');
+		if (getComputedStyle(pageEl).paddingTop !== '0px') {
+			return { ok: false, note: 'hosted workspace page retained outer padding: ' + getComputedStyle(pageEl).paddingTop };
+		}
+		if (host.querySelector('.lgwsp-row-open') !== null) {
+			return { ok: false, note: 'redundant 查看详情 row button still rendered' };
+		}
+
+		// 4 segmented tabs & no console tab; secondary 执行 CLI trigger opens portalled Dialog
+		const tabs = Array.from(host.querySelectorAll('.lgwsp-segment')).map((el) => el.getAttribute('data-tab-id'));
+		if (tabs.join(',') !== 'overview,bugs,stories,docs') {
+			return { ok: false, note: 'expected 4 segmented tabs, got ' + tabs.join(',') };
+		}
+		const plate = host.querySelector('.lgwsp-segmented-plate');
+		if (!plate || getComputedStyle(plate).transitionProperty !== 'transform') {
+			return { ok: false, note: 'segmented plate transition is not transform-only: ' + (plate && getComputedStyle(plate).transitionProperty) };
+		}
+
+		// Project menu autofocus & keyboard nav (ArrowDown, Escape)
+		const projTrigger = host.querySelector('#projectTrigger');
+		projTrigger.focus();
+		projTrigger.click();
+		await new Promise((r) => setTimeout(r, 90));
+		const menuInput = host.querySelector('.lgwsp-menu-search');
+		if (!menuInput || document.activeElement !== menuInput) {
+			return { ok: false, note: 'projectMenu did not autofocus search input' };
+		}
+		const menuEl = host.querySelector('.lgwsp-project-menu');
+		menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 40));
+		const opts = Array.from(menuEl.querySelectorAll('.lgwsp-menu-option'));
+		if (opts.length < 2 || opts[1].getAttribute('data-lg-active') !== 'true') {
+			return { ok: false, note: 'projectMenu ArrowDown did not highlight second project' };
+		}
+		menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		await new Promise((r) => setTimeout(r, 60));
+		if (host.querySelector('.lgwsp-project-menu') !== null) {
+			return { ok: false, note: 'Escape did not close projectMenu' };
+		}
+
+		// Switch to bugs tab and click Bug #9001 -> clean opaque inspector, single close control, <=1 primary CTA, no 返回列表
+		const bugsTab = host.querySelector('.lgwsp-segment[data-tab-id="bugs"]');
+		if (!bugsTab) return { ok: false, note: 'bugs segmented tab missing' };
+		bugsTab.click();
+		await new Promise((r) => setTimeout(r, 90));
+		if (bugsTab.getAttribute('aria-selected') !== 'true') {
+			return { ok: false, note: 'clicking bugs tab did not set aria-selected=true' };
+		}
+		const rowBtn = host.querySelector('.lgwsp-item-primary');
+		if (!rowBtn) return { ok: false, note: 'no item row rendered' };
+		rowBtn.click();
+		await new Promise((r) => setTimeout(r, 120));
+		const insp = host.querySelector('.lgwsp-inspector');
+		if (!insp) return { ok: false, note: 'inspector did not open' };
+		if (getComputedStyle(insp).backdropFilter !== 'none') {
+			return { ok: false, note: 'desktop inspector must be opaque elevated surface without blur' };
+		}
+		if (insp.textContent.indexOf('返回列表') >= 0) {
+			return { ok: false, note: 'duplicate 返回列表 close button still present in inspector' };
+		}
+		const primaryCtas = Array.from(insp.querySelectorAll('.lgwsp-detail-action:not(.lgwsp-secondary)'));
+		if (primaryCtas.length > 1) {
+			return { ok: false, note: 'competing primary CTAs in inspector: ' + primaryCtas.length };
+		}
+
+		// Open TransitionDialog -> portalled to document.body, siblings inert, current status highlighted, completion state
+		const transBtn = Array.from(insp.querySelectorAll('button')).find((b) => b.textContent === '流转状态');
+		if (!transBtn) return { ok: false, note: '流转状态 button missing' };
+		transBtn.click();
+		await new Promise((r) => setTimeout(r, 120));
+		const scrim = document.body.querySelector(':scope > .lgws-dialogScrim');
+		if (!scrim) return { ok: false, note: 'Dialog was not portalled directly to document.body' };
+		if (!host.inert || !document.getElementById('host-shell').inert) {
+			return { ok: false, note: 'portalled modal Dialog did not mark app siblings inert' };
+		}
+		const currentCell = scrim.querySelector('.lgws-statusCell[aria-current="true"]');
+		if (!currentCell || currentCell.textContent.indexOf('开发中') < 0) {
+			return { ok: false, note: 'TransitionDialog did not highlight active status 开发中' };
+		}
+		const targetCell = Array.from(scrim.querySelectorAll('.lgws-statusCell')).find((c) => c.textContent.indexOf('测试中') >= 0);
+		targetCell.click();
+		await new Promise((r) => setTimeout(r, 120));
+		const doneBtn = scrim.querySelector('button[data-completed="true"]');
+		if (!doneBtn || doneBtn.textContent !== '完成') {
+			return { ok: false, note: 'TransitionDialog did not update dismissal button to 完成 after mutation' };
+		}
+		doneBtn.click();
+		await new Promise((r) => setTimeout(r, 60));
+		if (document.body.querySelector(':scope > .lgws-dialogScrim') !== null) {
+			return { ok: false, note: 'clicking 完成 did not close Dialog' };
+		}
+		if (host.inert) return { ok: false, note: 'inert survived Dialog close' };
+
+		// Secondary 执行 CLI button opens ConsoleDialog
+		const cliBtn = host.querySelector('[data-cli-trigger="true"]');
+		if (!cliBtn) return { ok: false, note: '执行 CLI button missing from unified toolbar' };
+		cliBtn.click();
+		await new Promise((r) => setTimeout(r, 90));
+		const cliDialog = document.body.querySelector(':scope > .lgws-dialogScrim .lgws-dialog');
+		if (!cliDialog || cliDialog.getAttribute('aria-label') !== '执行 CLI') {
+			return { ok: false, note: '执行 CLI modal did not open' };
+		}
+		${keydown('Escape')}
+		await new Promise((r) => setTimeout(r, 60));
+		if (document.body.querySelector(':scope > .lgws-dialogScrim') !== null) {
+			return { ok: false, note: 'Escape did not close 执行 CLI modal' };
+		}
+
+		return { ok: true };`,
+	);
 
 	await check(
 		page,

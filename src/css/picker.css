@@ -72,7 +72,7 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.lg-picker-trigger:focus-visible {
+html[data-lg-input='keyboard'] .lg-picker-trigger:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: 1px;
 }
@@ -90,7 +90,7 @@
   background-color: var(--lg-hairline);
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -142,8 +142,8 @@
   background-color: var(--lg-glass-3);
   background-image: linear-gradient(145deg, var(--lg-edge-top), transparent 46%);
   background-blend-mode: soft-light;
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  backdrop-filter: var(--lg-blur-popover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -151,6 +151,7 @@
     var(--lg-shadow-3);
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
+  outline: none;
   transform-origin: 100% 100%;
   animation: lg-picker-in 240ms var(--lg-ease-spring) both;
 }
@@ -202,7 +203,7 @@
 .lg-picker-search input {
   flex: 1 1 auto;
   min-width: 0;
-  height: 24px;
+  min-height: 28px;
   padding: 0 7px;
   border: none;
   /* Concentric with the card: 18px rim − 9px row padding = 9px. */
@@ -219,7 +220,7 @@
   color: var(--dsw-alias-label-caption);
 }
 
-.lg-picker-search input:focus-visible {
+html[data-lg-input='keyboard'] .lg-picker-search input:focus-visible {
   box-shadow:
     inset 0 0 0 0.5px var(--lg-hairline-strong),
     0 0 0 2px var(--lg-accent-ring);
@@ -256,7 +257,7 @@
 }
 
 .lg-picker-badge b {
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-secondary);
 }
@@ -268,55 +269,67 @@
 
 /* Off-peak is good news: green, in both themes. */
 .lg-picker-badge[data-lg-tone='off'] {
-  background-color: rgba(31, 157, 85, 0.1);
-  color: #1f9d55;
+  background-color: var(--lg-state-success-soft);
+  color: var(--lg-state-success);
 }
 
 .lg-picker-badge[data-lg-tone='off'] b {
-  color: #17804a;
-}
-
-body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='off'] {
-  background-color: rgba(79, 208, 138, 0.12);
-  color: #4fd08a;
-}
-
-body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='off'] b {
-  color: #6ee0a2;
+  color: var(--lg-state-success);
 }
 
 /* Peak is a heads-up, not a warning: amber, quieter than an error red, so the
    chip can sit permanently in the header without alarming it. */
 .lg-picker-badge[data-lg-tone='peak'] {
-  background-color: rgba(214, 137, 16, 0.12);
-  color: #b97a0e;
+  background-color: var(--lg-state-warn-soft);
+  color: var(--lg-state-warn);
 }
 
 .lg-picker-badge[data-lg-tone='peak'] b {
-  color: #996606;
+  color: var(--lg-state-warn);
 }
 
-body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] {
-  background-color: rgba(255, 184, 77, 0.14);
-  color: #f0a93e;
+/* ---- Thinking effort: labeled footer segmented bar -----------------------
+   Sits in the labeled footer area below the model list, visible at the same
+   time as the list and scaled to support 2-6 effort levels cleanly. */
+.lg-picker-effort-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+  padding: 8px 9px 9px;
+  border-top: 0.5px solid var(--lg-hairline);
 }
 
-body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
-  color: #ffc46b;
+.lg-picker-effort-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
 }
 
-/* ---- Thinking effort: inline segmented control --------------------------
-   The control rides WITH the model list — same card, same glance — instead of
-   replacing it in a pane swap. The track is a solid sunken fill with a
-   hairline: inside the card's one glass surface a second translucent layer
-   would stack muddily, and a segmented control's affordance comes from the
-   thumb's shadow, not from any material of its own. */
+.lg-picker-effort-title {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.01em;
+}
+
+.lg-picker-effort-state {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
 .lg-picker-seg {
   position: relative;
   display: flex;
   flex: none;
   gap: 0;
-  margin: 8px 9px 2px;
+  margin: 0;
   padding: 2px;
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-surface-sunken);
@@ -345,7 +358,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   z-index: 1;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 26px;
+  min-height: 28px;
   padding: 3px 6px;
   border: 0;
   border-radius: var(--lg-r-pill);
@@ -361,16 +374,37 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   transition: color var(--lg-t-fast) var(--lg-ease-out);
 }
 
+.lg-picker-seg[data-lg-count='5'] .lg-picker-seg-item,
+.lg-picker-seg[data-lg-count='6'] .lg-picker-seg-item {
+  padding: 3px 3px;
+  font-size: 11px;
+}
+
+.lg-picker-other {
+  margin-top: 4px;
+}
+
+.lg-picker-other-heading {
+  margin: 4px 6px 2px;
+  padding: 6px 0 2px;
+  border-top: 0.5px solid var(--lg-hairline);
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+}
+
 .lg-picker-seg-item:hover {
   color: var(--dsw-alias-label-primary);
 }
 
 .lg-picker-seg-item[aria-checked='true'] {
   color: var(--dsw-alias-label-primary);
-  font-weight: 560;
+  font-weight: 600;
 }
 
-.lg-picker-seg-item:focus-visible {
+html[data-lg-input='keyboard'] .lg-picker-seg-item:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: -2px;
 }
@@ -440,7 +474,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   background-color: var(--lg-glass-3);
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 600;
   line-height: 17px;
   letter-spacing: 0.01em;
 }
@@ -463,7 +497,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   background-color: var(--lg-hairline);
   color: var(--dsw-alias-label-tertiary);
   font-size: 8px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -510,15 +544,105 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   background-color: var(--lg-hairline);
 }
 
-.lg-picker-more:focus-visible {
+html[data-lg-input='keyboard'] .lg-picker-more:focus-visible {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: -2px;
 }
 
-/* The second card is the same material as the first: it is the same list with a
-   wider filter, so giving it its own look would claim it was a different place. */
-.lg-picker-card-all {
-  z-index: 1101;
+/* Single-frame in-place push/pop panes for quick <-> all providers. */
+.lg-picker-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lg-picker-pane[data-lg-nav='push'] {
+  animation: lg-picker-push-in 180ms var(--lg-ease-out) both;
+}
+
+.lg-picker-pane[data-lg-nav='pop'] {
+  animation: lg-picker-pop-in 180ms var(--lg-ease-out) both;
+}
+
+@keyframes lg-picker-push-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes lg-picker-pop-in {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.lg-picker-subhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 36px;
+  padding: 6px 9px;
+  box-shadow: inset 0 -0.5px 0 var(--lg-hairline);
+}
+
+.lg-picker-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 2px 8px 2px 6px;
+  border: 0;
+  border-radius: var(--lg-r-sm);
+  background-color: transparent;
+  color: var(--lg-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+  transition:
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    transform var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.lg-picker-back:hover {
+  background-color: var(--lg-hairline);
+}
+
+.lg-picker-back:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+html[data-lg-input='keyboard'] .lg-picker-back:focus-visible {
+  outline: 2px solid var(--lg-accent-ring);
+  outline-offset: -2px;
+}
+
+.lg-picker-back-mark {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.lg-picker-subhead-title {
+  margin-inline-start: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
 }
 
 .lg-picker-option {
@@ -539,12 +663,12 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 }
 
 .lg-picker-option:hover,
-.lg-picker-option:focus-visible,
+html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
 .lg-picker-option[data-lg-active='true'] {
   background-color: var(--lg-hairline);
 }
 
-.lg-picker-option:focus-visible,
+html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
 .lg-picker-option[data-lg-active='true'] {
   outline: 2px solid var(--lg-accent-ring);
   outline-offset: -2px;
@@ -566,7 +690,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 .lg-picker-option[aria-checked='true'] .lg-picker-name,
 .lg-picker-option[aria-selected='true'] .lg-picker-name {
   color: var(--lg-selection-label);
-  font-weight: 560;
+  font-weight: 600;
 }
 
 .lg-picker-option[aria-checked='true'] .lg-picker-desc,
@@ -599,7 +723,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
-  font-weight: 450;
+  font-weight: 400;
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -677,11 +801,14 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 
 /* ---- Reduced-motion / transparency / contrast answers -------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .lg-picker-card {
+  .lg-picker-card,
+  .lg-picker-pane[data-lg-nav='push'],
+  .lg-picker-pane[data-lg-nav='pop'] {
     animation: none;
   }
   .lg-picker-chevron,
-  .lg-picker-option {
+  .lg-picker-option,
+  .lg-picker-back {
     transition: none;
   }
   /* No travel under reduced motion: the thumb still lands where it belongs,
@@ -692,6 +819,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
   .lg-picker-trigger:active,
   .lg-picker-option:active,
   .lg-picker-more:active,
+  .lg-picker-back:active,
   .lg-picker-seg-item:active {
     transform: none;
   }
@@ -749,13 +877,13 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 }
 
 .lg-picker-note[data-lg-note='failed'] {
-  color: rgb(204, 43, 48);
-  background-color: rgba(204, 43, 48, 0.08);
+  color: var(--lg-state-error);
+  background-color: var(--lg-state-error-soft);
 }
 
 .lg-picker-note[data-lg-note='unconfirmed'] {
-  color: rgb(176, 116, 8);
-  background-color: rgba(191, 132, 0, 0.1);
+  color: var(--lg-state-warn);
+  background-color: var(--lg-state-warn-soft);
 }
 
 /* Availability note (partial provider failures): informational only — no
@@ -812,6 +940,8 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 }
 
 ._64OBAq_infoButton {
+  min-width: 24px;
+  min-height: 24px;
   border-radius: var(--lg-r-xs);
   color: var(--dsw-alias-label-tertiary);
   transition:
@@ -820,7 +950,7 @@ body[data-ds-dark-theme] .lg-picker-badge[data-lg-tone='peak'] b {
 }
 
 ._64OBAq_infoButton:hover,
-._64OBAq_infoButton:focus-visible {
+html[data-lg-input='keyboard'] ._64OBAq_infoButton:focus-visible {
   color: var(--dsw-alias-label-primary);
   background-color: var(--lg-hairline);
 }

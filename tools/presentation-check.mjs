@@ -404,7 +404,6 @@ const pageHtml = (names) => `<!doctype html>
 								</div>
 								<div class="lgwsp-item-side">
 									<span class="lgwsp-item-owner" id="ws-test-item-owner">负责人: 张三</span>
-									<button class="lgwsp-row-open" id="ws-test-row-open" type="button">详情</button>
 								</div>
 							</div>
 						</div>
@@ -714,6 +713,10 @@ async function main() {
 			await sleep(150);
 
 			const evaluation = await page.evaluate(`(() => {
+				const board = document.querySelector('.lg-settings-board');
+				const boardCs = getComputedStyle(board);
+				const count = document.querySelector('.lg-settings-count');
+				const countCs = count ? getComputedStyle(count) : null;
 				const rows = document.querySelectorAll('li.lg-settings-row');
 				const enabledRow = rows[0]; // prov-a
 				const disabledRow = rows[1]; // prov-b
@@ -725,17 +728,36 @@ async function main() {
 				const enNameCs = getComputedStyle(enName);
 
 				const enSwitch = enabledRow.querySelector('.lg-settings-switch');
+				const enDoor = enabledRow.querySelector('.lg-settings-modelDoor');
 				const isSwitchChecked = enSwitch ? (enSwitch.getAttribute('data-on') === 'true' || enSwitch.getAttribute('aria-checked') === 'true') : false;
+				const swRect = enSwitch ? enSwitch.getBoundingClientRect() : null;
+				const doorRect = enDoor ? enDoor.getBoundingClientRect() : null;
 
 				return {
+					boardRadius: boardCs.borderRadius,
+					hasGlow: document.querySelector('.lg-settings-glow') !== null,
+					countText: count ? count.textContent : '',
+					countTabular: countCs ? countCs.fontVariantNumeric : '',
+					rowAnimDelay: enCs.animationDelay,
+					rowAnimName: enCs.animationName,
 					enabledRowBg: enCs.backgroundImage,
 					enabledRowOutline: enCs.outlineStyle,
 					enabledNameWeight: parseInt(enNameCs.fontWeight, 10),
 					isSwitchChecked,
+					doorWidth: doorRect ? doorRect.width : 0,
+					doorHeight: doorRect ? doorRect.height : 0,
+					doorIsTrailing: Boolean(swRect && doorRect && doorRect.left >= swRect.right - 1),
 					disabledRowBg: disCs.backgroundImage,
 				};
 			})()`);
 
+			if (evaluation.boardRadius !== '14px') throw new Error(`settings board radius expected 14px, got ${evaluation.boardRadius}`);
+			if (evaluation.hasGlow) throw new Error('settings board must not render .lg-settings-glow orb');
+			if (!String(evaluation.countText).startsWith('已选 ')) throw new Error(`expected plain counter "已选 N / 4", got "${evaluation.countText}"`);
+			if (!String(evaluation.countTabular).includes('tabular-nums')) throw new Error(`counter missing tabular-nums: ${evaluation.countTabular}`);
+			if (evaluation.rowAnimName !== 'none' || evaluation.rowAnimDelay !== '0s') throw new Error(`unexpected cascading row animation: ${evaluation.rowAnimName} ${evaluation.rowAnimDelay}`);
+			if (evaluation.doorWidth < 28 || evaluation.doorHeight < 28) throw new Error(`disclosure chevron below 28px: ${evaluation.doorWidth}x${evaluation.doorHeight}`);
+			if (!evaluation.doorIsTrailing) throw new Error('disclosure chevron must sit on trailing edge after switch');
 			if (!evaluation.isSwitchChecked) throw new Error('enabled row switch is not checked');
 			if (evaluation.enabledNameWeight > 500) throw new Error(`enabled name weight is too heavy: ${evaluation.enabledNameWeight}`);
 			if (evaluation.enabledRowOutline !== 'none') throw new Error(`enabled row should not have accent outline: ${evaluation.enabledRowOutline}`);
@@ -755,40 +777,42 @@ async function main() {
 		 * -------------------------------------------------------------- */
 		console.log('\n--- 4. Display Preferences & Reduced Transparency ---');
 
-		await testCheck('reduced transparency: settings board has alpha 1.0, no backdrop blur/glow/grain', async () => {
+		await testCheck('settings grouped inset board: opaque surface, no backdrop blur/glow/sheen/grain in Light & Dark', async () => {
 			await page.send('Emulation.setEmulatedMedia', {
 				media: 'screen',
 				features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
 			});
 
-			await page.evaluate(`(async () => {
-				document.body.removeAttribute('data-ds-dark-theme');
-				window.__lgMountSettings();
-			})()`);
-			await sleep(150);
+			for (const dark of [false, true]) {
+				await page.evaluate(`(async () => {
+					if (${dark}) document.body.setAttribute('data-ds-dark-theme', 'true');
+					else document.body.removeAttribute('data-ds-dark-theme');
+					window.__lgMountSettings();
+				})()`);
+				await sleep(150);
 
-			const lightPrefs = await page.evaluate(`(() => {
-				const board = document.querySelector('.lg-settings-board');
-				const cs = getComputedStyle(board);
-				const glow = document.querySelector('.lg-settings-glow');
-				const glowCs = glow ? getComputedStyle(glow) : null;
-				const beforeCs = getComputedStyle(board, '::before');
-				const afterCs = getComputedStyle(board, '::after');
-				return {
-					bgColor: cs.backgroundColor,
-					backdropFilter: cs.backdropFilter,
-					glowDisplay: glowCs ? glowCs.display : 'none',
-					beforeDisplay: beforeCs.display,
-					afterDisplay: afterCs.display,
-				};
-			})()`);
+				const prefs = await page.evaluate(`(() => {
+					const board = document.querySelector('.lg-settings-board');
+					const cs = getComputedStyle(board);
+					const glow = document.querySelector('.lg-settings-glow');
+					const beforeCs = getComputedStyle(board, '::before');
+					const afterCs = getComputedStyle(board, '::after');
+					return {
+						bgColor: cs.backgroundColor,
+						backdropFilter: cs.backdropFilter,
+						hasGlow: glow !== null,
+						beforeContent: beforeCs.content,
+						afterContent: afterCs.content,
+					};
+				})()`);
 
-			if (lightPrefs.backdropFilter !== 'none') throw new Error(`backdrop-filter should be none, got: ${lightPrefs.backdropFilter}`);
-			if (lightPrefs.glowDisplay !== 'none') throw new Error(`glow should be display:none, got: ${lightPrefs.glowDisplay}`);
-			if (lightPrefs.beforeDisplay !== 'none') throw new Error(`sheen ::before should be display:none, got: ${lightPrefs.beforeDisplay}`);
-			if (lightPrefs.afterDisplay !== 'none') throw new Error(`grain ::after should be display:none, got: ${lightPrefs.afterDisplay}`);
+				if (prefs.backdropFilter !== 'none') throw new Error(`backdrop-filter should be none, got: ${prefs.backdropFilter}`);
+				if (prefs.hasGlow) throw new Error('decorative .lg-settings-glow must not exist');
+				if (prefs.beforeContent !== 'none') throw new Error(`sheen ::before should have content:none, got: ${prefs.beforeContent}`);
+				if (prefs.afterContent !== 'none') throw new Error(`grain ::after should have content:none, got: ${prefs.afterContent}`);
+			}
 
-			// Reset media emulation
+			await page.evaluate(`document.body.removeAttribute('data-ds-dark-theme');`);
 			await page.send('Emulation.setEmulatedMedia', { media: 'screen', features: [] });
 		});
 
@@ -864,10 +888,10 @@ async function main() {
 
 				// Check workspace item row
 				const title = document.querySelector('.lgwsp-item-title');
-				const openBtn = document.querySelector('.lgwsp-row-open');
-				if (title && openBtn) {
-					if (checkOverlap(title.getBoundingClientRect(), openBtn.getBoundingClientRect())) {
-						issues.push('workspace item title overlaps open button');
+				const owner = document.querySelector('.lgwsp-item-owner');
+				if (title && owner) {
+					if (checkOverlap(title.getBoundingClientRect(), owner.getBoundingClientRect())) {
+						issues.push('workspace item title overlaps owner label');
 					}
 				}
 

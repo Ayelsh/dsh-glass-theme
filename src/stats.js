@@ -179,6 +179,7 @@ function createStats(require, ctx, catalog, shared) {
 		const [placement, setPlacement] = useState(null);
 		const anchor = useRef(null);
 		const panelRef = useRef(null);
+		const headingRef = useRef(null);
 		const openRef = useRef(false);
 		openRef.current = open;
 		const readNowRef = useRef(null);
@@ -455,11 +456,9 @@ function createStats(require, ctx, catalog, shared) {
 			};
 		}, [open]);
 
-		/* Entering the panel places focus on the panel itself (tabindex=-1):
-		   it is a readout, not a form, so the surface — not a phantom first
-		   control — is the meaningful focus. It waits for placement, because
-		   a visibility:hidden panel cannot take focus, and runs once per
-		   opening so a later re-place never steals focus back. */
+		/* Entering the panel places focus on a visually hidden heading inside
+		   the readout so screen readers announce the panel without drawing
+		   a card-wide outline around `.lg-stats-panel`. */
 		const enteredRef = useRef(false);
 		useEffect(() => {
 			if (!open) {
@@ -467,11 +466,11 @@ function createStats(require, ctx, catalog, shared) {
 				return;
 			}
 			if (enteredRef.current || placement === null) return;
-			const panel = panelRef.current;
+			const target = headingRef.current !== null && typeof headingRef.current.focus === 'function' ? headingRef.current : panelRef.current;
 			/* Test harnesses hand refs that are not DOM nodes; only a real
-			   panel can take focus. */
-			if (panel === null || typeof panel.focus !== 'function') return;
-			panel.focus();
+			   element can take focus. */
+			if (target === null || typeof target.focus !== 'function') return;
+			target.focus();
 			enteredRef.current = true;
 		}, [open, placement]);
 
@@ -523,10 +522,10 @@ function createStats(require, ctx, catalog, shared) {
 				role: 'dialog',
 				'aria-label': '上下文与用量',
 				ref: panelRef,
-				tabIndex: -1,
 				'data-lg-placement': placement === null ? undefined : placement.side,
 				style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
 			},
+			h('h2', { className: 'lg-stats-srHeading', ref: headingRef, tabIndex: -1 }, '上下文与用量'),
 			h(
 				'div',
 				{ className: C.head },

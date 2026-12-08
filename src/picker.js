@@ -52,8 +52,14 @@ function createPicker(require, ctx, catalog, shared) {
 		effort: 'lg-picker-effort',
 		chevron: 'lg-picker-chevron',
 		card: 'lg-picker-card',
-		cardAll: 'lg-picker-card-all',
+		pane: 'lg-picker-pane',
+		subhead: 'lg-picker-subhead',
+		back: 'lg-picker-back',
+		backMark: 'lg-picker-back-mark',
+		subheadTitle: 'lg-picker-subhead-title',
 		section: 'lg-picker-section',
+		otherGroup: 'lg-picker-other',
+		otherHeading: 'lg-picker-other-heading',
 		heading: 'lg-picker-heading',
 		mark: 'lg-picker-mark',
 		count: 'lg-picker-count',
@@ -74,6 +80,10 @@ function createPicker(require, ctx, catalog, shared) {
 		seg: 'lg-picker-seg',
 		segThumb: 'lg-picker-seg-thumb',
 		segItem: 'lg-picker-seg-item',
+		effortBar: 'lg-picker-effort-bar',
+		effortHead: 'lg-picker-effort-head',
+		effortTitle: 'lg-picker-effort-title',
+		effortState: 'lg-picker-effort-state',
 	};
 
 	/* ---- quick providers ------------------------------------------------
@@ -691,37 +701,33 @@ const LAYERS = shared.layers || null;
 		const [quick, setQuick] = useState(() => readQuick());
 		const anchor = useRef(null);
 		const cardRef = useRef(null);
-		const allRef = useRef(null);
-		/* The second card. It exists only when a quick-provider list is
-		   configured: without one the first card already lists everything, so a
-		   second panel would be a door into the same room. */
-		const [allOpen, setAllOpen] = useState(false);
+		/* In-place push/pop view inside the single 360px popover: 'main' shows
+		   the quick list (or full list when no quick providers are pinned), and
+		   'all' slides horizontally in place to browse all providers. */
+		const [view, setView] = useState('main');
 		const [allQuery, setAllQuery] = useState('');
-		const [allPlacement, setAllPlacement] = useState(null);
+		const viewRef = useRef('main');
+		viewRef.current = view;
+		const navDirRef = useRef(null);
+		const pendingFocusRef = useRef(null);
 		/* The visually active row of each listbox, as a flat index into
-		   the card's filtered options. null = nothing active. The stored
-		   value is CLAMPED against the live list at render time (see
-		   activeMainIdx/activeAllIdx): when the active result disappears
-		   the index moves to a remaining result, or to nothing when the
-		   list is empty — never a dangling reference. */
-		const [activeMain, setActiveMain] = useState(null);
-		const [activeAll, setActiveAll] = useState(null);
+		   the view's filtered options (defaulting to index 0 when available). */
+		const [activeMain, setActiveMain] = useState(0);
+		const [activeAll, setActiveAll] = useState(0);
+		const navScrollRef = useRef(false);
 
 		useEffect(() => {
-			if (activeMain === null || typeof document === 'undefined' || !document.getElementById) return;
-			const node = document.getElementById('lg-picker-opt-' + activeMain);
+			if (!navScrollRef.current) return;
+			navScrollRef.current = false;
+			if (typeof document === 'undefined' || !document.getElementById) return;
+			const targetIdx = view === 'all' ? activeAll : activeMain;
+			if (targetIdx === null) return;
+			const prefix = view === 'all' ? 'lg-picker-aopt-' : 'lg-picker-opt-';
+			const node = document.getElementById(prefix + targetIdx);
 			if (node && typeof node.scrollIntoView === 'function') {
 				try { node.scrollIntoView({ block: 'nearest' }); } catch (e) {}
 			}
-		}, [activeMain]);
-
-		useEffect(() => {
-			if (activeAll === null || typeof document === 'undefined' || !document.getElementById) return;
-			const node = document.getElementById('lg-picker-aopt-' + activeAll);
-			if (node && typeof node.scrollIntoView === 'function') {
-				try { node.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-			}
-		}, [activeAll]);
+		}, [activeMain, activeAll, view]);
 
 		/* ---- selection feedback (model-picker-feedback) ---------------------
 		   The confirmed indicator is owned by the HOST snapshot alone. What
@@ -756,7 +762,6 @@ const LAYERS = shared.layers || null;
 		useLayoutEffect(() => {
 			if (!open) {
 				setPlacement(null);
-				setAllPlacement(null);
 				return;
 			}
 			const place = () => {
@@ -794,58 +799,20 @@ const LAYERS = shared.layers || null;
 						? prev
 						: { top: nextTop, left: nextLeft, side: nextSide }
 				);
-				/* The sub-card opens to the LEFT of the card it extends, the way a
-				   submenu opens away from the edge it is anchored to. If there is
-				   no room it opens to the right instead of going off-screen.
-				   Both cards carry the same width rule, so the distance is
-				   computed from the main card's LAID-OUT width: the sub-card is
-				   still hidden at auto position when this runs, and measuring it
-				   there once returned a pre-layout width 14px shy of the real
-				   one, which pushed the placed card 8px into the one it
-				   extends. */
-				const extra = allRef.current;
-				if (extra === null) {
-					setAllPlacement((prev) => (prev === null ? prev : null));
-					return;
-				}
-				const allWidth = bWidth;
-				const allHeight = extra.offsetHeight > 0 ? extra.offsetHeight : bHeight;
-				/* 12px reads as a deliberate gutter between two sibling cards;
-				   anything tighter and the pair reads as one torn surface. */
-				let allLeft = left - allWidth - 12;
-				if (allLeft < margin) allLeft = Math.min(left + bWidth + 12, window.innerWidth - margin - allWidth);
-				let allTop = top;
-				if (allTop + allHeight > window.innerHeight - margin) allTop = window.innerHeight - margin - allHeight;
-				const nextAllTop = Math.round(Math.max(margin, allTop));
-				const nextAllLeft = Math.round(Math.max(margin, allLeft));
-				setAllPlacement((prev) =>
-					prev && prev.top === nextAllTop && prev.left === nextAllLeft
-						? prev
-						: { top: nextAllTop, left: nextAllLeft }
-				);
 			};
 			place();
 			window.addEventListener('resize', place);
-			/* Placement is not a one-shot decision: the card's height moves
-			   under it while it is open — picking a model outside the quick
-			   list appends that provider's group to the card (and picking one
-			   inside the list takes it away), and search filtering shrinks the
-			   list live. The position must follow the size, or the card's
-			   bottom edge drifts off the trigger it is anchored to. A
-			   ResizeObserver re-runs `place` on every actual size change; the
-			   state it sets does not itself change any size, so this cannot
-			   loop. Both cards are observed: the sub-card's own height clamp
-			   depends on it too. */
+			/* Placement follows live card height changes across push/pop views
+			   and search filtering via ResizeObserver on the single card. */
 			const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
-			if (observer !== null) {
-				if (cardRef.current !== null) observer.observe(cardRef.current);
-				if (allRef.current !== null) observer.observe(allRef.current);
+			if (observer !== null && cardRef.current !== null) {
+				observer.observe(cardRef.current);
 			}
 			return () => {
 				window.removeEventListener('resize', place);
 				if (observer !== null) observer.disconnect();
 			};
-		}, [open, allOpen]);
+		}, [open, view]);
 
 		/* Subscribe to host active-session stores so conversation switches
 		   re-resolve directory bindings immediately with zero polling. */
@@ -975,32 +942,54 @@ const LAYERS = shared.layers || null;
 		   save". */
 		useEffect(() => subscribeQuick(() => setQuick(readQuick())), []);
 
+		const pushAll = () => {
+			navDirRef.current = 'push';
+			pendingFocusRef.current = { kind: 'allSearch' };
+			setActiveAll(0);
+			setView('all');
+		};
+
+		const popToMain = () => {
+			navDirRef.current = 'pop';
+			pendingFocusRef.current = { kind: 'opener' };
+			setAllQuery('');
+			setActiveAll(0);
+			setView('main');
+		};
+
 		/* Dismissal routing (skin-overlay-navigation). With the skin's layer
-		   coordinator the cards register as NONMODAL layers: Escape resolves
-		   top-first (the all-providers card above the main card, one layer per
-		   press), an outside press dismisses without stealing focus from what
-		   the user activated, and Tab order stays natural — a nonmodal panel
-		   never traps. Without a coordinator (the component driven directly,
-		   as in the feedback harness) the same top-first rules run on local
-		   listeners. */
+		   coordinator the single popover registers as a NONMODAL layer: outside
+		   gestures dismiss the entire card in one press regardless of which
+		   pushed sub-view is visible, while Escape pops from 'all' back to
+		   'main' (restoring focus to the opener) and only closes the card on
+		   the second Escape. */
 		useEffect(() => {
 			if (!open || LAYERS !== null) return undefined;
 			const onDown = (event) => {
 				const node = anchor.current;
 				if (node && event.target instanceof Node && node.contains(event.target)) return;
 				if (event.target instanceof Element && event.target.closest('.' + C.card)) return;
+				navDirRef.current = null;
+				pendingFocusRef.current = null;
 				setOpen(false);
-				setAllOpen(false);
+				setView('main');
+				setAllQuery('');
 			};
 			const onKey = (event) => {
 				if (event.key !== 'Escape') return;
-				/* The sub-card is the topmost layer, so Escape closes it first and
-				   leaves the picker behind it open. */
-				if (allOpen) {
-					setAllOpen(false);
+				if (typeof event.preventDefault === 'function') event.preventDefault();
+				if (typeof event.stopPropagation === 'function') event.stopPropagation();
+				if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+				if (viewRef.current === 'all') {
+					popToMain();
 					return;
 				}
+				navDirRef.current = null;
+				pendingFocusRef.current = null;
 				setOpen(false);
+				if (triggerRef.current && triggerRef.current.isConnected !== false && typeof triggerRef.current.focus === 'function') {
+					triggerRef.current.focus();
+				}
 			};
 			document.addEventListener('pointerdown', onDown, true);
 			document.addEventListener('keydown', onKey, true);
@@ -1008,9 +997,9 @@ const LAYERS = shared.layers || null;
 				document.removeEventListener('pointerdown', onDown, true);
 				document.removeEventListener('keydown', onKey, true);
 			};
-		}, [open, allOpen]);
+		}, [open]);
 
-		/* Coordinator path: the main card is one nonmodal layer. */
+		/* Coordinator path: the single popover card is one nonmodal layer. */
 		useEffect(() => {
 			if (!open || LAYERS === null) return undefined;
 			let done = false;
@@ -1025,11 +1014,18 @@ const LAYERS = shared.layers || null;
 				},
 				onDismiss: (info) => {
 					if (done) return;
+					if (info.reason === 'escape' && viewRef.current === 'all') {
+						popToMain();
+						return;
+					}
 					done = true;
+					navDirRef.current = null;
+					pendingFocusRef.current = null;
 					setOpen(false);
-					setAllOpen(false);
-					/* Escape is a keyboard act: focus goes back to the trigger.
-					   An outside press leaves focus on what the user activated. */
+					setView('main');
+					setAllQuery('');
+					/* Escape on the root view returns focus to the trigger.
+					   An outside press closes everything cleanly without stealing focus. */
 					handle.dispose({ focus: info.reason === 'escape' ? triggerRef.current : false });
 				},
 			});
@@ -1043,69 +1039,63 @@ const LAYERS = shared.layers || null;
 			};
 		}, [open]);
 
-		/* Coordinator path: the all-providers card is a second nonmodal layer
-		   ABOVE the main card. */
-		useEffect(() => {
-			if (!allOpen || LAYERS === null) return undefined;
-			let done = false;
-			const handle = LAYERS.acquire({
-				owner: 'picker.all',
-				kind: 'nonmodal',
-				surface: allRef.current,
-				onDismiss: (info) => {
-					if (done) return;
-					done = true;
-					setAllOpen(false);
-					setAllQuery('');
-					handle.dispose({ focus: info.reason === 'escape' ? allOpenerRef.current : false });
-				},
-			});
-			return () => {
-				if (!done) {
-					done = true;
-					handle.dispose({ focus: false });
-				}
-			};
-		}, [allOpen]);
-
-		/* Entering a card places focus on its search field: the card declares
-		   role=dialog, and the search field is where a list interaction
-		   starts. It waits for placement — a visibility:hidden card cannot
-		   take focus — and runs once per opening, so a later re-place while
-		   the user is working inside the card never steals focus back. */
+		/* Entering the card or pushing/popping between views places focus on the
+		   intended control after the active pane mounts. */
 		const enteredRef = useRef(false);
 		useEffect(() => {
 			if (!open) {
 				enteredRef.current = false;
 				return;
 			}
-			if (enteredRef.current || placement === null) return;
+			if (placement === null) return;
 			const card = cardRef.current;
-			/* Test harnesses hand refs that are not DOM nodes; only a real
-			   card can take focus. */
-			if (card === null || typeof card.querySelector !== 'function') return;
-			const target = card.querySelector('input');
-			if (target !== null && typeof target.focus === 'function') {
-				target.focus();
-				enteredRef.current = true;
+			if (!enteredRef.current) {
+				if (card !== null && typeof card.querySelector === 'function') {
+					const target = card.querySelector('input');
+					if (target !== null && typeof target.focus === 'function') {
+						target.focus();
+						enteredRef.current = true;
+						pendingFocusRef.current = null;
+						return;
+					}
+				}
 			}
-		}, [open, placement]);
-
-		const allEnteredRef = useRef(false);
-		useEffect(() => {
-			if (!allOpen) {
-				allEnteredRef.current = false;
+			const pending = pendingFocusRef.current;
+			if (pending === null) return;
+			if (pending.kind === 'allSearch' && view === 'all') {
+				pendingFocusRef.current = null;
+				if (card !== null && typeof card.querySelector === 'function') {
+					const target = card.querySelector('input');
+					if (target !== null && typeof target.focus === 'function') target.focus();
+				}
 				return;
 			}
-			if (allEnteredRef.current || allPlacement === null) return;
-			const card = allRef.current;
-			if (card === null || typeof card.querySelector !== 'function') return;
-			const target = card.querySelector('input');
-			if (target !== null && typeof target.focus === 'function') {
-				target.focus();
-				allEnteredRef.current = true;
+			if (pending.kind === 'opener' && view === 'main') {
+				pendingFocusRef.current = null;
+				const target = allOpenerRef.current;
+				if (target && target.isConnected !== false && typeof target.focus === 'function') {
+					target.focus();
+					return;
+				}
+				if (card !== null && typeof card.querySelector === 'function') {
+					const fallback = card.querySelector('input');
+					if (fallback !== null && typeof fallback.focus === 'function') fallback.focus();
+				}
+				return;
 			}
-		}, [allOpen, allPlacement]);
+			if (pending.kind === 'opEffort' && view === 'main') {
+				pendingFocusRef.current = null;
+				const order = [];
+				if (pending.effort != null && effortButtonsRef.current[pending.effort]) order.push(effortButtonsRef.current[pending.effort]);
+				if (allOpenerRef.current) order.push(allOpenerRef.current);
+				for (const node of order) {
+					if (node && node.isConnected !== false && typeof node.focus === 'function') {
+						node.focus();
+						return;
+					}
+				}
+			}
+		}, [open, view, placement]);
 
 		const current = snapshot && snapshot.current ? snapshot.current : null;
 		const groups = snapshot && Array.isArray(snapshot.groups) ? snapshot.groups : [];
@@ -1207,6 +1197,20 @@ const LAYERS = shared.layers || null;
 			return undefined;
 		};
 
+		const declaredEffortsOf = (provider, modelId) => {
+			const snap = snapshotRef.current;
+			const list = snap && Array.isArray(snap.groups) ? snap.groups : groups;
+			for (const group of list) {
+				if (group.id !== provider) continue;
+				for (const model of group.models || []) {
+					if (model.id === modelId && model.reasoning && Array.isArray(model.reasoning.efforts)) {
+						return model.reasoning.efforts;
+					}
+				}
+			}
+			return [];
+		};
+
 		/* Does the published snapshot confirm `target`? The pair decides;
 		   effort confirms on the explicit value, or on the model's declared
 		   default when the projection omits it. */
@@ -1235,46 +1239,45 @@ const LAYERS = shared.layers || null;
 			}
 		};
 
-		/* Best-effort focus restore: only within the opening that started the
-		   operation, only while the main card is on screen, and only onto a
-		   node still connected to the document. A full focus coordinator is a
-		   later layer; this stays local to the picker. */
-		const focusMainTarget = (op) => {
-			if (op.openGen !== openGenRef.current || !openRef.current) return;
-			const order = [];
-			if (op.target.effort != null && effortButtonsRef.current[op.target.effort]) order.push(effortButtonsRef.current[op.target.effort]);
-			if (allOpenerRef.current) order.push(allOpenerRef.current);
-			for (const node of order) {
-				if (node && node.isConnected === true && typeof node.focus === 'function') {
-					node.focus();
-					return;
-				}
-			}
-		};
-
-		/* Completion clears the local notice. The all-providers card closes
-		   ONLY on a successful command outcome AND a matching confirmed
-		   current; a projection that arrives BEFORE the command's own ack is
-		   remembered and closes the card when that ack lands. The main card
-		   always stays open. */
+		/* Completion clears the local notice. When selecting a model with no
+		   reasoning-effort options, confirmed selection auto-dismisses the
+		   popover and returns focus to the trigger. Picks started from the
+		   pushed all-providers view wait for both command ack and matching
+		   projection; if the model exposes effort options, the picker pops back
+		   to 'main' and focuses the effort control. */
 		const completeOp = (op) => {
 			if (!opSpeaksForNow(op)) return;
 			clearOpTimer(op);
-			if (op.origin === 'all' && op.acked === true) {
-				opsRef.current.live = null;
-				setFeedback(null);
-				setAllOpen(false);
-				setAllQuery('');
-				focusMainTarget(op);
-				return;
-			}
-			if (op.origin === 'all') {
+			if (op.origin === 'all' && op.acked !== true) {
 				op.confirmedEarly = true;
 				setFeedback(null);
 				return;
 			}
+			const noEfforts = op.target.kind === 'model' && declaredEffortsOf(op.target.provider, op.target.model).length === 0;
 			opsRef.current.live = null;
 			setFeedback(null);
+			if (noEfforts) {
+				if (op.openGen === openGenRef.current && openRef.current) {
+					navDirRef.current = null;
+					pendingFocusRef.current = null;
+					setOpen(false);
+					setView('main');
+					setAllQuery('');
+					setActiveMain(0);
+					setActiveAll(0);
+					if (triggerRef.current && triggerRef.current.isConnected !== false && typeof triggerRef.current.focus === 'function') {
+						triggerRef.current.focus();
+					}
+				}
+				return;
+			}
+			if (op.origin === 'all' && op.openGen === openGenRef.current && openRef.current) {
+				navDirRef.current = 'pop';
+				pendingFocusRef.current = { kind: 'opEffort', effort: op.target.effort };
+				setAllQuery('');
+				setActiveAll(0);
+				setView('main');
+			}
 		};
 
 		const settleOp = (op, result) => {
@@ -1441,10 +1444,14 @@ const LAYERS = shared.layers || null;
 				ref: triggerRef,
 				onClick: () => {
 					if (!open) openGenRef.current += 1;
+					navDirRef.current = null;
+					pendingFocusRef.current = null;
 					setOpen((value) => !value);
 					setQuery('');
-					setAllOpen(false);
+					setActiveMain(0);
+					setView('main');
 					setAllQuery('');
+					setActiveAll(0);
 					setOptionError(null);
 				},
 			},
@@ -1535,6 +1542,11 @@ const LAYERS = shared.layers || null;
 							'data-lg-provider': group.id,
 							'data-lg-model': model.id,
 							'data-lg-pending': pending ? 'true' : undefined,
+							onMouseEnter: () => {
+								if (flatIndex === undefined) return;
+								if (fromAll === true) setActiveAll(flatIndex);
+								else setActiveMain(flatIndex);
+							},
 							onClick: () => select(group, model, fromAll === true),
 						},
 						h(
@@ -1567,6 +1579,7 @@ const LAYERS = shared.layers || null;
 						className: C.seg,
 						role: 'radiogroup',
 						'aria-label': '思考强度',
+						'data-lg-count': String(effortChoices.length),
 						title: '思考强度：' + (hasActiveEffort ? effortLabel + (isDefaultEffort ? '（模型默认）' : '') : '跟随模型默认（未显式选择）'),
 					},
 					/* One thumb, translated by whole segments; the percentage is
@@ -1614,6 +1627,7 @@ const LAYERS = shared.layers || null;
 									else if (event.key === 'End') next = count - 1;
 									if (next === null) return;
 									event.preventDefault();
+									if (typeof event.stopPropagation === 'function') event.stopPropagation();
 									const target = effortChoices[next];
 									pickEffort(target.id);
 									const node = effortButtonsRef.current[target.id];
@@ -1631,6 +1645,23 @@ const LAYERS = shared.layers || null;
 							level.name || level.id
 						);
 					})
+				);
+
+		const effortBar =
+			effortSeg === null
+				? null
+				: h(
+					'div',
+					{ className: C.effortBar, 'data-lg-count': String(effortChoices.length) },
+					h(
+						'div',
+						{ className: C.effortHead },
+						h('span', { className: C.effortTitle }, '思考强度'),
+						hasActiveEffort
+							? h('span', { className: C.effortState }, isDefaultEffort ? '默认 · ' + effortLabel : effortLabel)
+							: null
+					),
+					effortSeg
 				);
 
 		/* Which providers and models the card lists by default. A configured
@@ -1692,6 +1723,12 @@ const LAYERS = shared.layers || null;
 		const wholeGroup = (group) => ({ group, models: group.models || [] });
 		const pinnedEntries = pinnedGroups.map((group) => ({ group, models: rowsFor(group) }));
 		const shownGroups = !hasQuick ? groups.map(wholeGroup) : missingCurrentGroup.map(wholeGroup).concat(pinnedEntries);
+		const shownIds = new Set(shownGroups.map((entry) => entry.group.id));
+		/* When searching in the primary picker, search spans ALL catalog
+		   providers: pinned providers first, remaining unpinned providers under
+		   '其他供应商'. */
+		const otherGroups = !hasQuick || filtered === null ? [] : groups.filter((group) => !shownIds.has(group.id)).map(wholeGroup);
+		const mainRenderEntries = shownGroups.concat(otherGroups);
 		const allFilter = allQuery.trim() === '' ? null : normalise(allQuery);
 
 		/* Flat lists and index maps for grouped combobox / listbox keyboard
@@ -1708,7 +1745,7 @@ const LAYERS = shared.layers || null;
 			}
 			return flat;
 		};
-		const mainFlat = flatOf(shownGroups, filtered);
+		const mainFlat = flatOf(mainRenderEntries, filtered);
 		const allFlat = flatOf(groups.map(wholeGroup), allFilter);
 		const mapOf = (flat) => {
 			const map = new Map();
@@ -1720,43 +1757,39 @@ const LAYERS = shared.layers || null;
 		const mainIndexMap = mapOf(mainFlat);
 		const allIndexMap = mapOf(allFlat);
 
-		const clampActive = (value, count) => (value === null || count === 0 ? null : Math.min(value, count - 1));
-		const activeMainIdx = clampActive(activeMain, mainFlat.length);
-		const activeAllIdx = clampActive(activeAll, allFlat.length);
+		const effectiveActive = (value, count) => (count === 0 ? null : value === null ? 0 : Math.min(value, count - 1));
+		const activeMainIdx = effectiveActive(activeMain, mainFlat.length);
+		const activeAllIdx = effectiveActive(activeAll, allFlat.length);
 
-		const mainKey = (event) => {
-			const count = mainFlat.length;
+		const cardKey = (event) => {
+			if (event.defaultPrevented) return;
+			const target = event.target;
+			const role = target && typeof target.getAttribute === 'function' ? target.getAttribute('role') : null;
+			/* Effort radio controls own their arrow and activation keys. */
+			if (role === 'radio') return;
+			const inAll = view === 'all';
+			const flat = inAll ? allFlat : mainFlat;
+			const activeIdx = inAll ? activeAllIdx : activeMainIdx;
+			const setActive = inAll ? setActiveAll : setActiveMain;
+			const count = flat.length;
 			if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
 				event.preventDefault();
 				if (count === 0) return;
-				if (event.key === 'Home') setActiveMain(0);
-				else if (event.key === 'End') setActiveMain(count - 1);
-				else if (event.key === 'ArrowDown') setActiveMain(activeMainIdx === null ? 0 : Math.min(activeMainIdx + 1, count - 1));
-				else setActiveMain(activeMainIdx === null ? count - 1 : Math.max(activeMainIdx - 1, 0));
+				navScrollRef.current = true;
+				if (event.key === 'Home') setActive(0);
+				else if (event.key === 'End') setActive(count - 1);
+				else if (event.key === 'ArrowDown') setActive(activeIdx === null ? 0 : Math.min(activeIdx + 1, count - 1));
+				else setActive(activeIdx === null ? count - 1 : Math.max(activeIdx - 1, 0));
 				return;
 			}
-			if (event.key === 'Enter' && activeMainIdx !== null && mainFlat[activeMainIdx]) {
-				event.preventDefault();
-				const pick = mainFlat[activeMainIdx];
-				select(pick.group, pick.model, false);
-			}
-		};
-
-		const allKey = (event) => {
-			const count = allFlat.length;
-			if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
-				event.preventDefault();
-				if (count === 0) return;
-				if (event.key === 'Home') setActiveAll(0);
-				else if (event.key === 'End') setActiveAll(count - 1);
-				else if (event.key === 'ArrowDown') setActiveAll(activeAllIdx === null ? 0 : Math.min(activeAllIdx + 1, count - 1));
-				else setActiveAll(activeAllIdx === null ? count - 1 : Math.max(activeAllIdx - 1, 0));
-				return;
-			}
-			if (event.key === 'Enter' && activeAllIdx !== null && allFlat[activeAllIdx]) {
-				event.preventDefault();
-				const pick = allFlat[activeAllIdx];
-				select(pick.group, pick.model, true);
+			if (event.key === 'Enter') {
+				const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+				if (tag === 'BUTTON' && role !== 'option') return;
+				if (activeIdx !== null && flat[activeIdx]) {
+					event.preventDefault();
+					const pick = flat[activeIdx];
+					select(pick.group, pick.model, inAll);
+				}
 			}
 		};
 
@@ -1857,14 +1890,21 @@ const LAYERS = shared.layers || null;
 			filter === null ||
 			entries.some((entry) => entry.models.some((model) => normalise(model.name || model.id).indexOf(filter) >= 0));
 		const noneMatch =
-			groups.length > 0 && shownGroups.length > 0 && filtered !== null && !matchesAny(shownGroups, filtered)
+			groups.length > 0 && filtered !== null && !matchesAny(mainRenderEntries, filtered)
 				? h(
 						'div',
 						{ className: C.empty, 'data-lg-note': 'nomatch' },
 						h('span', null, '没有匹配“' + query.trim() + '”的模型'),
 						h(
 							'button',
-							{ type: 'button', className: 'lg-picker-note-action', onClick: () => setQuery('') },
+							{
+								type: 'button',
+								className: 'lg-picker-note-action',
+								onClick: () => {
+									setQuery('');
+									setActiveMain(0);
+								},
+							},
 							'清除搜索'
 						)
 					)
@@ -1877,7 +1917,14 @@ const LAYERS = shared.layers || null;
 						h('span', null, '没有匹配“' + allQuery.trim() + '”的模型'),
 						h(
 							'button',
-							{ type: 'button', className: 'lg-picker-note-action', onClick: () => setAllQuery('') },
+							{
+								type: 'button',
+								className: 'lg-picker-note-action',
+								onClick: () => {
+									setAllQuery('');
+									setActiveAll(0);
+								},
+							},
 							'清除搜索'
 						)
 					)
@@ -1895,7 +1942,7 @@ const LAYERS = shared.layers || null;
 					{ className: 'lg-picker-foot' },
 					h(
 						'button',
-						{ type: 'button', className: C.more, onClick: () => setAllOpen(true), ref: allOpenerRef },
+						{ type: 'button', className: C.more, onClick: pushAll, ref: allOpenerRef },
 						h('span', null, '所有供应商'),
 						h('span', { className: C.count }, groups.length),
 						h('span', { className: C.chevron, 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 12 12', width: 12, height: 12 }, h('path', { d: 'M4.5 3 7.5 6l-3 3', fill: 'none', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round', strokeLinejoin: 'round' })))
@@ -1936,7 +1983,9 @@ const LAYERS = shared.layers || null;
 			const ownerProps = {
 				locked: Boolean(isHostLocked || isPickerBusy),
 				dismiss: () => {
-					setAllOpen(false);
+					navDirRef.current = null;
+					pendingFocusRef.current = null;
+					setView('main');
 					setAllQuery('');
 					setOpen(false);
 					setOptionError(null);
@@ -1989,6 +2038,145 @@ const LAYERS = shared.layers || null;
 			);
 		})();
 
+		const pinnedSections = shownGroups.map((entry) => sectionFor(entry.group, entry.models, undefined, false, mainIndexMap));
+		const otherSectionsRaw = otherGroups
+			.map((entry) => sectionFor(entry.group, entry.models, undefined, false, mainIndexMap))
+			.filter(Boolean);
+		const otherSectionGroup =
+			otherSectionsRaw.length === 0
+				? null
+				: h(
+						'div',
+						{ className: C.otherGroup, 'data-lg-group': 'other', role: 'group', 'aria-label': '其他供应商' },
+						h('div', { className: C.otherHeading }, '其他供应商'),
+						otherSectionsRaw
+				  );
+
+		const mainPane = h(
+			'div',
+			{
+				key: 'main',
+				className: C.pane,
+				'data-lg-pane': 'main',
+				'data-lg-nav': navDirRef.current === 'pop' ? 'pop' : undefined,
+			},
+			h(
+				'div',
+				{ className: C.search },
+				h('input', {
+					type: 'search',
+					placeholder: '搜索模型',
+					value: query,
+					onChange: (event) => {
+						setQuery(event.target.value);
+						setActiveMain(0);
+					},
+					'aria-label': '搜索模型',
+					role: 'combobox',
+					'aria-expanded': 'true',
+					'aria-controls': 'lg-picker-list',
+					'aria-autocomplete': 'list',
+					'aria-activedescendant': activeMainIdx === null ? undefined : 'lg-picker-opt-' + activeMainIdx,
+				}),
+				/* The rate chip states the SELECTED provider's own clock:
+				   DeepSeek prices, 智谱 quota, and nothing at all for a
+				   provider we have no schedule for — a wrong chip is worse
+				   than no chip. */
+				activePrice === null
+					? null
+					: h(
+						'span',
+						{ className: C.badge, 'data-lg-tone': activePrice.peak ? 'peak' : 'off', title: activePrice.note },
+						h('span', { className: 'lg-picker-badge-dot', 'aria-hidden': 'true' }),
+						activePrice.peak ? '高峰' : '空闲',
+						h('b', null, factorText(activePrice.factor)),
+						activePrice.switchAt === null ? null : h('em', null, humanLeft(activePrice.switchAt - Date.now()) + '后转' + (activePrice.peak ? '空闲' : '高峰'))
+					)
+			),
+			feedbackNote,
+			optionErrorNote,
+			groups.length === 0
+				? catalogEmpty
+				: h(
+					'div',
+					{
+						className: 'lg-picker-body',
+						role: 'listbox',
+						'aria-label': '模型列表',
+						id: 'lg-picker-list',
+					},
+					partialNote,
+					noneMatch !== null ? noneMatch : pinnedSections,
+					noneMatch !== null ? null : otherSectionGroup
+				),
+			slotOptionsNode,
+			effortBar,
+			foot
+		);
+
+		const allPane = h(
+			'div',
+			{
+				key: 'all',
+				className: C.pane,
+				'data-lg-pane': 'all',
+				'data-lg-nav': navDirRef.current === 'push' ? 'push' : undefined,
+			},
+			h(
+				'div',
+				{ className: C.subhead },
+				h(
+					'button',
+					{
+						type: 'button',
+						className: C.back,
+						'aria-label': '返回快捷供应商',
+						onClick: popToMain,
+					},
+					h('span', { className: C.backMark, 'aria-hidden': 'true' }, '‹'),
+					' 快捷供应商'
+				),
+				h('span', { className: C.subheadTitle }, '所有供应商'),
+				h('span', { className: C.count }, groups.length)
+			),
+			h(
+				'div',
+				{ className: C.search },
+				h('input', {
+					type: 'search',
+					placeholder: '搜索全部模型',
+					value: allQuery,
+					onChange: (event) => {
+						setAllQuery(event.target.value);
+						setActiveAll(0);
+					},
+					'aria-label': '搜索全部模型',
+					role: 'combobox',
+					'aria-expanded': 'true',
+					'aria-controls': 'lg-picker-alist',
+					'aria-autocomplete': 'list',
+					'aria-activedescendant': activeAllIdx === null ? undefined : 'lg-picker-aopt-' + activeAllIdx,
+				})
+			),
+			feedbackNote,
+			optionErrorNote,
+			h(
+				'div',
+				{
+					className: 'lg-picker-body',
+					role: 'listbox',
+					'aria-label': '全部模型列表',
+					id: 'lg-picker-alist',
+				},
+				/* A pick made here pops back to the main view when the operation
+				   completes confirmed — `fromAll` carries that intent into
+				   select() and completeOp(). */
+				allNoneMatch !== null ? null : groups.map((group) => sectionFor(group, group.models || [], allFilter, true, allIndexMap)),
+				partialNote,
+				allNoneMatch
+			)
+		);
+
 		const card = !open
 			? null
 			: h(
@@ -1996,111 +2184,16 @@ const LAYERS = shared.layers || null;
 					{
 						className: C.card,
 						role: 'dialog',
-						'aria-label': '模型',
+						tabIndex: -1,
+						'aria-label': view === 'all' ? '所有供应商' : '模型',
+						'data-lg-view': view,
+						onKeyDown: cardKey,
 						ref: cardRef,
 						'data-lg-placement': placement === null ? undefined : placement.side,
 						style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
 					},
-					h(
-						'div',
-						{ className: C.search },
-						h('input', {
-							type: 'search',
-							placeholder: '搜索模型',
-							value: query,
-							onChange: (event) => setQuery(event.target.value),
-							onKeyDown: mainKey,
-							'aria-label': '搜索模型',
-							role: 'combobox',
-							'aria-expanded': 'true',
-							'aria-controls': 'lg-picker-list',
-							'aria-autocomplete': 'list',
-							'aria-activedescendant': activeMainIdx === null ? undefined : 'lg-picker-opt-' + activeMainIdx,
-						}),
-						/* The rate chip states the SELECTED provider's own clock:
-						   DeepSeek prices, 智谱 quota, and nothing at all for a
-						   provider we have no schedule for — a wrong chip is worse
-						   than no chip. */
-						activePrice === null
-							? null
-							: h(
-								'span',
-								{ className: C.badge, 'data-lg-tone': activePrice.peak ? 'peak' : 'off', title: activePrice.note },
-								h('span', { className: 'lg-picker-badge-dot', 'aria-hidden': 'true' }),
-								activePrice.peak ? '高峰' : '空闲',
-								h('b', null, factorText(activePrice.factor)),
-								activePrice.switchAt === null ? null : h('em', null, humanLeft(activePrice.switchAt - Date.now()) + '后转' + (activePrice.peak ? '空闲' : '高峰'))
-							)
-					),
-					/* The effort control rides with the list, not in a pane and
-					   not at the card's foot: it is a property of the selected
-					   model, on screen at the same time as the rows. */
-					effortSeg,
-					feedbackNote,
-					optionErrorNote,
-					groups.length === 0
-						? catalogEmpty
-						: h(
-							'div',
-							{
-								className: 'lg-picker-body',
-								role: 'listbox',
-								'aria-label': '模型列表',
-								id: 'lg-picker-list',
-							},
-							partialNote, noneMatch !== null ? noneMatch : shownGroups.map((entry) => sectionFor(entry.group, entry.models, undefined, false, mainIndexMap))
-						),
-					slotOptionsNode,
-					foot
+					view === 'all' ? allPane : mainPane
 				);
-
-		/* The second card: every provider, for the models the quick list leaves
-		   out. Same glass, same rows — it is the same list with a wider filter, so
-		   it must not read as a different kind of surface. */
-		const allCard = allOpen
-			? h(
-					'div',
-					{
-						className: C.card + ' ' + C.cardAll,
-						role: 'dialog',
-						'aria-label': '所有供应商',
-						ref: allRef,
-						style: allPlacement === null ? { visibility: 'hidden' } : { top: allPlacement.top + 'px', left: allPlacement.left + 'px' },
-					},
-					h(
-						'div',
-						{ className: C.search },
-						h('input', {
-							type: 'search',
-							placeholder: '搜索全部模型',
-							value: allQuery,
-							onChange: (event) => setAllQuery(event.target.value),
-							onKeyDown: allKey,
-							'aria-label': '搜索全部模型',
-							role: 'combobox',
-							'aria-expanded': 'true',
-							'aria-controls': 'lg-picker-alist',
-							'aria-autocomplete': 'list',
-							'aria-activedescendant': activeAllIdx === null ? undefined : 'lg-picker-aopt-' + activeAllIdx,
-						})
-					),
-					h(
-						'div',
-						{
-							className: 'lg-picker-body',
-							role: 'listbox',
-							'aria-label': '全部模型列表',
-							id: 'lg-picker-alist',
-						},
-						/* A pick made here closes this card when the operation
-						   completes confirmed — `fromAll` carries that intent
-						   into select() and completeOp(). */
-						allNoneMatch !== null ? null : groups.map((group) => sectionFor(group, group.models || [], allFilter, true, allIndexMap)),
-						partialNote,
-						allNoneMatch
-					)
-			  )
-			: null;
 
 		/* The card is portalled to <body>. It must be: several ancestors of the
 		   composer carry a backdrop-filter, and a filtered element becomes the
@@ -2111,8 +2204,7 @@ const LAYERS = shared.layers || null;
 			'span',
 			{ className: C.root, ref: anchor },
 			trigger,
-			ReactDOMShared.createPortal(card, document.body),
-			allCard === null ? null : ReactDOMShared.createPortal(allCard, document.body)
+			ReactDOMShared.createPortal(card, document.body)
 		);
 	}
 

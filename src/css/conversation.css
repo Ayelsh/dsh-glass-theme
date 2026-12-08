@@ -58,7 +58,7 @@
 
 .an3WzG_titleCluster {
   letter-spacing: -0.01em;
-  font-weight: 560;
+  font-weight: 600;
 }
 
 .an3WzG_crumb {
@@ -77,7 +77,7 @@
 
 .an3WzG_crumbCurrent {
   color: var(--dsw-alias-label-primary);
-  font-weight: 560;
+  font-weight: 600;
 }
 
 /* Header controls: floating circular buttons, not flat icons. */
@@ -127,7 +127,7 @@
 .an3WzG_tab.an3WzG_tabActive {
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
-  font-weight: 560;
+  font-weight: 600;
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     0 1px 2px rgba(16, 22, 40, 0.07);
@@ -188,18 +188,7 @@
   padding-block: 2px;
 }
 
-.xMeOpW_body {
-  line-height: 1.68;
-  letter-spacing: -0.004em;
-}
-
-.xMeOpW_body > *:first-child {
-  margin-top: 0;
-}
-
-.xMeOpW_body > *:last-child {
-  margin-bottom: 0;
-}
+/* Body rules moved into widgets.css under Markdown to preserve single ownership of .xMeOpW_body */
 
 /* Assistant action row: hidden until the turn is hovered or focused, so the
    reading surface stays quiet. */
@@ -319,7 +308,7 @@
 .hKdVjq_searchBody,
 .hKdVjq_diffBody,
 .hKdVjq_webBody {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
   font-size: calc(var(--dsh-content-font-size, 14px) - 1.5px);
   line-height: 1.62;
   text-autospace: no-autospace;
@@ -378,7 +367,7 @@
 
 .hE4tRW_durationNumber {
   font-variant-numeric: tabular-nums;
-  font-weight: 560;
+  font-weight: 600;
 }
 
 .hE4tRW_chevron {
@@ -442,8 +431,8 @@
 .V4vHZW_toBottom {
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-glass-2);
-  backdrop-filter: blur(15px) saturate(165%);
-  -webkit-backdrop-filter: blur(15px) saturate(165%);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-2);
@@ -489,8 +478,8 @@
     transparent 48%
   );
   background-blend-mode: soft-light;
-  backdrop-filter: blur(14px) saturate(155%);
-  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline),
@@ -524,7 +513,7 @@
 
 /* Hover and keyboard focus preview a turn: the bar lengthens and darkens. */
 .SNx2jG_mark:hover::before,
-.SNx2jG_mark:focus-visible::before {
+html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   background-color: var(--dsw-alias-label-secondary);
   transform: translateY(-50%) scaleX(1.15);
 }
@@ -603,8 +592,8 @@
     transparent 52%
   );
   background-blend-mode: soft-light;
-  backdrop-filter: blur(15px) saturate(160%);
-  -webkit-backdrop-filter: blur(15px) saturate(160%);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline),
@@ -616,7 +605,7 @@
 .SNx2jG_previewPrompt {
   color: var(--dsw-alias-label-primary);
   font-size: 12.5px;
-  font-weight: 560;
+  font-weight: 600;
   line-height: 1.55;
 }
 
@@ -674,7 +663,7 @@
 }
 
 .LOmM4q_turnErrorCode {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
   font-size: 12px;
   border-radius: var(--lg-r-xs);
   padding: 1px 6px;
@@ -701,7 +690,7 @@
   box-shadow:
     inset 0 1px 2px rgba(16, 22, 40, 0.05),
     inset 0 0 0 0.5px var(--lg-hairline);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
 }
 
 .hSzSIW_root {
@@ -734,7 +723,7 @@
 }
 
 .hSzSIW_content {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
 }
 
 /* ---- Native Agent Team (board & command rows) ------------------------- */
@@ -747,7 +736,7 @@
 }
 
 .XNieoq_title {
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: -0.004em;
 }
 
@@ -761,7 +750,7 @@
 }
 
 .XNieoq_taskRow:hover,
-.XNieoq_taskRow:focus-visible {
+html[data-lg-input='keyboard'] .XNieoq_taskRow:focus-visible {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
@@ -780,7 +769,7 @@
   box-shadow:
     inset 0 1px 2px rgba(16, 22, 40, 0.05),
     inset 0 0 0 0.5px var(--lg-hairline);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
 }
 
 @media (prefers-reduced-motion: reduce) {

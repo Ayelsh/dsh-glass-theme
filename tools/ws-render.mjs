@@ -109,11 +109,12 @@ await check('Panel mount effects + state flush + second render survive', async (
 	await new Promise((r) => setTimeout(r, 20));
 });
 
-await check('rows open the in-page detail instead of the browser', () => {
-	// A row is a door: it carries exactly one action, and that action is the
-	// in-page inspector. Every browser handoff lives inside the detail.
-	const rowOpen = (src.match(/onClick: \(\) => onOpen\(item\)/g) ?? []).length;
-	if (rowOpen !== 2) throw new Error(`expected the row body and its 查看详情 button to open the detail, found ${rowOpen}`);
+await check('rows open the in-page detail instead of the browser without redundant 查看详情 buttons', () => {
+	// A row itself is a single button opening the in-page inspector; no redundant 查看详情 button.
+	const rowOpen = (src.match(/onOpen\(item/g) ?? []).length;
+	if (rowOpen !== 1) throw new Error(`expected SpaceRow primary button to invoke onOpen(item) once, found ${rowOpen}`);
+	if (/查看详情/.test(src)) throw new Error('redundant 查看详情 button still present in SpaceRow');
+	if (/window\.event/.test(src)) throw new Error('legacy window.event usage still present');
 	if (!/function SpaceRow\(\{ item, statusLabel, selected, onOpen \}\)/.test(src)) {
 		throw new Error('no SpaceRow component');
 	}
@@ -168,9 +169,9 @@ await check('the project spaces are switchable from the rail and from the toolba
 	if (viaSelect !== 2) throw new Error(`expected rail + menu to share selectSpace, found ${viaSelect}`);
 });
 
-await check('the project menu closes on Escape and on an outside click', () => {
-	// A menu that only closes by picking something is a trap: Escape and a
-	// click anywhere else must put the page back the way it was.
+await check('the project menu closes on Escape and outside click, and supports keyboard navigation', () => {
+	if (!/onKeyDown:\s*onProjectMenuKeyDown/.test(src)) throw new Error('projectMenu has no keyboard handler');
+	if (!/projectMenuInputRef/.test(src)) throw new Error('projectMenu search input lacks autofocus ref');
 	if (!/document\.addEventListener\('keydown', onKey\)/.test(src)) throw new Error('Escape does not close the menu');
 	if (!/document\.addEventListener\('pointerdown', onDown, true\)/.test(src)) {
 		throw new Error('an outside click does not close the menu');
@@ -283,6 +284,24 @@ await check('a todo list never inherits the CLI default page size of ten', () =>
 	if (!/const TODO_PAGE_SIZE = 100;/.test(src)) throw new Error('the page size went back to the CLI default');
 	if (!/\[kind, 'todo', '--limit', String\(TODO_PAGE_SIZE\), '--page'/.test(src)) throw new Error('todoAll stopped passing --limit/--page');
 	if (!/TODO_MAX_PAGES/.test(src)) throw new Error('a server ignoring --page would spin forever');
+});
+
+await check('unified toolbar has 4 tabs plus secondary 执行 CLI modal trigger', () => {
+	if (/id:\s*'console'/.test(src)) throw new Error('console should no longer be a segmented tab');
+	if (!/data-cli-trigger['"]?:\s*'true'/.test(src) || !/ConsoleDialog/.test(src)) {
+		throw new Error('secondary 执行 CLI dialog trigger missing');
+	}
+	if (!/lgwsp-unified-toolbar/.test(src)) throw new Error('unified toolbar container missing');
+	if (!/ResizeObserver/.test(src)) throw new Error('segmented plate ResizeObserver alignment missing');
+});
+
+await check('inspector omits duplicate controls/metadata and Dialog portals to document.body', () => {
+	if (/返回列表/.test(src)) throw new Error('duplicate 返回列表 button still in inspector');
+	if (/lgwsp-inspector-kicker|lgwsp-inspector-title/.test(src)) throw new Error('duplicate header metadata still in inspector');
+	if (!/createPortal\(node,\s*document\.body\)/.test(src)) throw new Error('Dialog is not portalled to document.body');
+	if (!/'aria-current': current \? 'true' : undefined/.test(src) || !/completed \? '完成' : '取消'/.test(src)) {
+		throw new Error('TransitionDialog missing active status highlight or completion state');
+	}
 });
 
 if (failures > 0) { console.error(`${failures} render check(s) failed`); process.exit(1); }

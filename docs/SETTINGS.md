@@ -55,12 +55,26 @@ localStorage 里保留一份投影，键 `dsh-glass-theme:quick-providers`：
 旧版镜像的格式是裸数组 `["workbuddy"]`（只有供应商），迁移时读成 `providers`，
 `models` 留空 —— 也就是「供应商已固定、模型未挑选」，与旧版行为完全一致。
 
-## 工作空间开关
+## 工作空间与 CLI 覆盖设置
 
 `workspaceView`（`boolean`，默认 `true`）决定 工作空间 这个面板与它的侧栏图标是否注册。
 关掉时皮肤销毁 `main` 与 `sidebar.panellist` 两个 slot 注册（不是用 CSS 藏起来），
 host 侧的 `/dsh-glass-theme/ws/*` 路由不受影响，重新打开不需要重新登录。
 如果关掉时正停在工作空间页，shell 会退回会话页，中间栏不会留白。
+
+同一个分组卡片中同时暴露两个声明在 `src/host/settings.js` 的 CLI 命令覆盖字段（通过 `prefs.set(...)` 提交，失焦或按 `Enter` 立即持久化）：
+
+- `tapdCommand`（字符串，上限 128 字符，默认为空 = 从系统 PATH 查找 `tapd`）；
+- `wecomCommand`（字符串，上限 128 字符，默认为空 = 从系统 PATH 查找 `wecom-cli`）。
+
+## 设置页交互与视觉规范
+
+`src/settings-section.js` 与 `src/css/settings-section.css` 采用 macOS 系统设置风格的**分组内嵌列表（grouped inset lists）**：
+
+- 卡片使用 `14px` 圆角、不透明抬升表面 `--lg-surface-raised` 与 `0.5px` 内嵌细线边框，不使用装饰性光斑、高光渐变遮罩、SVG 噪点纹理、胶囊行或阶梯式入场延迟；
+- 右上角容量计数器以右对齐等宽数字显示 `已选 N / 4`；
+- 供应商行的下钻箭头（`›`）放在开关之后的末端位置（点击热区不小于 `28px`）；
+- 供应商下钻模型清单与「全选 / 全不选 / 反选」按钮采用**即时生效（immediate-apply）**模式：每次勾选或批量操作直接调用 `prefs.commit()` 持久化并同步本地镜像，保留 180ms 方向性水平滑动与返回时的焦点恢复。
 
 ## 代码落点
 

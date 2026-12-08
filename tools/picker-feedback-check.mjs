@@ -660,6 +660,7 @@ async function freshWorld({ snapshot, quick, session = 'session-a', slots } = {}
 		searchInput: () => q.findByProps({ 'aria-label': '搜索模型' }),
 		allSearchInput: () => q.findByProps({ 'aria-label': '搜索全部模型' }),
 		moreOpener: () => q.all((n) => typeof n.props.className === 'string' && n.props.className.indexOf('lg-picker-more') >= 0)[0] || null,
+		backButton: () => q.all((n) => typeof n.props.className === 'string' && n.props.className.indexOf('lg-picker-back') >= 0)[0] || null,
 		pressEscape: () =>
 			backend.act(async () => {
 				for (const fn of Array.from(docHandlers.get('keydown') || [])) fn({ key: 'Escape' });
@@ -871,6 +872,9 @@ scenario('pending: a different target supersedes the pending one', async () => {
 		resolveSecond({ ok: true });
 	});
 	await publishAndSync(world, { current: { provider: 'prov-b', model: 'b-2' } });
+	/* prov-b/b-2 declares no reasoning-effort options, so confirmation auto-dismisses the popover. */
+	if (world.dialogs().length !== 0) throw new Error('expected no-effort model pick to auto-dismiss popover');
+	await world.openPicker();
 	if (world.row('prov-b', 'b-2').props['aria-checked'] !== 'true') throw new Error('newer target not confirmed');
 	await world.unmount();
 });
@@ -1032,10 +1036,10 @@ scenario('stale session: an operation from another session cannot claim a select
 
 /* --- the all-providers card rule --------------------------------------------- */
 
-scenario('all-card: closes only on acknowledged command AND matching projection; main stays open; focus restored', async () => {
+scenario('all-view: pushes in single card, pops to main on ack+confirm when model has efforts', async () => {
 	const world = await freshWorld({
-		snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }),
-		quick: { providers: ['prov-a'], models: {} },
+		snapshot: snapOf({ current: { provider: 'prov-b', model: 'b-2' } }),
+		quick: { providers: ['prov-b'], models: {} },
 	});
 	let resolveIt = null;
 	world.directory.__behavior.select = () =>
@@ -1048,29 +1052,155 @@ scenario('all-card: closes only on acknowledged command AND matching projection;
 	await backend.act(async () => {
 		opener.props.onClick();
 	});
-	if (!world.dialogs().some((n) => n.props['aria-label'] === '所有供应商')) throw new Error('all-card did not open');
+	const dialogsAll = world.dialogs();
+	if (dialogsAll.length !== 1 || dialogsAll[0].props['data-lg-view'] !== 'all') throw new Error('all-view did not push inside single card');
+	if (world.backButton() === null) throw new Error('back button ‹ 快捷供应商 missing');
 	await backend.act(async () => {
-		world.row('prov-b', 'b-2').props.onClick();
+		world.row('prov-a', 'shared').props.onClick();
 	});
-	if (world.directory.__calls.select.length !== 1) throw new Error('all-card pick not submitted');
-	/* projection FIRST: the card must NOT close on a projection alone */
-	await publishAndSync(world, { current: { provider: 'prov-b', model: 'b-2' } });
-	if (!world.dialogs().some((n) => n.props['aria-label'] === '所有供应商')) throw new Error('all-card closed on projection before the command outcome');
+	if (world.directory.__calls.select.length !== 1) throw new Error('all-view pick not submitted');
+	/* projection FIRST: must NOT pop back on a projection alone */
+	await publishAndSync(world, { current: { provider: 'prov-a', model: 'shared' } });
+	if (world.dialogs()[0].props['data-lg-view'] !== 'all') throw new Error('all-view popped on projection before command ack');
 	if (focusLog.length !== 0) throw new Error('focus restored before completion');
 	/* ack arrives */
 	await backend.act(async () => {
 		resolveIt({ ok: true });
 	});
 	await world.sync();
-	if (world.dialogs().some((n) => n.props['aria-label'] === '所有供应商')) throw new Error('all-card did not close on ack+confirm');
-	if (!world.dialogs().some((n) => n.props['aria-label'] === '模型')) throw new Error('main card did not stay open');
-	if (world.trigger().props['aria-expanded'] !== 'true') throw new Error('picker collapsed after all-card completion');
-	if (!focusLog.some((tag) => tag === 'opener')) throw new Error('focus not restored to the all-providers opener: ' + JSON.stringify(focusLog));
-	if (world.row('prov-b', 'b-2').props['aria-checked'] !== 'true') throw new Error('all-card pick not confirmed');
+	if (world.dialogs().length !== 1 || world.dialogs()[0].props['data-lg-view'] !== 'main') throw new Error('picker did not pop back to main view');
+	if (world.trigger().props['aria-expanded'] !== 'true') throw new Error('picker collapsed on model with efforts');
+	if (!focusLog.some((tag) => String(tag).indexOf('effort:') === 0)) throw new Error('focus not restored to effort control: ' + JSON.stringify(focusLog));
+	if (world.row('prov-a', 'shared').props['aria-checked'] !== 'true') throw new Error('all-view pick not confirmed');
 	await world.unmount();
 });
 
-scenario('all-card: failure keeps the card open (queries retained)', async () => {
+scenario('auto-dismiss: confirmed pick of model without effort options closes popover cleanly (main & all-view)', async () => {
+	/* 1. From main view */
+	const wMain = await freshWorld({ snapshot: snapOf({ current: { provider: 'prov-a', model: 'shared' } }) });
+	wMain.directory.__behavior.select = () => ({ ok: true });
+	await wMain.openPicker();
+	await backend.act(async () => {
+		wMain.row('prov-a', 'a-2').props.onClick();
+	});
+	await publishAndSync(wMain, { current: { provider: 'prov-a', model: 'a-2' } });
+	if (wMain.dialogs().length !== 0 || wMain.trigger().props['aria-expanded'] !== 'false') {
+		throw new Error('no-effort pick from main did not close popover');
+	}
+	if (!focusLog.some((tag) => tag === 'trigger')) throw new Error('focus not returned to trigger: ' + JSON.stringify(focusLog));
+	await wMain.unmount();
+
+	/* 2. From pushed all-view */
+	const wAll = await freshWorld({
+		snapshot: snapOf({ current: { provider: 'prov-a', model: 'shared' } }),
+		quick: { providers: ['prov-a'], models: {} },
+	});
+	wAll.directory.__behavior.select = () => ({ ok: true });
+	await wAll.openPicker();
+	await backend.act(async () => {
+		wAll.moreOpener().props.onClick();
+	});
+	await backend.act(async () => {
+		wAll.row('prov-b', 'b-2').props.onClick();
+	});
+	await publishAndSync(wAll, { current: { provider: 'prov-b', model: 'b-2' } });
+	if (wAll.dialogs().length !== 0 || wAll.trigger().props['aria-expanded'] !== 'false') {
+		throw new Error('no-effort pick from all-view did not auto-dismiss popover');
+	}
+	if (!focusLog.some((tag) => tag === 'trigger')) throw new Error('all-view auto-dismiss did not return focus to trigger: ' + JSON.stringify(focusLog));
+	await wAll.unmount();
+});
+
+scenario('search: primary search spans all providers with pinned first and 其他供应商 group', async () => {
+	const world = await freshWorld({
+		snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }),
+		quick: { providers: ['prov-a'], models: {} },
+	});
+	await world.openPicker();
+	/* Unfiltered: only prov-a visible */
+	if (world.row('prov-b', 'b-2') !== null) throw new Error('unpinned provider appeared in unfiltered quick list');
+	/* Search matching unpinned model */
+	await backend.act(async () => {
+		world.searchInput().props.onChange({ target: { value: 'Beta' } });
+	});
+	const otherGroup = world.q.findByProps({ 'data-lg-group': 'other' });
+	if (otherGroup === null) throw new Error('其他供应商 group missing for unpinned search match');
+	if (world.q.textOf(otherGroup).indexOf('其他供应商') < 0) throw new Error('其他供应商 label missing');
+	if (world.row('prov-b', 'b-2') === null) throw new Error('unpinned model Beta Two not returned by primary search');
+	/* Search matching BOTH pinned and unpinned: pinned comes first, unpinned under 其他供应商 */
+	await backend.act(async () => {
+		world.searchInput().props.onChange({ target: { value: 'Shared' } });
+	});
+	const rows = world.rows();
+	if (rows.length !== 2) throw new Error('expected 2 matching rows across pinned+unpinned, got ' + rows.length);
+	if (rows[0].props['data-lg-provider'] !== 'prov-a' || rows[1].props['data-lg-provider'] !== 'prov-b') {
+		throw new Error('wrong ordering: expected pinned prov-a before unpinned prov-b');
+	}
+	await world.unmount();
+});
+
+scenario('effort: labeled 6-level effort bar supports off/low/medium/high/xhigh/max', async () => {
+	const sixLevels = [
+		{ id: 'off', name: 'off' },
+		{ id: 'low', name: 'low' },
+		{ id: 'medium', name: 'medium' },
+		{ id: 'high', name: 'high' },
+		{ id: 'xhigh', name: 'xhigh' },
+		{ id: 'max', name: 'max' },
+	];
+	const provSix = {
+		id: 'prov-six',
+		name: 'SixLevels',
+		models: [{ id: 'm6', name: 'Model Six', reasoning: { efforts: sixLevels, defaultEffort: 'medium' } }],
+	};
+	const world = await freshWorld({ snapshot: snapOf({ groups: [provSix], current: { provider: 'prov-six', model: 'm6' } }) });
+	world.directory.__behavior.select = () => ({ ok: true });
+	await world.openPicker();
+	const bar = world.q.findByProps({ className: 'lg-picker-effort-bar' });
+	if (bar === null || world.q.textOf(bar).indexOf('思考强度') < 0) throw new Error('labeled effort bar 思考强度 missing');
+	const radios = world.radios();
+	if (radios.length !== 6) throw new Error('expected 6 effort radios, got ' + radios.length);
+	if (radios.map((r) => r.props['data-lg-effort']).join(',') !== 'off,low,medium,high,xhigh,max') {
+		throw new Error('6-level effort ids mismatch');
+	}
+	await backend.act(async () => {
+		radios[5].props.onClick();
+	});
+	await publishAndSync(world, { current: { provider: 'prov-six', model: 'm6', reasoningEffort: 'max' } });
+	const radiosAfter = world.radios();
+	if (radiosAfter[5].props['aria-checked'] !== 'true') throw new Error('6th effort level max did not confirm');
+	await world.unmount();
+});
+
+scenario('keyboard: default index 0 highlight, card-level Arrow/Home/End/Enter, hover sync', async () => {
+	const world = await freshWorld({ snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }) });
+	world.directory.__behavior.select = () => ({ ok: true });
+	await world.openPicker();
+	const rows = world.rows();
+	if (rows[0].props['data-lg-active'] !== 'true') throw new Error('default first item not highlighted on open');
+	const dialog = world.dialogs()[0];
+	await backend.act(async () => {
+		dialog.props.onKeyDown({ key: 'End', preventDefault() {}, target: dialog });
+	});
+	if (world.rows()[world.rows().length - 1].props['data-lg-active'] !== 'true') throw new Error('End key did not move active to last');
+	await backend.act(async () => {
+		dialog.props.onKeyDown({ key: 'Home', preventDefault() {}, target: dialog });
+	});
+	if (world.rows()[0].props['data-lg-active'] !== 'true') throw new Error('Home key did not move active to first');
+	await backend.act(async () => {
+		world.rows()[2].props.onMouseEnter();
+	});
+	if (world.rows()[2].props['data-lg-active'] !== 'true') throw new Error('pointer hover did not sync active index');
+	await backend.act(async () => {
+		dialog.props.onKeyDown({ key: 'Enter', preventDefault() {}, target: dialog });
+	});
+	if (world.directory.__calls.select.length !== 1 || world.directory.__calls.select[0].model !== world.rows()[2].props['data-lg-model']) {
+		throw new Error('Enter on card did not select active/hovered option');
+	}
+	await world.unmount();
+});
+
+scenario('all-view: failure keeps view and queries retained, Escape pops back cleanly', async () => {
 	const world = await freshWorld({
 		snapshot: snapOf({ current: { provider: 'prov-a', model: 'a-2' } }),
 		quick: { providers: ['prov-a'], models: {} },
@@ -1081,20 +1211,25 @@ scenario('all-card: failure keeps the card open (queries retained)', async () =>
 		world.moreOpener().props.onClick();
 	});
 	const allSearch = world.allSearchInput();
-	if (allSearch === null) throw new Error('all-card search input missing');
+	if (allSearch === null) throw new Error('all-view search input missing');
+	await backend.act(async () => {
+		allSearch.props.onChange({ target: { value: 'Beta' } });
+	});
 	const rowInAll = world.rowInCard('所有供应商', 'prov-b', 'b-2');
-	if (rowInAll === null) throw new Error('prov-b/b-2 row missing in the all-card');
+	if (rowInAll === null) throw new Error('prov-b/b-2 row missing in all-view');
 	await backend.act(async () => {
 		rowInAll.props.onClick();
 	});
-	if (!world.dialogs().some((n) => n.props['aria-label'] === '所有供应商')) throw new Error('failure closed the all-card');
-	if (world.note('failed') === null) throw new Error('failure note missing on all-card pick');
-	if (world.allSearchInput() === null) throw new Error('all-card query lost on failure');
-	if (world.searchInput() === null) throw new Error('main card query lost on failure');
+	if (world.dialogs().length !== 1 || world.dialogs()[0].props['data-lg-view'] !== 'all') throw new Error('failure left all-view');
+	if (world.note('failed') === null) throw new Error('failure note missing inside all-view');
+	if (world.allSearchInput() === null || world.allSearchInput().props.value !== 'Beta') throw new Error('all-view query lost on failure');
+	await world.pressEscape();
+	if (world.dialogs()[0].props['data-lg-view'] !== 'main') throw new Error('Escape did not pop back to main view');
+	if (world.searchInput() === null) throw new Error('main view search missing after pop-back');
 	await world.unmount();
 });
 
-scenario('all-card: completion focus prefers the relevant effort control', async () => {
+scenario('all-view: completion focus prefers the relevant effort control', async () => {
 	const world = await freshWorld({
 		snapshot: snapOf({ current: { provider: 'prov-a', model: 'shared' } }),
 		quick: { providers: ['prov-b'], models: {} },
@@ -1102,18 +1237,18 @@ scenario('all-card: completion focus prefers the relevant effort control', async
 	world.directory.__behavior.select = () => ({ ok: true });
 	await world.openPicker();
 	const high = world.radios().find((n) => world.q.textOf(n) === '高');
-	if (high === null) throw new Error('effort radio 高 not found before the all-card pick');
+	if (high === null) throw new Error('effort radio 高 not found before pick');
 	await backend.act(async () => {
 		world.moreOpener().props.onClick();
 	});
 	const rowInAll = world.rowInCard('所有供应商', 'prov-a', 'shared');
-	if (rowInAll === null) throw new Error('prov-a/shared row missing in the all-card');
+	if (rowInAll === null) throw new Error('prov-a/shared row missing in all-view');
 	await backend.act(async () => {
 		rowInAll.props.onClick();
 	});
 	await publishAndSync(world, { current: { provider: 'prov-a', model: 'shared' } });
 	await world.sync();
-	if (!world.dialogs().some((n) => n.props['aria-label'] === '模型')) throw new Error('main card gone');
+	if (world.dialogs().length !== 1 || world.dialogs()[0].props['data-lg-view'] !== 'main') throw new Error('main view did not return');
 	if (!focusLog.some((tag) => String(tag).indexOf('effort:high') === 0)) throw new Error('effort control not focused on completion: ' + JSON.stringify(focusLog));
 	await world.unmount();
 });

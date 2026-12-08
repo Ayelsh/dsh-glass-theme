@@ -95,11 +95,16 @@
 .AnXs9G_navCell:active,
 .pc3rQa_item:active,
 .GRgSLq_primary:active:not(:disabled),
+.GRgSLq_tools button:active,
+.GRgSLq_trailing button:active,
 .EEnIVa_card:active,
 .NOA9Ua_chip:active,
 .V7pFBG_row:active,
+.V7pFBG_addPrimary:active,
+.V7pFBG_addMore:active,
+.AnXs9G_close:active,
 .V4vHZW_toBottom:active {
-  transition-duration: 70ms;
+  transition-duration: 60ms;
   transition-timing-function: var(--lg-ease-out);
 }
 
@@ -109,12 +114,17 @@
 .wnFoaW_projectRow,
 .AnXs9G_navCell,
 .pc3rQa_item,
+.GRgSLq_tools button,
+.GRgSLq_trailing button,
 .EEnIVa_card,
 .NOA9Ua_chip,
 .V7pFBG_row,
+.V7pFBG_addPrimary,
+.V7pFBG_addMore,
+.AnXs9G_close,
 .V4vHZW_toBottom {
   transition-property: background-color, border-color, color, transform, opacity;
-  transition-duration: var(--lg-t-fast);
+  transition-duration: 140ms;
   transition-timing-function: var(--lg-ease-spring);
 }
 
@@ -177,8 +187,14 @@
 @media (prefers-reduced-motion: reduce) {
   .pc3rQa_menu,
   [class*='_root_70kcw'],
+  [class*='_card_'],
   [class*='_card_l6gf9'] {
     animation: none;
+  }
+
+  .pc3rQa_menu,
+  [class*='_root_70kcw'],
+  [class*='_card_l6gf9'] {
     opacity: 1;
     transform: none;
   }
@@ -278,12 +294,12 @@
    settle instantly is the colour and transform transition on the focused
    control, so the ring never arrives over a half-lit plate.
    -------------------------------------------------------------------------- */
-.wtg9ga_newSession:focus-visible,
-.wnFoaW_sessionRow:focus-visible,
-.V7pFBG_row:focus-visible,
-.GRgSLq_primary:focus-visible,
-.V4vHZW_toBottom:focus-visible,
-.AnXs9G_close:focus-visible {
+html[data-lg-input='keyboard'] .wtg9ga_newSession:focus-visible,
+html[data-lg-input='keyboard'] .wnFoaW_sessionRow:focus-visible,
+html[data-lg-input='keyboard'] .V7pFBG_row:focus-visible,
+html[data-lg-input='keyboard'] .GRgSLq_primary:focus-visible,
+html[data-lg-input='keyboard'] .V4vHZW_toBottom:focus-visible,
+html[data-lg-input='keyboard'] .AnXs9G_close:focus-visible {
   transition-duration: 0ms;
 }
 

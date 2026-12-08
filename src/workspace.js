@@ -23,6 +23,13 @@
  */
 function createWorkspace(require, ctx, catalog, shared) {
 	const React = require('react');
+	const ReactDOMShared = (() => {
+		try {
+			return require('react-dom');
+		} catch (error) {
+			return null;
+		}
+	})();
 	const h = React.createElement;
 	const { useState, useEffect, useCallback, useMemo } = React;
 	const LAYERS = (shared && shared.layers) || null;
@@ -624,42 +631,64 @@ function createWorkspace(require, ctx, catalog, shared) {
 	 * ================================================================ */
 
 	/* ================================================================ *
-	 * Dialog — the glass sheet every mutating action opens.
+	 * Dialog — modal sheet portalled to document.body so LAYERS marks
+	 * every underlying app sibling inert without re-render churn.
 	 * ================================================================ */
 
 	function Dialog({ title, onClose, children, wide }) {
+		const scrimRef = React.useRef(null);
 		const dialogRef = React.useRef(null);
 		const openerRef = React.useRef(typeof document !== 'undefined' ? document.activeElement : null);
+		const onCloseRef = React.useRef(onClose);
+		onCloseRef.current = onClose;
+		const titleRef = React.useRef(title);
+		titleRef.current = title;
 
 		useEffect(() => {
+			if (dialogRef.current && typeof dialogRef.current.querySelector === 'function') {
+				const first = dialogRef.current.querySelector('input, button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+				if (first && typeof first.focus === 'function') {
+					try { first.focus(); } catch (error) {}
+				}
+			}
 			if (LAYERS === null) {
 				const onKey = (event) => {
-					if (event.key === 'Escape') onClose();
+					if (event.key === 'Escape') {
+						if (typeof event.preventDefault === 'function') event.preventDefault();
+						if (typeof event.stopPropagation === 'function') event.stopPropagation();
+						onCloseRef.current();
+					}
 				};
 				document.addEventListener('keydown', onKey);
 				return () => document.removeEventListener('keydown', onKey);
 			}
+			const surface = scrimRef.current || dialogRef.current;
 			const layer = LAYERS.acquire({
 				owner: 'workspace.dialog',
 				kind: 'modal',
-				title: title || '对话框',
-				surface: dialogRef.current,
+				title: titleRef.current || '对话框',
+				surface,
+				contains: (node) => Boolean(dialogRef.current && dialogRef.current.contains(node)),
 				onDismiss: () => {
 					try {
-						onClose();
+						onCloseRef.current();
 					} finally {
 						layer.dispose({ focus: openerRef.current });
 					}
 				},
 			});
 			return () => layer.dispose({ focus: openerRef.current });
-		}, [onClose, title]);
+		}, []);
 
-		return h(
+		const node = h(
 			'div',
-			{ className: 'lgws-dialogScrim', onPointerDown: (event) => {
-				if (event.target === event.currentTarget) onClose();
-			} },
+			{
+				ref: scrimRef,
+				className: 'lgws-dialogScrim',
+				onPointerDown: (event) => {
+					if (event.target === event.currentTarget) onCloseRef.current();
+				},
+			},
 			h(
 				'div',
 				{
@@ -673,23 +702,29 @@ function createWorkspace(require, ctx, catalog, shared) {
 					'div',
 					{ className: 'lgws-dialogHead' },
 					h('div', { className: 'lgws-dialogTitle' }, title),
-					h('button', { className: 'lgws-dialogClose', onClick: onClose, 'aria-label': '关闭' }, '✕')
+					h('button', { type: 'button', className: 'lgws-dialogClose', onClick: () => onCloseRef.current(), 'aria-label': '关闭' }, '✕')
 				),
 				h('div', { className: 'lgws-dialogBody' }, children)
 			)
 		);
+		if (ReactDOMShared && typeof ReactDOMShared.createPortal === 'function' && typeof document !== 'undefined' && document.body) {
+			return ReactDOMShared.createPortal(node, document.body);
+		}
+		return node;
 	}
 
 	/* ================================================================ *
-	 * Action dialogs
+	 * Action & utility dialogs
 	 * ================================================================ */
 
-	/** 流转状态: read the workflow, offer every reachable status. */
+	/** 流转状态: read the workflow, highlight the active status, offer transitions. */
 	function TransitionDialog({ item, live, onDone, onClose, workitemTypeId }) {
 		const [statuses, setStatuses] = useState(null);
 		const [error, setError] = useState(null);
 		const [busyId, setBusyId] = useState(null);
 		const [note, setNote] = useState(null);
+		const [completed, setCompleted] = useState(false);
+		const [selectedStatus, setSelectedStatus] = useState(String(item.status ?? ''));
 		const type = item.kind === 'story' ? 'story' : item.kind === 'task' ? 'task' : 'bug';
 
 		useEffect(() => {
@@ -719,6 +754,12 @@ function createWorkspace(require, ctx, catalog, shared) {
 			};
 		}, [live, type, item, workitemTypeId]);
 
+		const isCurrentStatus = (status) => {
+			const needle = String(selectedStatus || '').trim();
+			if (needle === '') return false;
+			return String(status.id) === needle || (status.name !== undefined && String(status.name).trim() === needle);
+		};
+
 		const apply = async (statusId, statusName) => {
 			setBusyId(statusId);
 			setNote(null);
@@ -729,6 +770,8 @@ function createWorkspace(require, ctx, catalog, shared) {
 				setNote(`流转失败：${failure}`);
 				return;
 			}
+			setSelectedStatus(String(statusId));
+			setCompleted(true);
 			setNote(`已流转到「${statusName || statusId}」`);
 			onDone();
 		};
@@ -742,26 +785,39 @@ function createWorkspace(require, ctx, catalog, shared) {
 			h(
 				'div',
 				{ className: 'lgws-statusGrid' },
-				(statuses ?? []).map((status) =>
-					h(
+				(statuses ?? []).map((status) => {
+					const current = isCurrentStatus(status);
+					return h(
 						'button',
 						{
 							key: status.id,
-							className: 'lgws-statusCell',
+							type: 'button',
+							className: `lgws-statusCell${current ? ' lgws-is-current' : ''}`,
+							'aria-current': current ? 'true' : undefined,
 							disabled: busyId !== null,
 							onClick: () => void apply(status.id, status.name),
 						},
 						status.name || status.id,
 						busyId === status.id ? h(Spinner) : null
-					)
-				)
+					);
+				})
 			),
-			note === null ? null : h('div', { className: 'lgws-dialogNote' }, note),
+			note === null ? null : h('div', { className: 'lgws-dialogNote', 'data-completed': completed ? 'true' : undefined }, note),
 			h(
 				'div',
 				{ className: 'lgws-dialogActions lgws-dialogActionsEnd' },
-				h('div', { className: 'lgws-dialogHint' }, '点击状态即写入 TAPD'),
-				h('button', { className: 'lgws-buttonSecondary', onClick: onClose, disabled: busyId !== null }, '取消')
+				h('div', { className: 'lgws-dialogHint' }, completed ? '状态已更新' : '点击状态即写入 TAPD'),
+				h(
+					'button',
+					{
+						type: 'button',
+						className: completed ? 'lgws-buttonPrimary' : 'lgws-buttonSecondary',
+						'data-completed': completed ? 'true' : undefined,
+						onClick: onClose,
+						disabled: busyId !== null,
+					},
+					completed ? '完成' : '取消'
+				)
 			),
 			!live ? h('div', { className: 'lgws-demoNote' }, '演示模式 — 点击不会真正修改 TAPD') : null
 		);
@@ -775,6 +831,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		const [owner, setOwner] = useState(String(item.ownerRaw ?? item.owner ?? ''));
 		const [busy, setBusy] = useState(false);
 		const [note, setNote] = useState(null);
+		const [completed, setCompleted] = useState(false);
 		const type = item.kind === 'story' ? 'story' : item.kind === 'task' ? 'task' : 'bug';
 		const apply = async () => {
 			const names = owner
@@ -791,7 +848,10 @@ function createWorkspace(require, ctx, catalog, shared) {
 			const failure = run.error === undefined && live ? tapdSuccess(run) : null;
 			setBusy(false);
 			setNote(failure !== null ? `失败：${failure}` : `处理人已改为 ${names.join(', ')}`);
-			if (failure === null) onDone();
+			if (failure === null) {
+				setCompleted(true);
+				onDone();
+			}
 		};
 		return h(
 			Dialog,
@@ -809,11 +869,64 @@ function createWorkspace(require, ctx, catalog, shared) {
 			h(
 				'div',
 				{ className: 'lgws-dialogActions' },
-				h('button', { className: 'lgws-buttonSecondary', onClick: onClose }, '取消'),
-				h('button', { className: 'lgws-buttonPrimary', disabled: busy || owner.trim() === '', onClick: () => void apply() }, busy ? '提交中…' : '确认转派')
+				h('button', { type: 'button', className: 'lgws-buttonSecondary', onClick: onClose }, completed ? '完成' : '取消'),
+				h('button', { type: 'button', className: 'lgws-buttonPrimary', disabled: busy || owner.trim() === '', onClick: () => void apply() }, busy ? '提交中…' : '确认转派')
 			),
-			note === null ? null : h('div', { className: 'lgws-dialogNote' }, note),
+			note === null ? null : h('div', { className: 'lgws-dialogNote', 'data-completed': completed ? 'true' : undefined }, note),
 			!live ? h('div', { className: 'lgws-demoNote' }, '演示模式 — 不会真正修改 TAPD') : null
+		);
+	}
+
+	/** Secondary CLI utility modal (`执行 CLI`), removed from primary view tabs. */
+	function ConsoleDialog({ cli, setCli, input, setInput, busy, result: consoleResult, onRun, onClose }) {
+		return h(
+			Dialog,
+			{ title: '执行 CLI', wide: true, onClose },
+			h('p', { className: 'lgws-dialogIntro' }, '直接调用已白名单化的 TAPD 或企业微信 CLI；执行成功后将同步刷新列表。'),
+			h(
+				'div',
+				{ className: 'lgwsp-search-row' },
+				h(
+					'div',
+					{ className: 'lgwsp-cli-switch', role: 'group', 'aria-label': '选择 CLI' },
+					h('button', { type: 'button', className: `lgwsp-cli-option${cli === 'tapd' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': cli === 'tapd', onClick: () => setCli('tapd') }, 'tapd'),
+					h('button', { type: 'button', className: `lgwsp-cli-option${cli === 'wecom' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': cli === 'wecom', onClick: () => setCli('wecom') }, 'wecom-cli')
+				),
+				h('input', {
+					className: 'lgwsp-input lgwsp-mono',
+					'aria-label': 'CLI 命令',
+					value: input,
+					placeholder: cli === 'tapd' ? 'bug todo' : 'doc search --keywords 周报 --limit 5',
+					onChange: (event) => setInput(event.target.value),
+					onKeyDown: (event) => {
+						if (event.key === 'Enter') void onRun();
+					},
+				}),
+				h('button', { type: 'button', className: 'lgwsp-primary-button', onClick: () => void onRun(), disabled: busy || input.trim() === '' }, busy ? '执行中…' : '执行')
+			),
+			consoleResult === null
+				? null
+				: consoleResult.error !== undefined
+					? h(ErrorNote, { error: consoleResult.error })
+					: h(
+							'pre',
+							{ className: 'lgwsp-console-out' },
+							typeof consoleResult.value === 'string' && consoleResult.value === ''
+								? consoleResult.stderr ||
+										(consoleResult.exitCode === 0
+											? `（无输出，退出码 0，${consoleResult.durationMs}ms）`
+											: `（无输出，退出码 ${consoleResult.exitCode}，${consoleResult.durationMs}ms）\n` +
+												`命令行：${consoleResult.command}\n` +
+												(consoleResult.cli === 'tapd'
+													? 'tapd 1.0.0 对参数错误不打印任何东西（SilenceErrors），空输出只说明写法不被接受：用 `tapd <子命令> --help` 看真实参数。'
+													: 'CLI 没有输出，先用 `<cli> help` 确认这次调用的写法。'))
+								: JSON.stringify(consoleResult.value, null, 2)
+						),
+			h(
+				'div',
+				{ className: 'lgws-dialogActions' },
+				h('button', { type: 'button', className: 'lgws-buttonSecondary', onClick: onClose }, '关闭')
+			)
 		);
 	}
 
@@ -825,11 +938,16 @@ function createWorkspace(require, ctx, catalog, shared) {
 	 * chips. Colour is per-kind here, severity colour per-row: two loud
 	 * accents in the same 34px cell would fight. */
 	const KIND_META = {
-		bug: { short: 'BUG', label: '缺陷', color: '#c0392b', bg: 'rgba(192, 57, 43, 0.12)' },
-		story: { short: 'REQ', label: '需求', color: '#3d6fd4', bg: 'rgba(61, 111, 212, 0.12)' },
-		task: { short: 'TASK', label: '任务', color: '#3f8f5f', bg: 'rgba(63, 143, 95, 0.12)' },
-		'wecom-todo': { short: 'WX', label: '企微待办', color: '#12897f', bg: 'rgba(18, 137, 127, 0.12)' },
-		doc: { short: 'DOC', label: '企微文档', color: '#8b6cd8', bg: 'rgba(139, 108, 216, 0.12)' },
+		bug: { short: 'BUG', label: '缺陷', color: 'var(--lg-state-error)', bg: 'var(--lg-state-error-soft)' },
+		story: { short: 'REQ', label: '需求', color: 'var(--lg-accent)', bg: 'var(--lg-accent-soft)' },
+		task: { short: 'TASK', label: '任务', color: 'var(--lg-state-success)', bg: 'var(--lg-state-success-soft)' },
+		'wecom-todo': { short: 'WX', label: '企微待办', color: 'var(--lg-state-teal)', bg: 'var(--lg-state-teal-soft)' },
+		doc: {
+			short: 'DOC',
+			label: '企微文档',
+			color: 'var(--dsw-alias-state-done-primary, #7c3aed)',
+			bg: 'color-mix(in srgb, var(--dsw-alias-state-done-primary, #7c3aed) 12%, transparent)',
+		},
 	};
 
 	/* TAPD 的描述有两种来源：网页编辑器写出的富文本 HTML，以及 tapd-ai-cli
@@ -1197,7 +1315,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 					type: 'button',
 					className: 'lgwsp-item-primary',
 					'aria-label': `在页面内打开${meta.label}：${item.title}`,
-					onClick: () => onOpen(item),
+					onClick: (event) => onOpen(item, event && event.currentTarget),
 				},
 				h('span', { className: 'lgwsp-item-symbol', style: { '--item-color': meta.color, '--item-bg': meta.bg }, 'aria-hidden': 'true' }, meta.short),
 				h(
@@ -1214,12 +1332,13 @@ function createWorkspace(require, ctx, catalog, shared) {
 					)
 				)
 			),
-			h(
-				'span',
-				{ className: 'lgwsp-item-side' },
-				h('span', { className: 'lgwsp-item-owner' }, item.owner),
-				h('button', { type: 'button', className: 'lgwsp-row-open', onClick: () => onOpen(item) }, '查看详情')
-			)
+			item.owner === ''
+				? null
+				: h(
+						'span',
+						{ className: 'lgwsp-item-side' },
+						h('span', { className: 'lgwsp-item-owner' }, item.owner)
+					)
 		);
 	}
 
@@ -1307,6 +1426,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		const [projects, setProjects] = useState(null);
 		const [projectMenuOpen, setProjectMenuOpen] = useState(false);
 		const [projectQuery, setProjectQuery] = useState('');
+		const [projectMenuIdx, setProjectMenuIdx] = useState(0);
 
 		/* In-page detail + the bug list's own sync. The detail is keyed by
 		 * `kind:id` rather than holding the item: a refresh replaces every
@@ -1327,6 +1447,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 		const toastTimer = React.useRef(null);
 		const projectControlRef = React.useRef(null);
 		const projectMenuRef = React.useRef(null);
+		const projectMenuInputRef = React.useRef(null);
 		const inspectorRef = React.useRef(null);
 		const inspectorScrimRef = React.useRef(null);
 		const inspectorOpenerRef = React.useRef(null);
@@ -1814,18 +1935,40 @@ function createWorkspace(require, ctx, catalog, shared) {
 			return () => layer.dispose({ focus: false });
 		}, [inspectorKey]);
 
-		/* The segmented control's sliding plate is positioned from the live
-		 * button geometry, so it survives font loading, zoom, and a width the
-		 * CSS could not have known. */
+		/* Project menu autofocus into search field when opened. */
 		useEffect(() => {
+			if (!projectMenuOpen) return;
+			const input = projectMenuInputRef.current;
+			if (input && typeof input.focus === 'function') {
+				try { input.focus(); } catch (error) {}
+			}
+		}, [projectMenuOpen]);
+
+		/* Segmented plate transform-only alignment driven by active tab & ResizeObserver. */
+		useEffect(() => {
+			const syncPlate = () => {
+				const bar = segRef.current;
+				const plate = plateRef.current;
+				if (bar === null || plate === null) return;
+				const active = bar.querySelector('.lgwsp-segment.lgwsp-is-active');
+				if (active === null) return;
+				plate.style.width = `${active.offsetWidth}px`;
+				plate.style.transform = `translateX(${active.offsetLeft}px)`;
+			};
+			syncPlate();
 			const bar = segRef.current;
-			const plate = plateRef.current;
-			if (bar === null || plate === null) return;
-			const active = bar.querySelector('.lgwsp-segment.lgwsp-is-active');
-			if (active === null) return;
-			plate.style.width = `${active.offsetWidth}px`;
-			plate.style.transform = `translateX(${active.offsetLeft}px)`;
-		}, [tab, clis]);
+			const observer = bar && typeof ResizeObserver === 'function' ? new ResizeObserver(() => syncPlate()) : null;
+			if (observer !== null && bar !== null) observer.observe(bar);
+			if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+				window.addEventListener('resize', syncPlate);
+			}
+			return () => {
+				if (observer !== null) observer.disconnect();
+				if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+					window.removeEventListener('resize', syncPlate);
+				}
+			};
+		}, [tab, clis, boot.phase]);
 
 		/* The project list behind the toolbar switcher. `workspace list` is a
 		 * plain run, not the login assist: the assist deliberately returns an
@@ -2155,6 +2298,22 @@ function createWorkspace(require, ctx, catalog, shared) {
 			const merged = [...storyList, ...wecomTodoList];
 			return merged.sort((a, b) => (a.due ?? Number.MAX_SAFE_INTEGER) - (b.due ?? Number.MAX_SAFE_INTEGER));
 		}, [storyList, wecomTodoList]);
+
+		/* Keep inspector selection and description memoization above the loading/error
+		 * early returns so React hook order never varies across boot phases. */
+		const selectedItem = (() => {
+			if (inspectorKey === '') return null;
+			const pool = [...(bugList ?? []), ...(storyList ?? []), ...(wecomTodoList ?? []), ...(docs ?? [])];
+			return pool.find((item) => `${item.kind}:${item.id}` === inspectorKey) ?? null;
+		})();
+		const selectedDetail = selectedItem === null ? undefined : details[`${selectedItem.kind}:${selectedItem.id}`];
+		const selectedRaw = selectedItem === null ? null : selectedDetail?.raw ?? selectedItem.raw ?? {};
+		const raw = selectedRaw === null ? {} : selectedRaw;
+		const rawDescription = selectedItem === null ? null : firstOf(raw, ['description', 'desc', 'description_text', 'remark']);
+		const descriptionHtml = useMemo(
+			() => (selectedItem === null ? '' : descriptionToRichHtml(firstOf(raw, ['description', 'desc', 'description_text', 'remark']))),
+			[selectedItem === null, rawDescription]
+		);
 
 		const openCase = async (item) => {
 			setSessionNotes((notes) => ({ ...notes, [item.id]: '正在选择目录…' }));
@@ -2566,10 +2725,18 @@ function createWorkspace(require, ctx, catalog, shared) {
 			{ id: 'bugs', label: '缺陷', icon: '◇' },
 			{ id: 'stories', label: '需求与任务', icon: '✦' },
 			{ id: 'docs', label: '企微协作', icon: '◍' },
-			{ id: 'console', label: '执行 CLI', icon: '⌘' },
 		];
 
-		const SPACE_PALETTE = ['#5b6cff', '#b257d6', '#12a4a8', '#c47a1c', '#3f8f5f', '#c4513f', '#3d74c4', '#8b6cd8'];
+		const SPACE_PALETTE = [
+			'var(--lg-accent)',
+			'var(--dsw-alias-state-done-primary, #7c3aed)',
+			'var(--lg-state-teal)',
+			'var(--lg-state-warn)',
+			'var(--lg-state-success)',
+			'var(--lg-state-error)',
+			'var(--lg-accent-strong)',
+			'var(--dsw-alias-state-business-primary, #3d5afe)',
+		];
 		const spaceColor = (id) => {
 			const text = String(id ?? '');
 			let hash = 0;
@@ -2680,6 +2847,40 @@ function createWorkspace(require, ctx, catalog, shared) {
 			)
 		);
 
+		const filteredProjects = railProjects.filter((item) => {
+			const needle = projectQuery.trim().toLowerCase();
+			if (needle === '') return true;
+			return `${item.name} ${item.id}`.toLowerCase().includes(needle);
+		});
+		const effectiveMenuIdx = filteredProjects.length === 0 ? -1 : Math.min(Math.max(projectMenuIdx, 0), filteredProjects.length - 1);
+
+		const onProjectMenuKeyDown = (event) => {
+			if (event.key === 'Escape') {
+				if (typeof event.preventDefault === 'function') event.preventDefault();
+				if (typeof event.stopPropagation === 'function') event.stopPropagation();
+				setProjectMenuOpen(false);
+				const trigger = projectControlRef.current?.querySelector?.('#projectTrigger') || projectControlRef.current;
+				if (trigger && typeof trigger.focus === 'function') {
+					try { trigger.focus(); } catch (err) {}
+				}
+				return;
+			}
+			const count = filteredProjects.length;
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+				if (typeof event.preventDefault === 'function') event.preventDefault();
+				if (count === 0) return;
+				if (event.key === 'Home') setProjectMenuIdx(0);
+				else if (event.key === 'End') setProjectMenuIdx(count - 1);
+				else if (event.key === 'ArrowDown') setProjectMenuIdx((i) => (i < 0 ? 0 : Math.min(i + 1, count - 1)));
+				else setProjectMenuIdx((i) => (i <= 0 ? 0 : i - 1));
+				return;
+			}
+			if (event.key === 'Enter' && effectiveMenuIdx >= 0 && filteredProjects[effectiveMenuIdx] && !workspaceBusy) {
+				if (typeof event.preventDefault === 'function') event.preventDefault();
+				selectSpace(filteredProjects[effectiveMenuIdx].id);
+			}
+		};
+
 		const projectMenu =
 			projectMenuOpen === false
 				? null
@@ -2690,47 +2891,50 @@ function createWorkspace(require, ctx, catalog, shared) {
 							role: 'listbox',
 							'aria-label': '切换项目空间',
 							ref: projectMenuRef,
+							onKeyDown: onProjectMenuKeyDown,
 						},
-						h('div', { className: 'lgwsp-menu-heading' }, '切换项目空间'),
+						h('div', { className: 'lgwsp-menu-heading' }, h('strong', null, '切换项目空间'), h('span', null, `${filteredProjects.length}`)),
 						h('input', {
+							ref: projectMenuInputRef,
 							className: 'lgwsp-menu-search',
 							value: projectQuery,
 							placeholder: '按名称或 ID 过滤',
 							'aria-label': '过滤项目',
-							onChange: (event) => setProjectQuery(event.target.value),
+							'aria-activedescendant': effectiveMenuIdx >= 0 ? `lgwsp-pm-${effectiveMenuIdx}` : undefined,
+							onChange: (event) => {
+								setProjectQuery(event.target.value);
+								setProjectMenuIdx(0);
+							},
 						}),
-						railProjects.length === 0
-							? h('div', { className: 'lgwsp-menu-empty' }, '没有可用的项目')
+						filteredProjects.length === 0
+							? h('div', { className: 'lgwsp-menu-empty' }, '没有匹配的项目')
 							: h(
 									'div',
 									{ className: 'lgwsp-menu-options' },
-									railProjects
-										.filter((item) => {
-											const needle = projectQuery.trim().toLowerCase();
-											if (needle === '') return true;
-											return `${item.name} ${item.id}`.toLowerCase().includes(needle);
-										})
-										.map((item) =>
+									filteredProjects.map((item, idx) =>
+										h(
+											'button',
+											{
+												key: item.id,
+												id: `lgwsp-pm-${idx}`,
+												type: 'button',
+												className: `lgwsp-menu-option${item.id === projectId ? ' lgwsp-is-current' : ''}`,
+												'data-lg-active': idx === effectiveMenuIdx ? 'true' : undefined,
+												role: 'option',
+												'aria-selected': item.id === projectId,
+												onMouseEnter: () => setProjectMenuIdx(idx),
+												onClick: () => selectSpace(item.id),
+											},
+											h('span', { className: 'lgwsp-space-avatar', style: { '--space-color': spaceColor(item.id) }, 'aria-hidden': 'true' }, spaceGlyph(item.name || item.id)),
 											h(
-												'button',
-												{
-													key: item.id,
-													type: 'button',
-													className: `lgwsp-menu-option${item.id === projectId ? ' lgwsp-is-current' : ''}`,
-													role: 'option',
-													'aria-selected': item.id === projectId,
-													onClick: () => selectSpace(item.id),
-												},
-												h('span', { className: 'lgwsp-space-avatar', style: { '--space-color': spaceColor(item.id) }, 'aria-hidden': 'true' }, spaceGlyph(item.name || item.id)),
-												h(
-													'span',
-													{ className: 'lgwsp-menu-option-copy' },
-													h('span', { className: 'lgwsp-menu-option-name' }, item.name || item.id),
-													h('span', { className: 'lgwsp-menu-option-meta' }, item.id)
-												),
-												item.id === projectId ? h('span', { className: 'lgwsp-menu-check', 'aria-hidden': 'true' }, '✓') : null
-											)
+												'span',
+												{ className: 'lgwsp-menu-option-copy' },
+												h('span', { className: 'lgwsp-menu-option-name' }, item.name || item.id),
+												h('span', { className: 'lgwsp-menu-option-meta' }, item.id)
+											),
+											item.id === projectId ? h('span', { className: 'lgwsp-menu-check', 'aria-hidden': 'true' }, '✓') : null
 										)
+									)
 								)
 					);
 
@@ -2751,37 +2955,65 @@ function createWorkspace(require, ctx, catalog, shared) {
 					'aria-haspopup': 'listbox',
 					'aria-expanded': projectMenuOpen,
 					onClick: () => {
-						setProjectMenuOpen((open) => !open);
+						const next = !projectMenuOpen;
+						setProjectMenuOpen(next);
 						setProjectQuery('');
+						if (next) {
+							const activeIdx = railProjects.findIndex((item) => item.id === projectId);
+							setProjectMenuIdx(activeIdx >= 0 ? activeIdx : 0);
+						}
 					},
 				},
 				h('span', { className: 'lgwsp-project-glyph', style: { '--space-color': spaceColor(projectId) }, 'aria-hidden': 'true' }, spaceGlyph(projectName)),
 				h(
 					'span',
 					{ className: 'lgwsp-project-copy' },
-					h('span', { className: 'lgwsp-project-label' }, '当前项目空间'),
-					h('span', { className: 'lgwsp-project-name' }, workspaceBusy ? '正在切换…' : projectName),
-					projectId === '' ? null : h('span', { className: 'lgwsp-project-id' }, projectId)
+					h('span', { className: 'lgwsp-project-name' }, workspaceBusy ? '正在切换…' : projectName || '选择项目')
 				),
 				h('span', { className: 'lgwsp-project-chevron', 'aria-hidden': 'true' }, '⌄')
 			),
 			projectMenu
 		);
 
-		const statusPills = h(
+		const syncStamp = bugSync.at === null ? loadedAt : bugSync.at;
+		const syncText = syncStamp === null ? '尚未同步' : `更新于 ${new Date(syncStamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+		const anyLive = live.tapd || live.wecom;
+		const connectionTitle = `TAPD: ${live.tapd ? '已连接' : '演示'} · 企微: ${live.wecom ? '已连接' : '演示'} · ${syncText}`;
+
+		const toolbarRight = h(
 			'div',
-			{ className: 'lgwsp-status-pills' },
-			h('span', { className: 'lgwsp-status-pill' }, h('span', { className: `lgwsp-status-dot${live.tapd ? ' lgwsp-is-live' : ''}` }), live.tapd ? 'TAPD 已连接' : 'TAPD 演示'),
-			h('span', { className: 'lgwsp-status-pill' }, h('span', { className: `lgwsp-status-dot${live.wecom ? ' lgwsp-is-live' : ''}` }), live.wecom ? '企微已连接' : '企微演示'),
+			{ className: 'lgwsp-toolbar-right' },
+			h(
+				'span',
+				{ className: 'lgwsp-status-pill', title: connectionTitle },
+				h('span', { className: `lgwsp-status-dot${anyLive ? ' lgwsp-is-live' : ''}` }),
+				live.tapd && live.wecom ? '已连接' : anyLive ? '部分连接' : '演示数据'
+			),
 			h(
 				'button',
-				{ className: 'lgwsp-icon-button', id: 'refreshButton', onClick: () => void load(), disabled: refreshing, 'aria-label': '刷新整个工作空间', title: '刷新整个工作空间' },
+				{
+					type: 'button',
+					className: 'lgwsp-toolbar-utility',
+					'aria-haspopup': 'dialog',
+					'data-cli-trigger': 'true',
+					onClick: () => setDialog({ kind: 'console' }),
+				},
+				'执行 CLI'
+			),
+			h(
+				'button',
+				{
+					type: 'button',
+					className: 'lgwsp-icon-button',
+					id: 'refreshButton',
+					onClick: () => void load(),
+					disabled: refreshing,
+					'aria-label': '刷新工作空间',
+					title: `${connectionTitle} · 点击刷新`,
+				},
 				refreshing ? h(Spinner) : '↻'
 			)
 		);
-
-		const syncStamp = bugSync.at === null ? loadedAt : bugSync.at;
-		const syncText = syncStamp === null ? '尚未同步' : `更新于 ${new Date(syncStamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
 
 		/* ---- lists ------------------------------------------------------ */
 
@@ -2802,20 +3034,15 @@ function createWorkspace(require, ctx, catalog, shared) {
 				: todayList.filter((item) => !attentionKeys.has(`${item.kind}:${item.id}`)).filter(matchesQuery);
 		const wecomRows = wecomTodoList === null ? null : wecomTodoList.filter(matchesQuery);
 
-		/* A plain lookup, not a hook: this sits after the early returns for the
-		 * loading and error phases, and a hook here would change the hook count
-		 * between renders. Finding one item in a few hundred is cheap. */
-		const selectedItem = (() => {
-			if (inspectorKey === '') return null;
-			const pool = [...(bugList ?? []), ...(storyList ?? []), ...(wecomTodoList ?? []), ...(docs ?? [])];
-			return pool.find((item) => `${item.kind}:${item.id}` === inspectorKey) ?? null;
-		})();
+		/* selectedItem is computed above the boot-phase early returns so hooks
+		 * derived from it (descriptionHtml) never violate the Rules of Hooks. */
 
 		const openItem = (item, openerNode) => {
-			const evTarget = typeof window !== 'undefined' && window.event && window.event.target && typeof window.event.target.closest === 'function'
-				? window.event.target.closest('button')
-				: null;
-			const candidate = openerNode || evTarget || (typeof document !== 'undefined' ? document.activeElement : null);
+			const candidate = openerNode && typeof openerNode.closest === 'function'
+				? openerNode
+				: typeof document !== 'undefined'
+					? document.activeElement
+					: null;
 			if (candidate && candidate !== (typeof document !== 'undefined' ? document.body : null) && typeof candidate.focus === 'function') {
 				inspectorOpenerRef.current = candidate;
 			} else {
@@ -2917,7 +3144,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 						listRows(storyRows, '没有进行中的需求或任务。', { count: 3 }),
 						h('p', { className: 'lgwsp-section-note' }, '需求与任务共用同一个项目上下文。')
 					);
-				case 'docs':
+						case 'docs':
 					return h(
 						'div',
 						{ className: 'lgwsp-list-section' },
@@ -2935,7 +3162,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 									if (event.key === 'Enter') void searchDocs();
 								},
 							}),
-							h('button', { className: 'lgwsp-primary-button', onClick: () => void searchDocs(), disabled: docQuery.trim() === '' }, '搜索')
+							h('button', { type: 'button', className: 'lgwsp-primary-button', onClick: () => void searchDocs(), disabled: docQuery.trim() === '' }, '搜索')
 						),
 						demoWecom ? h('div', { className: 'lgwsp-note' }, '演示模式 — 安装 wecom-cli 后可搜索真实文档') : null,
 						docError === null ? null : h(ErrorNote, { error: docError }),
@@ -2963,52 +3190,6 @@ function createWorkspace(require, ctx, catalog, shared) {
 												if (url !== '') void openExternal(url);
 											} })
 										))
-					);
-				case 'console':
-					return h(
-						'div',
-						{ className: 'lgwsp-list-section' },
-						h('h2', { className: 'lgwsp-list-section-title' }, '直接执行 CLI'),
-						h('p', { className: 'lgwsp-section-note' }, '执行成功会刷新各列表；命令原文与输出都会保留在下面。'),
-						h(
-							'div',
-							{ className: 'lgwsp-search-row' },
-							h(
-								'div',
-								{ className: 'lgwsp-cli-switch', role: 'group', 'aria-label': '选择 CLI' },
-								h('button', { className: `lgwsp-cli-option${consoleCli === 'tapd' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'tapd', onClick: () => setConsoleCli('tapd') }, 'tapd'),
-								h('button', { className: `lgwsp-cli-option${consoleCli === 'wecom' ? ' lgwsp-is-active' : ''}`, 'aria-pressed': consoleCli === 'wecom', onClick: () => setConsoleCli('wecom') }, 'wecom-cli')
-							),
-							h('input', {
-								className: 'lgwsp-input lgwsp-mono',
-								'aria-label': 'CLI 命令',
-								value: consoleInput,
-								placeholder: consoleCli === 'tapd' ? 'bug todo' : 'doc search --keywords 周报 --limit 5',
-								onChange: (event) => setConsoleInput(event.target.value),
-								onKeyDown: (event) => {
-									if (event.key === 'Enter') void runConsole();
-								},
-							}),
-							h('button', { className: 'lgwsp-primary-button', onClick: () => void runConsole(), disabled: consoleBusy || consoleInput.trim() === '' }, consoleBusy ? '执行中…' : '执行')
-						),
-						consoleResult === null
-							? null
-							: consoleResult.error !== undefined
-								? h(ErrorNote, { error: consoleResult.error })
-								: h(
-										'pre',
-										{ className: 'lgwsp-console-out' },
-										typeof consoleResult.value === 'string' && consoleResult.value === ''
-											? consoleResult.stderr ||
-													(consoleResult.exitCode === 0
-														? `（无输出，退出码 0，${consoleResult.durationMs}ms）`
-														: `（无输出，退出码 ${consoleResult.exitCode}，${consoleResult.durationMs}ms）\n` +
-															`命令行：${consoleResult.command}\n` +
-															(consoleResult.cli === 'tapd'
-																? 'tapd 1.0.0 对参数错误不打印任何东西（SilenceErrors），空输出只说明写法不被接受：用 `tapd <子命令> --help` 看真实参数。'
-																: 'CLI 没有输出，先用 `<cli> help` 确认这次调用的写法。'))
-											: JSON.stringify(consoleResult.value, null, 2)
-									)
 					);
 				case 'overview':
 				default:
@@ -3094,14 +3275,6 @@ function createWorkspace(require, ctx, catalog, shared) {
 		 * surface inside the shell, with the actions that used to be row
 		 * buttons living here where they have room for their consequence.
 		 * ----------------------------------------------------------------- */
-		const selectedDetail = selectedItem === null ? undefined : details[`${selectedItem.kind}:${selectedItem.id}`];
-		const selectedRaw = selectedItem === null ? null : selectedDetail?.raw ?? selectedItem.raw ?? {};
-		const raw = selectedRaw === null ? {} : selectedRaw;
-		const rawDescription = selectedItem === null ? null : firstOf(raw, ['description', 'desc', 'description_text', 'remark']);
-		const descriptionHtml = useMemo(
-			() => (selectedItem === null ? '' : descriptionToRichHtml(firstOf(raw, ['description', 'desc', 'description_text', 'remark']))),
-			[selectedItem === null, rawDescription]
-		);
 
 		const inspector =
 			selectedItem === null
@@ -3129,9 +3302,11 @@ function createWorkspace(require, ctx, catalog, shared) {
 						const activity = [
 							created === '' ? null : `创建于 ${formatWhen(created)}`,
 							modified === '' ? null : `最近更新 ${formatWhen(modified)}`,
-							`当前状态 ${selectedItem.status === '' ? '未知' : statusLabel(selectedItem.kind, selectedItem.status)}`,
 							`最近同步 ${syncText.replace(/^更新于 /, '')}`,
 						].filter((entry) => entry !== null);
+						const tapdItem = isTapdKind(selectedItem.kind);
+						const hasRetry = detail !== undefined && detail.phase === 'error';
+						const externalLabel = tapdItem ? '在 TAPD 打开' : '在企微打开';
 						return h(
 							'aside',
 							{
@@ -3144,11 +3319,11 @@ function createWorkspace(require, ctx, catalog, shared) {
 								{ className: 'lgwsp-inspector-head' },
 								h(
 									'div',
-									null,
-									h('div', { className: 'lgwsp-inspector-kicker' }, `页面内详情 · ${meta.label}`),
-									h('div', { className: 'lgwsp-inspector-title' }, selectedItem.title)
+									{ className: 'lgwsp-detail-type', style: { '--item-color': meta.color } },
+									h('span', { className: 'lgwsp-detail-type-mark', style: { '--item-bg': meta.bg } }, meta.short),
+									meta.label
 								),
-								h('button', { className: 'lgwsp-inspector-close', onClick: closeItem, 'aria-label': '关闭详情' }, '×')
+								h('button', { type: 'button', className: 'lgwsp-inspector-close', onClick: closeItem, 'aria-label': '关闭详情' }, '×')
 							),
 							h(
 								'div',
@@ -3158,27 +3333,19 @@ function createWorkspace(require, ctx, catalog, shared) {
 									{ className: 'lgwsp-inspector-inner' },
 									h(
 										'div',
-										{ className: 'lgwsp-embedded-frame', role: 'document', 'aria-label': `${meta.label}详情页面内预览` },
+										{ className: 'lgwsp-embedded-frame', role: 'document', 'aria-label': `${meta.label}详情` },
 										h(
 											'div',
 											{ className: 'lgwsp-frame-content' },
-											h(
-												'div',
-												{ className: 'lgwsp-detail-type', style: { '--item-color': meta.color } },
-												h('span', { className: 'lgwsp-detail-type-mark', style: { '--item-bg': meta.bg } }, meta.short),
-												meta.label
-											),
 											h('h2', { className: 'lgwsp-detail-title' }, selectedItem.title),
-											h('div', { className: 'lgwsp-detail-id' }, `${selectedItem.id} · ${projectName}`),
-											h(
-												'div',
-												{ className: 'lgwsp-detail-chips' },
-												selectedItem.status === ''
-													? null
-													: h('span', { className: 'lgwsp-detail-chip lgwsp-is-accent', style: { '--item-color': meta.color, '--item-bg': meta.bg } }, statusLabel(selectedItem.kind, selectedItem.status)),
-												selectedItem.severity === '' ? null : h('span', { className: 'lgwsp-detail-chip' }, `优先级 · ${priorityLabel(selectedItem.severity)}`),
-												h('span', { className: 'lgwsp-detail-chip' }, selectedItem.owner === '' ? '未指派' : selectedItem.owner)
-											),
+											h('div', { className: 'lgwsp-detail-id' }, `#${selectedItem.id} · ${projectName}`),
+											selectedItem.severity === ''
+												? null
+												: h(
+														'div',
+														{ className: 'lgwsp-detail-chips' },
+														h('span', { className: 'lgwsp-detail-chip' }, `优先级 · ${priorityLabel(selectedItem.severity)}`)
+													),
 											h('div', { className: 'lgwsp-detail-divider' }),
 											h('h3', { className: 'lgwsp-detail-label' }, '描述'),
 											descriptionHtml !== ''
@@ -3192,8 +3359,8 @@ function createWorkspace(require, ctx, catalog, shared) {
 												'div',
 												{ className: 'lgwsp-detail-grid' },
 												h('div', { className: 'lgwsp-detail-field' }, h('div', { className: 'lgwsp-detail-field-label' }, '当前状态'), h('div', { className: 'lgwsp-detail-field-value' }, selectedItem.status === '' ? '未知' : statusLabel(selectedItem.kind, selectedItem.status))),
-												h('div', { className: 'lgwsp-detail-field' }, h('div', { className: 'lgwsp-detail-field-label' }, '截止 / 更新'), h('div', { className: 'lgwsp-detail-field-value' }, dueLabel(selectedItem) === '' ? '未设置' : dueLabel(selectedItem))),
 												h('div', { className: 'lgwsp-detail-field' }, h('div', { className: 'lgwsp-detail-field-label' }, '处理人'), h('div', { className: 'lgwsp-detail-field-value' }, selectedItem.owner === '' ? '未指派' : selectedItem.owner)),
+												h('div', { className: 'lgwsp-detail-field' }, h('div', { className: 'lgwsp-detail-field-label' }, '截止 / 更新'), h('div', { className: 'lgwsp-detail-field-value' }, dueLabel(selectedItem) === '' ? '未设置' : dueLabel(selectedItem))),
 												h('div', { className: 'lgwsp-detail-field' }, h('div', { className: 'lgwsp-detail-field-label' }, '工作项 ID'), h('div', { className: 'lgwsp-detail-field-value lgwsp-mono' }, selectedItem.id))
 											),
 											h('div', { className: 'lgwsp-detail-divider' }),
@@ -3212,17 +3379,19 @@ function createWorkspace(require, ctx, catalog, shared) {
 											),
 											h(
 												'div',
-												{ className: 'lgwsp-detail-actions' }, detail !== undefined && detail.phase === 'error' ? h('button', { id: 'detailRetry', className: 'lgwsp-detail-action', onClick: () => retryDetailRead(selectedItem.kind, selectedItem.id) }, '重试读取') : null,
-												selectedItem.kind === 'bug' || selectedItem.kind === 'story' || selectedItem.kind === 'task'
-													? h('button', { className: 'lgwsp-detail-action', onClick: () => setDialog({ kind: 'transition', item: selectedItem }) }, '流转状态')
+												{ className: 'lgwsp-detail-actions' },
+												hasRetry ? h('button', { type: 'button', id: 'detailRetry', className: 'lgwsp-detail-action', onClick: () => retryDetailRead(selectedItem.kind, selectedItem.id) }, '重试读取') : null,
+												tapdItem
+													? h('button', { type: 'button', className: `lgwsp-detail-action${hasRetry ? ' lgwsp-secondary' : ''}`, onClick: () => setDialog({ kind: 'transition', item: selectedItem }) }, '流转状态')
 													: null,
-												selectedItem.kind === 'bug' ? h('button', { className: 'lgwsp-detail-action', onClick: () => setDialog({ kind: 'owner', item: selectedItem }) }, '转派') : null,
-												selectedItem.kind === 'bug' || selectedItem.kind === 'story' || selectedItem.kind === 'task'
-													? h('button', { className: 'lgwsp-detail-action lgwsp-secondary', onClick: () => void openCase(selectedItem) }, '在此开会话')
+												selectedItem.kind === 'bug' ? h('button', { type: 'button', className: 'lgwsp-detail-action lgwsp-secondary', onClick: () => setDialog({ kind: 'owner', item: selectedItem }) }, '转派') : null,
+												tapdItem
+													? h('button', { type: 'button', className: 'lgwsp-detail-action lgwsp-secondary', onClick: () => void openCase(selectedItem) }, '在此开会话')
 													: null,
 												h(
 													'button',
 													{
+														type: 'button',
 														className: 'lgwsp-detail-action lgwsp-secondary',
 														onClick: () => {
 															if (selectedItem.url !== '') void openExternal(selectedItem.url);
@@ -3230,11 +3399,12 @@ function createWorkspace(require, ctx, catalog, shared) {
 														disabled: selectedItem.url === '',
 														title: selectedItem.url === '' ? '这条记录没有链接' : '在浏览器中打开原文',
 													},
-													'浏览器打开'
+													externalLabel
 												),
 												h(
 													'button',
 													{
+														type: 'button',
 														className: 'lgwsp-detail-action lgwsp-secondary',
 														onClick: () => {
 															const text = selectedItem.id;
@@ -3250,8 +3420,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 														},
 													},
 													'复制 ID'
-												),
-												h('button', { className: 'lgwsp-detail-action lgwsp-secondary', onClick: closeItem }, '返回列表')
+												)
 											)
 										)
 									)
@@ -3278,26 +3447,11 @@ function createWorkspace(require, ctx, catalog, shared) {
 							{ className: 'lgwsp-main-inner' },
 							h(
 								'header',
-								{ className: 'lgwsp-topbar' },
-								h(
-									'div',
-									null,
-									h('div', { className: 'lgwsp-eyebrow' }, h('span', { className: 'lgwsp-eyebrow-dot' }), `WORKSPACE / ${projectId === '' ? '未选择项目' : projectId}`),
-									h('h1', { className: 'lgwsp-title' }, '今天需要我做什么'),
-									h('p', { className: 'lgwsp-subtitle' }, 'TAPD 与企业微信的工作项，在一个项目上下文里完成。')
-								),
-								statusPills
-							),
-							h(
-								'div',
-								{ className: 'lgwsp-toolbar' },
+								{ className: 'lgwsp-toolbar lgwsp-unified-toolbar', 'aria-label': '工作空间工具栏' },
 								projectControl,
-								h(
-									'div',
-									{ className: 'lgwsp-status-pills' },
-									h('span', { className: 'lgwsp-status-pill' }, h('span', { className: `lgwsp-status-dot${demoTapd || demoWecom ? '' : ' lgwsp-is-live'}` }), demoTapd || demoWecom ? '演示数据' : '实时数据'),
-									h('span', { className: 'lgwsp-status-pill' }, syncText)
-								)
+								segmented,
+								searchField,
+								toolbarRight
 							),
 							demoTapd || demoWecom
 								? h(
@@ -3328,6 +3482,7 @@ function createWorkspace(require, ctx, catalog, shared) {
 										'button',
 										{
 											key: card.tone,
+											type: 'button',
 											className: `lgwsp-focus-card lgwsp-focus-${card.tone}`,
 											'data-tab-id': card.target,
 											onClick: () => {
@@ -3341,17 +3496,12 @@ function createWorkspace(require, ctx, catalog, shared) {
 									)
 								)
 							),
-							h(
-								'div',
-								{ className: 'lgwsp-section-bar' },
-								segmented,
-								h('div', { className: 'lgwsp-list-tools' }, searchField, h('span', { className: 'lgwsp-list-count', 'aria-live': 'polite' }, `${itemCount} 项`))
-							),
 							activePane
 						)
 					)
 				),
 				selectedItem === null ? null : h('button', {
+					type: 'button',
 					className: 'lgwsp-inspector-scrim',
 					onClick: closeItem,
 					'aria-label': '关闭详情',
@@ -3370,12 +3520,23 @@ function createWorkspace(require, ctx, catalog, shared) {
 							onDone: () => void load(),
 							onClose: closeDialog,
 						})
-					: h(OwnerDialog, {
-							item: dialog.item,
-							live: live.tapd,
-							onDone: () => void load(),
-							onClose: closeDialog,
-						})
+					: dialog.kind === 'owner'
+						? h(OwnerDialog, {
+								item: dialog.item,
+								live: live.tapd,
+								onDone: () => void load(),
+								onClose: closeDialog,
+							})
+						: h(ConsoleDialog, {
+								cli: consoleCli,
+								setCli: setConsoleCli,
+								input: consoleInput,
+								setInput: setConsoleInput,
+								busy: consoleBusy,
+								result: consoleResult,
+								onRun: runConsole,
+								onClose: closeDialog,
+							})
 		);
 	}
 

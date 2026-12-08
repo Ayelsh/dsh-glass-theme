@@ -19,11 +19,7 @@
    a dozen unrelated modules also end in `_frame` (the turn navigator, the image
    preview, the trajectory frame), and a substring rule would restack all of
    them. */
-.mP3x-q_frame {
-  position: relative;
-  z-index: 1;
-  background: transparent !important;
-}
+/* Light body + ambient field */
 
 html body {
   background-color: var(--lg-ambient-floor);
@@ -50,7 +46,6 @@ html body::before {
    Apple's ramp is size-specific: larger text tightens, smaller text opens up.
    The shipped tokens already carry a size ladder; these rules only adjust the
    tracking/leading relationship at the extremes, where the difference shows. */
-[class*='_markdown'],
 [class*='_assistantContent'],
 [class*='_bubble'] {
   letter-spacing: -0.006em;
@@ -89,8 +84,8 @@ h1,
 /* L1 — chrome. Blur + saturate, lit top rim, contact shadow. */
 .lg-glass-1 {
   background-color: var(--lg-glass-1);
-  backdrop-filter: blur(16px) saturate(165%);
-  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: var(--lg-blur-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -100,8 +95,8 @@ h1,
 /* L2 — floating panels, popovers, the composer. */
 .lg-glass-2 {
   background-color: var(--lg-glass-2);
-  backdrop-filter: blur(16px) saturate(170%);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -111,8 +106,8 @@ h1,
 /* L3 — sheets and modals, where legibility outranks transparency. */
 .lg-glass-3 {
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(34px) saturate(190%);
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),

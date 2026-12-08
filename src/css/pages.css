@@ -82,7 +82,7 @@
 
 ._7qxJPq_value {
   font-variant-numeric: tabular-nums;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -215,14 +215,6 @@
   box-shadow: inset 0 0 0 1px var(--lg-hairline);
 }
 
-.Wsg8iW_dialog {
-  border-radius: var(--lg-r-panel);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(34px) saturate(190%);
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
-  box-shadow: var(--lg-shadow-3);
-}
-
 /* ---- Model providers --------------------------------------------------
    A list of rows where each row is a provider. The row itself is the card,
    so the radius is one step smaller than the settings cards around it —
@@ -308,9 +300,13 @@
 }
 
 .jrmgQW_primaryButton {
-  background-color: var(--lg-accent);
+  background-color: var(--lg-accent-fill);
   color: #fff;
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
+}
+
+.jrmgQW_primaryButton:hover {
+  background-color: var(--lg-accent-fill-hover);
 }
 
 .jrmgQW_secondaryButton,
@@ -397,7 +393,7 @@
    the filled variant to white-on-accent regardless of source order. */
 ._6qcDqa_primary {
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-accent);
+  background-color: var(--lg-accent-fill);
   color: #fff;
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
@@ -410,8 +406,9 @@
 }
 
 ._6qcDqa_linkButton._6qcDqa_primary:hover,
-._6qcDqa_secondary._6qcDqa_primary:hover {
-  background-color: var(--lg-accent-strong);
+._6qcDqa_secondary._6qcDqa_primary:hover,
+._6qcDqa_primary:hover {
+  background-color: var(--lg-accent-fill-hover);
 }
 
 ._6qcDqa_secondary,
@@ -425,18 +422,14 @@
   background-color: var(--lg-accent-soft);
 }
 
-.J8V0KW_dialog {
-  border-radius: var(--lg-r-panel);
-  background-color: var(--lg-glass-3);
-  backdrop-filter: blur(34px) saturate(190%);
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
-  box-shadow: var(--lg-shadow-3);
-}
-
 .J8V0KW_primaryButton {
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-accent);
+  background-color: var(--lg-accent-fill);
   color: #fff;
+}
+
+.J8V0KW_primaryButton:hover {
+  background-color: var(--lg-accent-fill-hover);
 }
 
 .J8V0KW_secondaryButton,
@@ -452,6 +445,10 @@
    A two-pane page: list on the left, detail on the right. Both panes are
    reading surfaces, so neither gets a blur; the split is a hairline. */
 .olCj9W_page {
+  box-sizing: border-box;
+  max-width: 780px;
+  margin-inline: auto;
+  padding: 20px 24px 48px;
   background-color: transparent;
 }
 
@@ -537,7 +534,23 @@
 .olCj9W_filterTabActive {
   background-color: var(--lg-accent-soft);
   color: var(--lg-accent);
-  font-weight: 560;
+  font-weight: 600;
+}
+
+.Luqt-a_row,
+.oT5lKa_row {
+  border-radius: var(--lg-r-sm);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.Luqt-a_row:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover);
+}
+
+.Luqt-a_nextRunRelative {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--dsw-alias-label-caption);
 }
 
 .olCj9W_detailTabsBar {
@@ -584,8 +597,8 @@
 .Z17U9a_panel {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
   box-shadow: var(--lg-shadow-3);
 }
 
@@ -594,7 +607,7 @@
 }
 
 .TlO7Ga_selected {
-  background-color: var(--lg-accent);
+  background-color: var(--lg-accent-fill);
   color: #fff;
 }
 
@@ -610,8 +623,8 @@
 .js5r2G_root {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow: var(--lg-shadow-3);
 }
 
@@ -623,7 +636,12 @@
    The table is a dense instrument. It stays flat and monospaced; the only
    material in it is the details drawer, which floats over the table. */
 .xeixwq_table {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.xeixwq_message:hover {
+  background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
 .xeixwq_tablePane {
@@ -642,8 +660,8 @@
 .xeixwq_details {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(30px) saturate(185%);
-  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
   box-shadow: var(--lg-shadow-3);
 }
 
@@ -684,17 +702,24 @@
   border-radius: var(--lg-r-xs);
 }
 
-.Wd4N7W_searchInput {
+.Wd4N7W_root {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.Wd4N7W_searchInput,
+.Wd4N7W_control {
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  background-color: var(--lg-surface-raised);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
 .Wd4N7W_action {
   border-radius: var(--lg-r-xs);
 }
 
-.Wd4N7W_control {
+.Wd4N7W_toggle {
   border-radius: var(--lg-r-pill);
 }
 
@@ -704,8 +729,8 @@
 .St8tea_dialog {
   border-radius: var(--lg-r-panel);
   background-color: var(--lg-glass-3);
-  backdrop-filter: blur(34px) saturate(190%);
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
   box-shadow: var(--lg-shadow-3);
 }
 
@@ -737,7 +762,7 @@
     inset 0 0.5px 0 var(--lg-edge-top),
     0 1px 1px rgba(16, 22, 40, 0.06);
   color: var(--dsw-alias-label-secondary);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-mono);
 }
 
 .St8tea_invalid {
@@ -912,8 +937,6 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .Wsg8iW_dialog,
-  .J8V0KW_dialog,
   .Z17U9a_panel,
   .js5r2G_root,
   .xeixwq_details,
@@ -924,8 +947,6 @@
 }
 
 @media (prefers-contrast: more) {
-  .Wsg8iW_dialog,
-  .J8V0KW_dialog,
   .Z17U9a_panel,
   .js5r2G_root,
   .xeixwq_details,
