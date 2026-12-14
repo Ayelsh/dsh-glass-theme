@@ -1,5 +1,13 @@
 [
+  "assets/screenshots/chat-light.png",
+  "assets/screenshots/chat-dark.png",
+  "assets/screenshots/picker-light.png",
+  "assets/screenshots/picker-detail-dark.png",
+  "assets/screenshots/stats-panel.png",
   "assets/screenshots/settings-light.png",
   "assets/screenshots/settings-dark.png",
-  "assets/screenshots/settings-capacity.png"
+  "assets/screenshots/settings-capacity.png",
+  "assets/screenshots/settings-drilldown.png",
+  "assets/screenshots/workspace-light.png",
+  "assets/screenshots/workspace-dark.png"
 ]
