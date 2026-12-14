@@ -8,11 +8,11 @@ Defines what the model picker's quick list contains: which providers a user pins
 
 ### Requirement: Quick list is built from selected providers and models
 
-The model picker SHALL show a pinned provider's models only when both the provider and the individual model are selected, and SHALL fall back to showing every provider when no provider is selected.
+The model picker SHALL show a pinned provider's models in its unfiltered view only when both the provider and the individual model are selected, and SHALL fall back to showing every provider when no provider is selected.
 
 #### Scenario: Provider pinned with all models selected
 - **WHEN** a user pins one provider and leaves all of that provider's models selected
-- **THEN** the picker shows that provider's section with all of its models, and other providers are reachable only through the all-providers view
+- **THEN** the unfiltered picker shows that provider's section with all of its models, and other providers are browsable via the pushed all-providers view or directly searchable via the search input
 
 #### Scenario: Provider pinned with a subset of models
 - **WHEN** a user pins a provider and selects only some of its models
@@ -48,17 +48,15 @@ Selections SHALL identify a model together with the provider that offers it, so 
 
 ### Requirement: Settings page configures providers and their models
 
-The settings page SHALL let a user enable or disable a provider, and SHALL let the user open a provider's own model list to choose which of its models are shown in the quick list.
+The settings page SHALL let a user enable or disable a provider with a native grouped row layout placing the disclosure chevron on the trailing edge, and SHALL let the user open a provider's model checklist where checkbox toggles apply and persist immediately without a separate draft-save step.
 
 #### Scenario: Opening a provider's model list
-- **WHEN** the user activates a provider's model affordance on the settings page
-- **THEN** the page shows that provider's models with their current selection, and a way to return to the provider list
+- **WHEN** the user activates a provider's trailing disclosure affordance on the settings page
+- **THEN** the page transitions to that provider's models with their current selection and a back affordance to return to the provider list
 
 #### Scenario: Choosing models
-- **WHEN** the user checks or unchecks models in that view
-- **THEN** the view reflects the unsaved draft immediately with no host round trip, and nothing is persisted until the user saves, at which point the choice is written once and the provider row reflects how many of its models are selected
-- **WHEN** the user leaves the model list without saving
-- **THEN** the draft is discarded and the previously saved selection stays in effect
+- **WHEN** the user checks or unchecks a model in that view
+- **THEN** the change is committed immediately to host settings and the local mirror, and returning to the provider list preserves all toggled choices and reflects the updated model count
 
 #### Scenario: Provider is not enabled
 - **WHEN** a provider is disabled
@@ -91,3 +89,14 @@ The number of selectable providers SHALL be capped, and the settings page and th
 #### Scenario: Cap is displayed accurately
 - **WHEN** the settings page shows how many providers are enabled
 - **THEN** the displayed count matches the number the picker actually treats as pinned
+
+### Requirement: Main picker search spans all providers and reasoning effort scales to six levels
+Typing a query into the model picker's primary search field SHALL search across all available providers (ranking pinned providers first and grouping remaining matches under an "其他供应商" section), and the reasoning-effort control SHALL display an explicit label and adapt cleanly when a model offers up to six effort levels (`off`, `low`, `medium`, `high`, `xhigh`, `max`).
+
+#### Scenario: User searches for an unpinned provider's model from the main picker
+- **WHEN** the user pins only one provider, opens the model picker, and types the name of a model belonging to an unpinned provider
+- **THEN** matching models from unpinned providers appear directly under an "其他供应商" section without requiring the user to clear search and navigate to the all-providers view first
+
+#### Scenario: Model declares six reasoning effort levels
+- **WHEN** the active model exposes six effort levels (`off`, `low`, `medium`, `high`, `xhigh`, `max`)
+- **THEN** the labeled reasoning-effort control presents all six options legibly without cramped overlap or horizontal overflow

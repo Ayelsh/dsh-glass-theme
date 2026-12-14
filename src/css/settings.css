@@ -78,67 +78,9 @@
 }
 
 /* ---- Tabs -------------------------------------------------------------
-   Two different tab idioms live in settings, and they need different shapes:
-
-   `XAL7Ya_tab` (plugin settings) is an UNDERLINE tab — a text button over a
-   hairline with a 2px active bar drawn by the shipped `::after`. It becomes a
-   segmented pill instead, so the bar is removed and the plate does the work.
-
    `V7pFBG_pageTabList` (plugin manager) is a real tablist whose children carry
-   no class of their own, so they are addressed structurally. */
-.XAL7Ya_tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  /* Hug the two tabs instead of stretching: a segmented control spanning a
-     600px panel with 120px of content reads as an empty bar, not a control.
-     `fit-content` is needed because the parent is a stretching flex column. */
-  width: fit-content;
-  padding: 2px;
-  border-bottom: 0;
-  border-radius: var(--lg-r-md);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0.5px 0 var(--lg-edge-bottom);
-  margin-top: 0;
-  margin-bottom: 16px;
-}
-
-.XAL7Ya_tab {
-  border-radius: calc(var(--lg-r-md) - 2px);
-  padding: 5px 13px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
-  transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    color var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out);
-}
-
-/* The shipped active bar is a bottom-edge rule belonging to the underline
-   idiom. In a segmented control it reads as a stray tick under one pill.
-   It is emitted by `.XAL7Ya_tab[data-active=true]:after` and by
-   `.XAL7Ya_tab:focus-visible:after`, i.e. specificity 0-2-1, so a bare
-   `::after` reset (0-1-1) loses. Both source selectors are matched here. */
-.XAL7Ya_tab[data-active='true']::after,
-html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
-  content: none;
-}
-
-.XAL7Ya_tab:hover {
-  color: var(--dsw-alias-label-primary);
-}
-
-.XAL7Ya_tab[data-active='true'] {
-  background-color: var(--lg-surface-raised);
-  color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    0 1px 2px rgba(16, 22, 40, 0.07);
-}
-
+   no class of their own, so they are addressed structurally as a segmented
+   pill control. */
 .V7pFBG_pageTabList {
   display: inline-flex;
   gap: 2px;
@@ -172,18 +114,7 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 
 /* ---- Grouped card lists ----------------------------------------------
    The core Apple settings shape: one rounded container per group, rows inside
-   it separated by a hairline that stops short of the leading edge.
-
-   `XAL7Ya_section` is deliberately NOT in this list. It is the PAGE section
-   that owns the title, the intro, the tabs and the panel — a card around all of
-   that nests a card inside a card AND, because the shipped section carries no
-   padding, drags the title into the top-left corner where `overflow: hidden`
-   plus an 18px radius shaves the first glyph. A page is not a card; only the
-   groups inside it are.
-
-   `qgYWUG_group` is not one either: its body is a two-column GRID OF CARDS, so
-   a surface here would be a card holding cards. Its header row is styled on its
-   own below. */
+   it separated by a hairline that stops short of the leading edge. */
 .V7pFBG_group {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
@@ -200,42 +131,12 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   margin-inline: 0;
 }
 
-.XAL7Ya_section,
-.qgYWUG_group {
-  box-sizing: border-box;
-  max-width: 100%;
-  gap: 14px;
-  margin-bottom: 22px;
-}
-
-/* The settings scroller pads its sides but not its top (`AnXs9G_options
-   { padding: 0 24px 24px }`), because each page section is expected to bring
-   its own leading space. `RmVo8q_section` does; this one does not, so the
-   heading started flush under the header rule. */
-.XAL7Ya_section {
-  padding: 18px 0 40px;
-  margin-bottom: 0;
-}
-
-.qgYWUG_group {
-  gap: 10px;
-}
-
-/* The inventory group header is a section header, not a row inside a card: it
-   names what the grid below it is. It therefore sits on the page floor with the
-   same 12/640/uppercase voice as every other group label. */
-.qgYWUG_groupTitleRow {
-  padding: 0 2px;
-  min-height: 30px;
-}
-
 .V7pFBG_groupHead,
 .V7pFBG_sectionHead {
   padding: 14px 16px 8px;
 }
 
 .V7pFBG_groupTitle,
-.qgYWUG_groupTitle,
 .V7pFBG_sectionTitle {
   font-size: 12px;
   font-weight: 600;
@@ -244,35 +145,15 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* The page heading is a heading, not a group label: it names the whole pane, so
-   it keeps sentence case at reading size. Uppercasing it made the settings page
-   announce itself in the same voice as a list subhead. */
-.XAL7Ya_heading {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.016em;
-  color: var(--dsw-alias-label-primary);
-}
-
 .V7pFBG_updatesNote,
-.V7pFBG_templateHint,
-.qgYWUG_hint {
+.V7pFBG_templateHint {
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--dsw-alias-label-caption);
 }
 
-.XAL7Ya_intro {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--dsw-alias-label-tertiary);
-  max-width: 62ch;
-}
-
 /* ---- Rows ------------------------------------------------------------ */
-.V7pFBG_row,
-.qgYWUG_card,
-.XAL7Ya_cards > * {
+.V7pFBG_row {
   /* Concentric: group radius (--lg-r-lg 18px) minus its 6px padding. */
   border-radius: calc(var(--lg-r-lg) - 6px);
   background-color: transparent;
@@ -281,8 +162,7 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
-.V7pFBG_row:hover,
-.qgYWUG_card:hover {
+.V7pFBG_row:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
@@ -291,15 +171,13 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   transition-duration: 60ms;
 }
 
-.V7pFBG_rowMain,
-.qgYWUG_cardMainRow {
+.V7pFBG_rowMain {
   gap: 12px;
   padding: 11px 14px;
   min-height: 52px;
 }
 
 .V7pFBG_rowModule,
-.qgYWUG_cardTitle,
 .V7pFBG_cardTitle,
 .V7pFBG_detailName {
   font-size: 14px;
@@ -309,7 +187,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 }
 
 .V7pFBG_rowId,
-.qgYWUG_cardDescription,
 .V7pFBG_cardDesc,
 .V7pFBG_rowLine {
   font-size: 12.5px;
@@ -325,7 +202,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 
 /* Plugin icon tile: a rounded square with a soft inner light. */
 .V7pFBG_cardIcon,
-.qgYWUG_cardIdentity,
 .V7pFBG_iconWrap {
   border-radius: var(--lg-r-md);
   border: 0.5px solid var(--lg-hairline);
@@ -336,7 +212,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 
 /* Status tags: pills, toned, never outlined. */
 .V7pFBG_statusTag,
-.qgYWUG_status,
 .V7pFBG_versionTag {
   border-radius: var(--lg-r-pill);
   padding: 1px 8px;
@@ -348,15 +223,13 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   border: none;
 }
 
-.V7pFBG_statusTag:has(.V7pFBG_status),
-.qgYWUG_statusWithDot {
+.V7pFBG_statusTag:has(.V7pFBG_status) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-.V7pFBG_status,
-.qgYWUG_phaseDot {
+.V7pFBG_status {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -512,8 +385,7 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 
 /* ---- Empty / skeleton states ----------------------------------------- */
 .V7pFBG_empty,
-.m2i3Fa_empty,
-.qgYWUG_hint {
+.m2i3Fa_empty {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
@@ -524,7 +396,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 }
 
 .V7pFBG_skeletonBar,
-.qgYWUG_skeletonBar,
 .m2i3Fa_skeletonBar,
 .m2i3Fa_skeletonFill {
   position: relative;
@@ -534,7 +405,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
 }
 
 .V7pFBG_skeletonBar::after,
-.qgYWUG_skeletonBar::after,
 .m2i3Fa_skeletonBar::after,
 .m2i3Fa_skeletonFill::after {
   content: '';
@@ -549,29 +419,6 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   pointer-events: none;
   will-change: transform;
   animation: lg-shimmer 1.6s var(--lg-ease-in-out) infinite;
-}
-
-/* ---- Toggles ---------------------------------------------------------
-   `qgYWUG_switcher` is the one shipped control in this family: a 36px chip
-   that opens a menu, so it reads as a pill. The app styles its own toggles,
-   and this skin adds nothing to them.
-
-   There is deliberately NO generic `[role='switch']` rule here, because the
-   role lands on the element that RECEIVES THE CLICK, never on the track.
-   The one shipped switch proves it: TrajectoryToolbar renders
-   `button.Wd4N7W_control[role=switch]` (88x20) with the track in a child
-   span, `Wd4N7W_controlTrack` (20x10, radius 5px, already styled by the app).
-   dsh-zhipu-plan goes further and puts the role on `.dzp-backendRow`, a
-   530x70 full-width ROW. A generic rule therefore paints a control the size
-   of its whole row as a capsule: accent fill swallows the label, and a 999px
-   radius on a row-sized box is the box/edge collision the HIG forbids.
-   Tracks are styled where the app or the plugin puts them; this sheet does
-   not guess at a plugin's internal shape. */
-.qgYWUG_switcher {
-  border-radius: var(--lg-r-pill);
-  transition:
-    background-color var(--lg-t-base) var(--lg-ease-out),
-    box-shadow var(--lg-t-base) var(--lg-ease-out);
 }
 
 /* ---- Market --------------------------------------------------------- */
@@ -677,32 +524,95 @@ html[data-lg-input='keyboard'] .XAL7Ya_tab:focus-visible::after {
   color: var(--lg-accent);
 }
 
-/* ---- Subagents settings --------------------------------------------- */
+/* ---- Subagents & DSH 0.3.0 Settings / Plugin Manager updates ---------- */
 .GZFzRG_section {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-raised);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
 }
 
-/* The plugin inventory search is an icon + an inner <input>, not a styled box,
-   so the field itself carries the material and the wrapper stays a positioning
-   context for the leading glyph. */
-.qgYWUG_search input {
-  border: 0;
+.GZFzRG_heading,
+.uA3RGa_modelGroup,
+.uA3RGa_route {
+  color: var(--dsw-alias-label-primary);
+}
+
+.MozPBa_depthTable {
+  border-color: var(--lg-hairline);
+}
+
+.uA3RGa_conflict {
+  color: var(--lg-state-warn);
+}
+
+.KRVVjG_select,
+.vXE6rG_selector {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-glass-1);
+  border: 0.5px solid var(--lg-hairline-strong);
+  color: var(--dsw-alias-label-primary);
+}
+
+.KRVVjG_select:hover:not(:disabled),
+.vXE6rG_selector:hover {
+  background-color: var(--lg-glass-2);
+}
+
+.KRVVjG_select:focus-visible {
+  border-color: var(--lg-accent);
+  box-shadow: 0 0 0 2px var(--lg-accent-ring);
+}
+
+.IhWfZq_triggerLabel,
+.uYSObG_row {
+  color: var(--dsw-alias-label-primary);
+}
+
+.VUhOWa_badge {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+.yHUiNq_action {
+  color: var(--lg-accent);
+}
+
+.yHUiNq_error {
+  color: var(--lg-state-error);
+}
+
+.V7pFBG_updateDialog {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.V7pFBG_updateVersions,
+.V7pFBG_updateOutput,
+.V7pFBG_terminal {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
-  transition:
-    background-color var(--lg-t-fast) var(--lg-ease-out),
-    box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
-html[data-lg-input='keyboard'] .qgYWUG_search input:focus-visible {
-  outline: none;
-  background-color: var(--lg-surface-raised);
+.V7pFBG_addMenu {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
-    inset 0 0 0 0.5px var(--lg-accent-ring),
-    0 0 0 3px color-mix(in srgb, var(--lg-accent) 16%, transparent);
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -711,20 +621,38 @@ html[data-lg-input='keyboard'] .qgYWUG_search input:focus-visible {
     transform: none;
   }
   .V7pFBG_skeletonBar,
-  .qgYWUG_skeletonBar,
   .m2i3Fa_skeletonBar,
   .m2i3Fa_skeletonFill,
   .V7pFBG_skeletonBar::after,
-  .qgYWUG_skeletonBar::after,
   .m2i3Fa_skeletonBar::after,
   .m2i3Fa_skeletonFill::after {
     animation: none;
   }
 
   .V7pFBG_skeletonBar::after,
-  .qgYWUG_skeletonBar::after,
   .m2i3Fa_skeletonBar::after,
   .m2i3Fa_skeletonFill::after {
     display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .V7pFBG_updateDialog,
+  .V7pFBG_addMenu,
+  .KRVVjG_select,
+  .vXE6rG_selector {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--lg-glass-solid);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .V7pFBG_updateDialog,
+  .V7pFBG_addMenu,
+  .KRVVjG_select,
+  .vXE6rG_selector,
+  .GZFzRG_section {
+    box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

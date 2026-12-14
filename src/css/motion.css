@@ -53,11 +53,11 @@
 .EEnIVa_card,
 .NOA9Ua_chip,
 ._9r0rkG_trigger,
-.Ag-ohG_trigger,
 .V68kMG_selector,
 ._9r0rkG_cell,
 .AnXs9G_close,
 .pc3rQa_item,
+.i9XceG_item,
 .hNGZaa_pill {
   transition-duration: var(--lg-t-fast);
   transition-timing-function: var(--lg-ease-out);
@@ -94,6 +94,7 @@
 .wnFoaW_projectRow:active,
 .AnXs9G_navCell:active,
 .pc3rQa_item:active,
+.i9XceG_item:active,
 .GRgSLq_primary:active:not(:disabled),
 .GRgSLq_tools button:active,
 .GRgSLq_trailing button:active,
@@ -114,6 +115,7 @@
 .wnFoaW_projectRow,
 .AnXs9G_navCell,
 .pc3rQa_item,
+.i9XceG_item,
 .GRgSLq_tools button,
 .GRgSLq_trailing button,
 .EEnIVa_card,
@@ -154,11 +156,27 @@
    here is the top edge, which is right for the overwhelmingly common case of a
    menu hanging below a button. */
 .pc3rQa_menu,
-[class*='_root_70kcw'],
-[class*='_card_l6gf9'] {
-  animation: lg-surface-in var(--lg-t-base) var(--lg-ease-spring) both;
+._4xPJAW_surface,
+.i9XceG_list,
+.i9XceG_submenu,
+.KGxpjW_card,
+.dcrjZG_menu,
+.qBtc6G_float,
+.qBtc6G_menu,
+._R3yva_menu,
+.U4oBDW_bar {
+  animation: lg-surface-in var(--lg-t-base) var(--lg-ease-settle) both;
   transform-origin: top center;
   will-change: transform, opacity;
+}
+
+._2ImnHa_panel[data-session-panel-motion='enter'] {
+  animation: var(--lg-t-base) var(--lg-ease-settle) _2ImnHa_dsh-session-panel-enter;
+}
+
+._2ImnHa_panel[data-session-panel-motion='exit'] {
+  pointer-events: none;
+  animation: var(--lg-t-fast) var(--lg-ease-settle) forwards _2ImnHa_dsh-session-panel-exit;
 }
 
 /* --------------------------------------------------------------------------
@@ -186,15 +204,30 @@
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .pc3rQa_menu,
-  [class*='_root_70kcw'],
-  [class*='_card_'],
-  [class*='_card_l6gf9'] {
+  ._4xPJAW_surface,
+  .i9XceG_list,
+  .i9XceG_submenu,
+  .KGxpjW_card,
+  .dcrjZG_menu,
+  .qBtc6G_float,
+  .qBtc6G_menu,
+  ._R3yva_menu,
+  .U4oBDW_bar,
+  ._2ImnHa_panel[data-session-panel-motion='enter'],
+  ._2ImnHa_panel[data-session-panel-motion='exit'] {
     animation: none;
   }
 
   .pc3rQa_menu,
-  [class*='_root_70kcw'],
-  [class*='_card_l6gf9'] {
+  ._4xPJAW_surface,
+  .i9XceG_list,
+  .i9XceG_submenu,
+  .KGxpjW_card,
+  .dcrjZG_menu,
+  .qBtc6G_float,
+  .qBtc6G_menu,
+  ._R3yva_menu,
+  .U4oBDW_bar {
     opacity: 1;
     transform: none;
   }
@@ -207,6 +240,7 @@
   .wnFoaW_projectRow:active,
   .AnXs9G_navCell:active,
   .pc3rQa_item:active,
+  .i9XceG_item:active,
   .EEnIVa_card:active,
   .NOA9Ua_chip:active,
   .V7pFBG_row:active,

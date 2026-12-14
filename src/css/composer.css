@@ -243,13 +243,11 @@
 /* The chevron rotates on open rather than swapping glyphs — one object, two
    states. */
 ._9r0rkG_chevron,
-.Ag-ohG_chevron,
 .V68kMG_chevron {
   transition: transform var(--lg-t-base) var(--lg-ease-out);
 }
 
-._9r0rkG_chevronOpen,
-.Ag-ohG_chevronOpen {
+._9r0rkG_chevronOpen {
   transform: rotate(180deg);
 }
 

@@ -102,11 +102,40 @@ function createStatsHarness() {
   const colEl = { children: [cardEl, dockEl] }
   dockEl.parentElement = colEl
 
+  let lastTree = null
+  let panelMetrics = { offsetWidth: 300, offsetHeight: 280 }
+  let anchorRect = { left: 200, right: 280, top: 300, bottom: 332, width: 80, height: 32 }
+
+  function attachRefs(node) {
+    if (!node || typeof node !== 'object') return
+    if (node.props && node.props.ref && typeof node.props.ref === 'object') {
+      const cls = String(node.props.className || '')
+      if (cls.includes('lg-stats-panel')) {
+        node.props.ref.current = {
+          offsetWidth: panelMetrics.offsetWidth,
+          offsetHeight: panelMetrics.offsetHeight,
+          focus() {},
+          contains: () => false,
+        }
+      } else if (cls.includes('lg-stats')) {
+        node.props.ref.current = {
+          getBoundingClientRect: () => anchorRect,
+          contains: () => false,
+        }
+      }
+    }
+    for (const c of Array.isArray(node.children) ? node.children : []) {
+      if (Array.isArray(c)) c.forEach(attachRefs)
+      else attachRefs(c)
+    }
+  }
+
   function flushComponent() {
     if (unmounted || !mountedComp) return
     hookIdx = 0
     renderCount++
-    mountedComp()
+    lastTree = mountedComp()
+    attachRefs(lastTree)
     for (const eff of effects) {
       if (eff.pending) {
         eff.pending = false
@@ -244,6 +273,19 @@ function createStatsHarness() {
     timers,
     resizeObservers,
     seatEl,
+    dockEl,
+    window: sandbox.window,
+    get lastTree() { return lastTree },
+    setViewport(w, h) {
+      sandbox.window.innerWidth = w
+      sandbox.window.innerHeight = h
+    },
+    setPanelMetrics(w, h) {
+      panelMetrics = { offsetWidth: w, offsetHeight: h }
+    },
+    setAnchorRect(r) {
+      anchorRect = r
+    },
     get renderCount() { return renderCount },
     get styleWrites() { return styleWrites },
     advance(ms) {
@@ -330,5 +372,56 @@ describe('Reactive throttled stats & delta-checked ResizeObserver (Task 6.2)', (
     assert.equal(h.rafQueue.size, 0)
     assert.equal(h.timers.size, 0)
     assert.ok(h.resizeObservers.every((ro) => ro.disconnected))
+  })
+
+  it('clamps stats popover placement within 12px safe viewport insets and guards dock inset on narrow screens (Task 6.1)', () => {
+    const h = createStatsHarness()
+    try {
+      const dockCssVars = {}
+      h.dockEl.style = { setProperty: (k, v) => { dockCssVars[k] = v } }
+
+      // 1. Composer card flush/past dock right -> inset clamps cleanly to >= 0px
+      h.triggerResize(320, 340)
+      h.advance(16)
+      assert.equal(h.seatEl.style.marginInlineEnd, '0px')
+
+      // 2. Narrow dock where full gap would shove seat off left edge -> clamps to dockWidth - seatWidth
+      h.seatEl.offsetWidth = 140
+      h.triggerResize(300, 80)
+      h.advance(16)
+      assert.equal(h.seatEl.style.marginInlineEnd, '160px')
+      assert.equal(dockCssVars['--lg-dock-inset'], '160px')
+
+      // 3. Narrow/short viewport placement clamps top/left/maxWidth/maxHeight within 12px insets
+      h.setViewport(340, 360)
+      h.setPanelMetrics(300, 400)
+      h.setAnchorRect({ left: 10, right: 80, top: 20, bottom: 52, width: 70, height: 32 })
+
+      const findNode = (node, pred) => {
+        if (!node || typeof node !== 'object') return null
+        if (pred(node)) return node
+        for (const c of Array.isArray(node.children) ? node.children : []) {
+          const hit = Array.isArray(c) ? c.map((x) => findNode(x, pred)).find(Boolean) : findNode(c, pred)
+          if (hit) return hit
+        }
+        return null
+      }
+
+      const trigger = findNode(h.lastTree, (n) => String(n.props?.className || '').includes('lg-stats-trigger'))
+      assert.ok(trigger, 'stats trigger rendered')
+      trigger.props.onClick()
+      h.advance(16)
+
+      const panel = findNode(h.lastTree, (n) => String(n.props?.className || '').includes('lg-stats-panel'))
+      assert.ok(panel, 'stats panel opened')
+      assert.equal(panel.props.style.maxWidth, '316px')
+      assert.equal(panel.props.style.maxHeight, '336px')
+      const top = Number.parseInt(panel.props.style.top, 10)
+      const left = Number.parseInt(panel.props.style.left, 10)
+      assert.ok(left >= 12 && left + 300 <= 340 - 12, `left (${left}) + width fits inside [12, 328]`)
+      assert.equal(top, 12, 'oversized height clamps to top=12px inset with 336px maxHeight')
+    } finally {
+      h.unmount()
+    }
   })
 })

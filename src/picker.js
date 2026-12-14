@@ -483,6 +483,51 @@ const LAYERS = shared.layers || null;
 	}
 
 	const SLOT_OPTIONS_KEY = 'conversation.input.model.options';
+	const SLOT_PANE_KEY = 'conversation.input.model.pane';
+
+	function resolveBadgeText(text) {
+		if (text == null) return '';
+		if (typeof text === 'string') return text.trim();
+		if (typeof text !== 'object') return '';
+		try {
+			const loc = ctx && ctx.locale;
+			if (loc && typeof loc.resolveText === 'function') {
+				const resolved = loc.resolveText(text);
+				if (typeof resolved === 'string' && resolved.trim() !== '') return resolved.trim();
+			}
+		} catch (error) {
+			/* fallback below */
+		}
+		const rawLang =
+			typeof document !== 'undefined' && document.documentElement && typeof document.documentElement.lang === 'string'
+				? document.documentElement.lang.trim()
+				: '';
+		const candidates = [];
+		if (rawLang) {
+			candidates.push(rawLang, rawLang.toLowerCase(), rawLang.replace(/_/g, '-').toLowerCase());
+			const dash = rawLang.split(/[-_]/)[0];
+			if (dash) candidates.push(dash, dash.toLowerCase());
+		}
+		candidates.push('en', 'zh');
+		for (const key of candidates) {
+			if (Object.prototype.hasOwnProperty.call(text, key) && typeof text[key] === 'string' && text[key].trim() !== '') {
+				return text[key].trim();
+			}
+		}
+		for (const key of Object.keys(text)) {
+			if (typeof text[key] === 'string' && text[key].trim() !== '') return text[key].trim();
+		}
+		return '';
+	}
+
+	function resolveModelBadge(model) {
+		const raw = model && model.badge;
+		if (!raw || typeof raw !== 'object') return null;
+		const text = resolveBadgeText(raw.text);
+		if (!text) return null;
+		const tone = typeof raw.tone === 'string' && raw.tone.trim() !== '' ? raw.tone.trim() : 'neutral';
+		return { text, tone };
+	}
 
 	function resolveSlotsHost() {
 		let service = null;
@@ -616,6 +661,23 @@ const LAYERS = shared.layers || null;
 		}
 	}
 
+	function readPaneEntry(host, key) {
+		if (!host || typeof key !== 'string' || key === '') return null;
+		try {
+			const list = typeof host.entriesOfSlot === 'function' ? host.entriesOfSlot(SLOT_PANE_KEY) : host.paneEntries;
+			if (!Array.isArray(list)) return null;
+			for (let i = 0; i < list.length; i++) {
+				const entry = list[i];
+				if (entry && entry.options && entry.options.key === key && typeof entry.component === 'function') {
+					return entry;
+				}
+			}
+			return null;
+		} catch (error) {
+			return null;
+		}
+	}
+
 	const SlotOptionBoundary =
 		typeof React.Component === 'function'
 			? class extends React.Component {
@@ -702,12 +764,16 @@ const LAYERS = shared.layers || null;
 		const anchor = useRef(null);
 		const cardRef = useRef(null);
 		/* In-place push/pop view inside the single 360px popover: 'main' shows
-		   the quick list (or full list when no quick providers are pinned), and
-		   'all' slides horizontally in place to browse all providers. */
+		   the quick list (or full list when no quick providers are pinned),
+		   'all' slides horizontally in place to browse all providers, and
+		   'detail' hosts keyed conversation.input.model.pane views. */
 		const [view, setView] = useState('main');
+		const [detailPane, setDetailPane] = useState(null);
 		const [allQuery, setAllQuery] = useState('');
 		const viewRef = useRef('main');
 		viewRef.current = view;
+		const detailPaneRef = useRef(null);
+		detailPaneRef.current = detailPane;
 		const navDirRef = useRef(null);
 		const pendingFocusRef = useRef(null);
 		/* The visually active row of each listbox, as a flat index into
@@ -777,27 +843,39 @@ const LAYERS = shared.layers || null;
 				const bHeight = card.offsetHeight;
 				const bWidth = card.offsetWidth;
 				const gap = 8;
-				const margin = 10;
-				let top = a.top - bHeight - gap;
-				if (top < margin) top = Math.min(a.bottom + gap, window.innerHeight - bHeight - margin);
-				let left = a.right - bWidth;
-				if (left < margin) left = margin;
-				if (left + bWidth > window.innerWidth - margin) left = window.innerWidth - margin - bWidth;
-				top = Math.max(margin, Math.min(top, window.innerHeight - bHeight - margin));
+				const margin = 12;
+				const vw = Math.max(0, Number(window.innerWidth) || 0);
+				const vh = Math.max(0, Number(window.innerHeight) || 0);
+				const maxWidth = vw > margin * 2 ? vw - margin * 2 : vw;
+				const maxHeight = vh > margin * 2 ? vh - margin * 2 : vh;
+				const width = maxWidth > 0 ? Math.min(bWidth, maxWidth) : bWidth;
+				const height = maxHeight > 0 ? Math.min(bHeight, maxHeight) : bHeight;
+				let top = a.top - height - gap;
+				if (top < margin) top = Math.min(a.bottom + gap, vh - height - margin);
+				let left = a.right - width;
+				left = Math.max(margin, Math.min(left, Math.max(margin, vw - width - margin)));
+				top = Math.max(margin, Math.min(top, Math.max(margin, vh - height - margin)));
 
 				/* Which corner the card grows out of: the side of the trigger it landed
 				   on, and the edge it hangs from. CSS turns this into a
 				   transform-origin so the open/close scale reads as emerging FROM the
 				   trigger instead of from one fixed corner. */
-				const vertical = top + bHeight <= a.top ? 'above' : 'below';
-				const horizontal = Math.abs(left - a.left) < Math.abs(left + bWidth - a.right) ? 'start' : 'end';
+				const vertical = top + height <= a.top ? 'above' : 'below';
+				const horizontal = Math.abs(left - a.left) < Math.abs(left + width - a.right) ? 'start' : 'end';
 				const nextTop = Math.round(top);
 				const nextLeft = Math.round(left);
+				const nextMaxW = Math.round(maxWidth);
+				const nextMaxH = Math.round(maxHeight);
 				const nextSide = vertical + '-' + horizontal;
 				setPlacement((prev) =>
-					prev && prev.top === nextTop && prev.left === nextLeft && prev.side === nextSide
+					prev &&
+					prev.top === nextTop &&
+					prev.left === nextLeft &&
+					prev.maxWidth === nextMaxW &&
+					prev.maxHeight === nextMaxH &&
+					prev.side === nextSide
 						? prev
-						: { top: nextTop, left: nextLeft, side: nextSide }
+						: { top: nextTop, left: nextLeft, maxWidth: nextMaxW, maxHeight: nextMaxH, side: nextSide }
 				);
 			};
 			place();
@@ -918,6 +996,12 @@ const LAYERS = shared.layers || null;
 				} catch (error) {
 					/* ignore */
 				}
+				try {
+					const dPane = slotHost.subscribe(SLOT_PANE_KEY, bump);
+					if (typeof dPane === 'function') drops.push(dPane);
+				} catch (error) {
+					/* ignore */
+				}
 			}
 			sub(slotHost.root, bump);
 			sub(slotHost.locale, bump);
@@ -945,6 +1029,7 @@ const LAYERS = shared.layers || null;
 		const pushAll = () => {
 			navDirRef.current = 'push';
 			pendingFocusRef.current = { kind: 'allSearch' };
+			setDetailPane(null);
 			setActiveAll(0);
 			setView('all');
 		};
@@ -952,17 +1037,37 @@ const LAYERS = shared.layers || null;
 		const popToMain = () => {
 			navDirRef.current = 'pop';
 			pendingFocusRef.current = { kind: 'opener' };
+			setDetailPane(null);
 			setAllQuery('');
 			setActiveAll(0);
+			setView('main');
+		};
+
+		const pushDetailPane = (pane) => {
+			if (!pane || typeof pane.key !== 'string' || pane.key === '') return;
+			navDirRef.current = 'push';
+			pendingFocusRef.current = { kind: 'detail' };
+			setDetailPane({
+				key: pane.key,
+				title: typeof pane.title === 'string' && pane.title.trim() !== '' ? pane.title : pane.key,
+			});
+			setView('detail');
+		};
+
+		const popFromDetail = () => {
+			const prevKey = detailPaneRef.current ? detailPaneRef.current.key : null;
+			navDirRef.current = 'pop';
+			pendingFocusRef.current = { kind: 'detailOpener', key: prevKey };
+			setDetailPane(null);
 			setView('main');
 		};
 
 		/* Dismissal routing (skin-overlay-navigation). With the skin's layer
 		   coordinator the single popover registers as a NONMODAL layer: outside
 		   gestures dismiss the entire card in one press regardless of which
-		   pushed sub-view is visible, while Escape pops from 'all' back to
-		   'main' (restoring focus to the opener) and only closes the card on
-		   the second Escape. */
+		   pushed sub-view is visible, while Escape pops from 'all' or 'detail'
+		   back to 'main' (restoring focus to the opener) and only closes the
+		   card on the second Escape. */
 		useEffect(() => {
 			if (!open || LAYERS !== null) return undefined;
 			const onDown = (event) => {
@@ -972,6 +1077,7 @@ const LAYERS = shared.layers || null;
 				navDirRef.current = null;
 				pendingFocusRef.current = null;
 				setOpen(false);
+				setDetailPane(null);
 				setView('main');
 				setAllQuery('');
 			};
@@ -984,8 +1090,14 @@ const LAYERS = shared.layers || null;
 					popToMain();
 					return;
 				}
+				if (viewRef.current === 'detail') {
+					popFromDetail();
+					return;
+				}
 				navDirRef.current = null;
 				pendingFocusRef.current = null;
+				setDetailPane(null);
+				setView('main');
 				setOpen(false);
 				if (triggerRef.current && triggerRef.current.isConnected !== false && typeof triggerRef.current.focus === 'function') {
 					triggerRef.current.focus();
@@ -1018,10 +1130,15 @@ const LAYERS = shared.layers || null;
 						popToMain();
 						return;
 					}
+					if (info.reason === 'escape' && viewRef.current === 'detail') {
+						popFromDetail();
+						return;
+					}
 					done = true;
 					navDirRef.current = null;
 					pendingFocusRef.current = null;
 					setOpen(false);
+					setDetailPane(null);
 					setView('main');
 					setAllQuery('');
 					/* Escape on the root view returns focus to the trigger.
@@ -1068,6 +1185,47 @@ const LAYERS = shared.layers || null;
 					const target = card.querySelector('input');
 					if (target !== null && typeof target.focus === 'function') target.focus();
 				}
+				return;
+			}
+			if (pending.kind === 'detail' && view === 'detail') {
+				pendingFocusRef.current = null;
+				if (card !== null && typeof card.querySelector === 'function') {
+					const body = card.querySelector('.lg-picker-detail-body');
+					const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+					if (body && activeEl && typeof body.contains === 'function' && body.contains(activeEl)) return;
+					const focusable =
+						(body && typeof body.querySelector === 'function'
+							? body.querySelector('button:not(:disabled), [role="switch"]:not([aria-disabled="true"]), input:not(:disabled), [tabindex]:not([tabindex="-1"])')
+							: null) || card.querySelector('.' + C.back);
+					if (focusable && typeof focusable.focus === 'function') focusable.focus();
+				}
+				return;
+			}
+			if (pending.kind === 'detailOpener' && view === 'main') {
+				pendingFocusRef.current = null;
+				let target = null;
+				if (card !== null && typeof card.querySelectorAll === 'function' && pending.key) {
+					const buttons = card.querySelectorAll('[data-model-menu-pane]');
+					for (let i = 0; i < buttons.length; i++) {
+						const btn = buttons[i];
+						if (btn && typeof btn.getAttribute === 'function' && btn.getAttribute('data-model-menu-pane') === pending.key) {
+							target = btn;
+							break;
+						}
+					}
+				}
+				if (target && target.isConnected !== false && target.disabled !== true && typeof target.focus === 'function') {
+					target.focus();
+					return;
+				}
+				if (card !== null && typeof card.querySelector === 'function') {
+					const fallback = card.querySelector('input');
+					if (fallback !== null && typeof fallback.focus === 'function') {
+						fallback.focus();
+						return;
+					}
+				}
+				if (card !== null && typeof card.focus === 'function') card.focus();
 				return;
 			}
 			if (pending.kind === 'opener' && view === 'main') {
@@ -1261,6 +1419,7 @@ const LAYERS = shared.layers || null;
 					navDirRef.current = null;
 					pendingFocusRef.current = null;
 					setOpen(false);
+					setDetailPane(null);
 					setView('main');
 					setAllQuery('');
 					setActiveMain(0);
@@ -1395,6 +1554,8 @@ const LAYERS = shared.layers || null;
 
 		useEffect(() => {
 			setOptionError(null);
+			setDetailPane(null);
+			if (viewRef.current === 'detail') setView('main');
 		}, [sessionId]);
 
 		/* A dead mount schedules nothing. */
@@ -1433,6 +1594,8 @@ const LAYERS = shared.layers || null;
 		 * Selection
 		 * ================================================================== */
 
+		const currentBadge = resolveModelBadge(currentModel);
+
 		const trigger = h(
 			'button',
 			{
@@ -1449,6 +1612,7 @@ const LAYERS = shared.layers || null;
 					setOpen((value) => !value);
 					setQuery('');
 					setActiveMain(0);
+					setDetailPane(null);
 					setView('main');
 					setAllQuery('');
 					setActiveAll(0);
@@ -1457,6 +1621,7 @@ const LAYERS = shared.layers || null;
 			},
 			h('span', { className: C.lockup, 'aria-hidden': 'true' }, markFor({ id: current ? current.provider : '', name: current ? current.provider : '' })),
 			h('span', { className: C.label }, currentBare.name),
+			currentBadge === null ? null : h('span', { className: 'lg-picker-model-badge', 'data-lg-tone': currentBadge.tone }, currentBadge.text),
 			currentBare.mult === '' ? null : h('span', { className: C.effort }, currentBare.mult),
 			effortLabel ? h('span', { className: C.effort }, effortLabel) : null,
 			h(
@@ -1513,6 +1678,7 @@ const LAYERS = shared.layers || null;
 					   ratio is NOT the peak/off-peak factor, so it must never be
 					   merged with the badge above. */
 					const bare = splitMultiplier(model.name || model.id);
+					const modelBadge = resolveModelBadge(model);
 					const chosen = isCurrent(group, model);
 					/* Pending marks the row a live operation names; it is NOT a
 					   confirmed state, so aria-checked stays on `chosen` alone. */
@@ -1552,7 +1718,13 @@ const LAYERS = shared.layers || null;
 						h(
 							'span',
 							{ className: C.copy },
-							h('span', { className: C.name }, bare.name, bare.mult === '' ? null : h('span', { className: 'lg-picker-mult' }, bare.mult)),
+							h(
+								'span',
+								{ className: C.name },
+								bare.name,
+								modelBadge === null ? null : h('span', { className: 'lg-picker-model-badge', 'data-lg-tone': modelBadge.tone }, modelBadge.text),
+								bare.mult === '' ? null : h('span', { className: 'lg-picker-mult' }, bare.mult)
+							),
 							(() => {
 								const text = describe(bare.name, model.description);
 								return text ? h('span', { className: C.desc }, text) : null;
@@ -1763,6 +1935,7 @@ const LAYERS = shared.layers || null;
 
 		const cardKey = (event) => {
 			if (event.defaultPrevented) return;
+			if (view === 'detail') return;
 			const target = event.target;
 			const role = target && typeof target.getAttribute === 'function' ? target.getAttribute('role') : null;
 			/* Effort radio controls own their arrow and activation keys. */
@@ -1975,29 +2148,35 @@ const LAYERS = shared.layers || null;
 				return false;
 			}
 		})();
+		const paneControls = {
+			locked: Boolean(isHostLocked || isPickerBusy),
+			dismiss: () => {
+				navDirRef.current = null;
+				pendingFocusRef.current = null;
+				setDetailPane(null);
+				setView('main');
+				setAllQuery('');
+				setOpen(false);
+				setOptionError(null);
+				if (triggerRef.current && typeof triggerRef.current.focus === 'function') {
+					triggerRef.current.focus();
+				}
+			},
+			reportFailure: (message) => {
+				if (message == null || String(message) === '') return;
+				setOptionError(String(message));
+			},
+		};
+
+		const rootSlotBinding = slotHost ? readSnapshotSafe(slotHost.root) : undefined;
+		const scopeSlotAdapter = slotHost && typeof slotHost.scope === 'function' ? slotHost.scope('session') : null;
+		const scopeSlotBinding = slotHost ? readSnapshotSafe(scopeSlotAdapter && scopeSlotAdapter.current) : undefined;
+
 		const slotOptionsNode = (() => {
 			if (!slotHost || optionEntries.length === 0) return null;
-			const rootBinding = readSnapshotSafe(slotHost.root);
-			const scopeAdapter = typeof slotHost.scope === 'function' ? slotHost.scope('session') : null;
-			const scopeBinding = readSnapshotSafe(scopeAdapter && scopeAdapter.current);
-			const ownerProps = {
-				locked: Boolean(isHostLocked || isPickerBusy),
-				dismiss: () => {
-					navDirRef.current = null;
-					pendingFocusRef.current = null;
-					setView('main');
-					setAllQuery('');
-					setOpen(false);
-					setOptionError(null);
-					if (triggerRef.current && typeof triggerRef.current.focus === 'function') {
-						triggerRef.current.focus();
-					}
-				},
-				reportFailure: (message) => {
-					if (message == null || String(message) === '') return;
-					setOptionError(String(message));
-				},
-			};
+			const ownerProps = Object.assign({}, paneControls, {
+				openPane: pushDetailPane,
+			});
 			const nodes = [];
 			for (let idx = 0; idx < optionEntries.length; idx += 1) {
 				const entry = optionEntries[idx];
@@ -2005,7 +2184,7 @@ const LAYERS = shared.layers || null;
 				const key = (entry.options && entry.options.id) || 'opt-' + idx;
 				let entryProps;
 				try {
-					entryProps = buildOptionProps(slotHost, entry, scopeBinding, rootBinding, sessionId, ownerProps);
+					entryProps = buildOptionProps(slotHost, entry, scopeSlotBinding, rootSlotBinding, sessionId, ownerProps);
 				} catch (error) {
 					if (slotHost && typeof slotHost.reportEntryError === 'function') {
 						try { slotHost.reportEntryError(SLOT_OPTIONS_KEY, entry, error, { abdicate: false }); } catch (ignored) {}
@@ -2035,6 +2214,70 @@ const LAYERS = shared.layers || null;
 				'div',
 				{ className: 'lg-picker-slot-options', 'data-lg-slot': SLOT_OPTIONS_KEY },
 				...nodes
+			);
+		})();
+
+		const detailPaneNode = (() => {
+			if (view !== 'detail' || detailPane === null) return null;
+			const paneEntry = readPaneEntry(slotHost, detailPane.key);
+			let content = null;
+			if (paneEntry !== null) {
+				try {
+					const entryProps = buildOptionProps(slotHost, paneEntry, scopeSlotBinding, rootSlotBinding, sessionId, paneControls);
+					const child = h(paneEntry.component, Object.assign({ key: 'pane-' + detailPane.key }, entryProps));
+					content =
+						SlotOptionBoundary !== null
+							? h(
+									SlotOptionBoundary,
+									{
+										key: 'bp-' + detailPane.key,
+										onError: (error) => {
+											if (slotHost && typeof slotHost.reportEntryError === 'function') {
+												try { slotHost.reportEntryError(SLOT_PANE_KEY, paneEntry, error, { abdicate: false }); } catch (ignored) {}
+											}
+										},
+									},
+									child
+								)
+							: child;
+				} catch (error) {
+					if (slotHost && typeof slotHost.reportEntryError === 'function') {
+						try { slotHost.reportEntryError(SLOT_PANE_KEY, paneEntry, error, { abdicate: false }); } catch (ignored) {}
+					}
+				}
+			}
+			return h(
+				'div',
+				{
+					key: 'detail:' + detailPane.key,
+					className: C.pane,
+					'data-lg-pane': 'detail',
+					'data-lg-pane-key': detailPane.key,
+					'data-lg-nav': navDirRef.current === 'push' ? 'push' : undefined,
+				},
+				h(
+					'div',
+					{ className: C.subhead },
+					h(
+						'button',
+						{
+							type: 'button',
+							className: C.back,
+							'aria-label': '返回',
+							onClick: popFromDetail,
+						},
+						h('span', { className: C.backMark, 'aria-hidden': 'true' }, '‹'),
+						' 返回'
+					),
+					h('span', { className: C.subheadTitle }, detailPane.title)
+				),
+				feedbackNote,
+				optionErrorNote,
+				h(
+					'div',
+					{ className: 'lg-picker-body lg-picker-detail-body', 'data-lg-slot': SLOT_PANE_KEY },
+					content
+				)
 			);
 		})();
 
@@ -2185,14 +2428,22 @@ const LAYERS = shared.layers || null;
 						className: C.card,
 						role: 'dialog',
 						tabIndex: -1,
-						'aria-label': view === 'all' ? '所有供应商' : '模型',
+						'aria-label': view === 'all' ? '所有供应商' : view === 'detail' && detailPane ? detailPane.title : '模型',
 						'data-lg-view': view,
 						onKeyDown: cardKey,
 						ref: cardRef,
 						'data-lg-placement': placement === null ? undefined : placement.side,
-						style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
+						style:
+							placement === null
+								? { visibility: 'hidden' }
+								: {
+										top: placement.top + 'px',
+										left: placement.left + 'px',
+										...(placement.maxWidth > 0 ? { maxWidth: placement.maxWidth + 'px' } : {}),
+										...(placement.maxHeight > 0 ? { maxHeight: placement.maxHeight + 'px' } : {}),
+									},
 					},
-					view === 'all' ? allPane : mainPane
+					view === 'all' ? allPane : view === 'detail' && detailPaneNode !== null ? detailPaneNode : mainPane
 				);
 
 		/* The card is portalled to <body>. It must be: several ancestors of the

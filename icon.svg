@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="lg-bg" x1="18" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8f0ff"/>
+      <stop offset="48%" stop-color="#c9dbff"/>
+      <stop offset="100%" stop-color="#87a6ff"/>
+    </linearGradient>
+    <linearGradient id="lg-prism-a" x1="28" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#7fa2ff" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#3d5afe" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="lg-prism-b" x1="94" y1="28" x2="36" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#5c7cfa" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="lg-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3d5afe" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#lg-bg)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#lg-rim)" stroke-width="1.5"/>
+  <rect x="24" y="24" width="80" height="80" rx="20" fill="url(#lg-prism-b)" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2"/>
+  <path d="M64 26L98 64L64 102L30 64L64 26Z" fill="url(#lg-prism-a)" stroke="#ffffff" stroke-opacity="0.88" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M64 26V102M30 64H98" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2"/>
+  <ellipse cx="48" cy="36" rx="18" ry="6" fill="#ffffff" fill-opacity="0.55"/>
+</svg>

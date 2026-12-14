@@ -17,30 +17,33 @@ bundle and layers its stylesheets after the app's own.
 
 ## What it does
 
-- **Re-keys the app's whole token vocabulary for DSH 0.2.2+.** `src/css/tokens.css`
+- **Re-keys the app's whole token vocabulary for DSH 0.3.0+.** `src/css/tokens.css`
   defines `--dsw-*` semantic, palette, sidebar-glass (`--dsw-specific-sidebar-glass-*`),
   and split typography custom properties on `body` (and `body[data-ds-dark-theme]`),
   making even unstyled surfaces inherit the theme while preserving user-configured
   host font family and size overrides (`--dsh-font-family-text`,
   `--dsh-font-family-code`, `--dsh-font-family-terminal`,
   `--dsh-content-font-size`, `--dsh-code-font-size`).
-- **Redraws every surface with lazy sheet mounting** across 15 source sheets: 11 core
+- **Redraws every surface with lazy sheet mounting** across 16 source sheets: 11 core
   chat/chrome sheets (`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`,
   `overlays`, `picker`, `stats`, `widgets`, `motion`) consolidated into one minified
-  `core.css` payload on startup, plus 4 optional page sheets (`settings-section.css`,
-  `settings.css`, `pages.css`, `workspace.css`) injected lazily right before their
-  views mount (including DSH 0.2.2+ native Agent Team surfaces `dsh-client-ui-agent-team`
-  and newly shipped UI packages). CSS rules match exact module hashes via native
-  `.class` selectors and GPU-composited `transform`/`opacity` animations.
-- **Replaces the composer's model picker and passes through native Agent Team.** `src/picker.js` mounts its own React
+  `core.css` payload on startup, plus 5 optional page/experimental sheets (`settings-section.css`,
+  `settings.css`, `pages.css`, `workspace.css`, `experimental.css`) injected lazily
+  right before their views mount via coalesced `slotObserver` detection (covering all
+  DSH 0.3.0 core, connectors, remote connection, chat import, and experimental packages).
+  CSS rules match exact module hashes via native `.class` selectors, include responsive
+  mobile/drawer rules (`@media (max-width: 768px)`, `480px`, `pointer: coarse`), and use
+  GPU-composited `transform`/`opacity` animations.
+- **Replaces the composer's model picker and passes through native extensions.** `src/picker.js` mounts its own React
   card into `conversation.input.model` and hides the host trigger: grouped
-  providers, a one-line description per model, the reseller price ratio as a
+  providers, a one-line description per model, localized `model.badge` pills, the reseller price ratio as a
   badge, a live peak/off-peak chip computed via O(days) boundary arithmetic that follows the SELECTED model's provider
   (DeepSeek: 工作日 9:00–12:00 + 14:00–18:00, ≈2×; 智谱: 工作日 14:00–18:00,
   ≈2×; providers without a schedule show no chip), an inline effort
   segmented control beside the model list (both visible at once; picking a
-  model keeps the card open), and reactive passthrough rendering of the host
-  `conversation.input.model.options` slot (`{ locked, dismiss, reportFailure }`)
+  model keeps the card open), in-place `openPane` / `conversation.input.model.pane`
+  sub-view navigation, and reactive passthrough rendering of the host
+  `conversation.input.model.options` slot (`{ locked, dismiss, reportFailure, openPane }`)
   so DSH's native Agent Team toggle (`dsh-client-ui-agent-team`) and other model-level
   extensions remain operable. Configured providers
   narrow the default list; everything else stays behind one "所有供应商" row.
@@ -125,16 +128,16 @@ the stock interface exactly.
 ## Layout
 
 ```
-src/css/               15 stylesheets (11 core + 4 lazy optional sheets)
-src/client.js          event-driven mount (NodeList-safe MutationObserver, lazy sheets), modality, layers
+src/css/               16 stylesheets (11 core + 5 lazy optional sheets)
+src/client.js          event-driven mount (NodeList-safe MutationObserver, coalesced lazy sheets), modality, layers
 src/catalog.js         the model catalogue: providers, families, descriptions, pricing
-src/picker.js          ported model picker (React, O(days) peak schedule, model.options passthrough)
+src/picker.js          ported model picker (React, O(days) peak schedule, model.options + model.pane navigation, model.badge)
 src/stats.js           reactive merged context/usage panel (ResizeObserver + rAF/250ms throttle)
 src/settings-section.js the skin's settings page
 src/workspace.js       the 工作空间 workbench page (tapd + wecom-cli)
 src/host/              7 async host modules (DSH_HOME paths, /ws/* CLI executor & image proxy)
-lib/client.js          minified build output (434.0 KB — 129.4 KB core.css + 4 lazy sheets + JS)
-lib/host/              build copy of src/host (104.3 KB across 7 modules; lib/ total 538.3 KB)
+lib/client.js          minified build output (464.7 KB — 143.8 KB core.css + 5 lazy sheets + JS)
+lib/host/              build copy of src/host (104.3 KB across 7 modules; lib/ total 569.0 KB)
 tools/                 build + verification tooling
 tests/                 node:test unit, runtime, and headless CSS suites (`npm test`)
 docs/                  feature documents (WORKSPACE.md)

@@ -345,7 +345,7 @@
   border-radius: var(--lg-r-sm);
 }
 
-.jrmgQW_modelCatalog {
+.jrmgQW_fold {
   border-top-color: var(--lg-hairline);
 }
 
@@ -927,6 +927,175 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+/* ---- DSH 0.3.0 Connectors, Account, Remote Connection, Chat Import & Schedule Menus ---- */
+.-PnIza_icon,
+.GgDvFW_icon {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline);
+  border: none;
+}
+
+.-PnIza_server,
+.GgDvFW_row {
+  border-radius: var(--lg-r-lg);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.-PnIza_server:hover,
+.GgDvFW_link:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+.-PnIza_detail {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.-PnIza_failure,
+.-PnIza_reason {
+  color: var(--lg-state-error);
+}
+
+.GgDvFW_heading,
+.-PnIza_heading,
+.IaANiq_hint {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.aSUjUq_dialog,
+._8CMxZG_dialog,
+.SapO1q_dialog {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.aSUjUq_tag {
+  background-color: var(--lg-glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  border-radius: var(--lg-r-pill);
+}
+
+.IaANiq_section {
+  border-top: 0.5px solid var(--lg-hairline);
+}
+
+.IaANiq_status {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.IaANiq_failure {
+  color: var(--lg-state-error);
+}
+
+.eYAgfq_cardSurface {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-1);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-2);
+  border: none;
+}
+
+.eYAgfq_caution {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-state-warn-soft);
+  border: 0.5px solid var(--lg-state-warn-border);
+}
+
+.eYAgfq_cautionIcon {
+  color: var(--lg-state-warn);
+}
+
+.eYAgfq_qr {
+  box-shadow: 0 0 0 0.5px var(--lg-hairline), var(--lg-shadow-1);
+}
+
+.eYAgfq_error,
+.kJ4WgG_error {
+  color: var(--lg-state-error);
+}
+
+.kJ4WgG_request {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-glass-1);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  border: none;
+}
+
+.kJ4WgG_code {
+  color: var(--lg-accent);
+}
+
+._8CMxZG_row {
+  border-radius: var(--lg-r-md);
+}
+
+._8CMxZG_current {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+.SapO1q_rowAction {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-glass-1);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.SapO1q_rowAction:hover {
+  background-color: var(--lg-glass-2);
+}
+
+.SapO1q_source {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  border-color: var(--lg-hairline-strong);
+}
+
+.SapO1q_source.SapO1q_dragging {
+  background-color: var(--lg-accent-soft);
+  border-color: var(--lg-accent);
+}
+
+.SapO1q_progressFill,
+.SapO1q_progressRun {
+  background-color: var(--lg-accent);
+}
+
+.SapO1q_summaryFailed {
+  color: var(--lg-state-error);
+}
+
+.olCj9W_targetMenu,
+.olCj9W_workspaceMenu,
+.olCj9W_zoneMenu {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
 /* ---- One motion floor for this sheet ---------------------------------
    These pages are dense; the only motion worth paying for is the press. */
 @media (prefers-reduced-motion: reduce) {
@@ -940,9 +1109,26 @@
   .Z17U9a_panel,
   .js5r2G_root,
   .xeixwq_details,
-  .St8tea_dialog {
+  .St8tea_dialog,
+  .aSUjUq_dialog,
+  ._8CMxZG_dialog,
+  .SapO1q_dialog,
+  .eYAgfq_cardSurface,
+  .olCj9W_targetMenu,
+  .olCj9W_workspaceMenu,
+  .olCj9W_zoneMenu {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  .aSUjUq_dialog,
+  ._8CMxZG_dialog,
+  .SapO1q_dialog,
+  .eYAgfq_cardSurface,
+  .olCj9W_targetMenu,
+  .olCj9W_workspaceMenu,
+  .olCj9W_zoneMenu {
+    background-color: var(--lg-glass-solid);
   }
 }
 
@@ -950,7 +1136,14 @@
   .Z17U9a_panel,
   .js5r2G_root,
   .xeixwq_details,
-  .St8tea_dialog {
+  .St8tea_dialog,
+  .aSUjUq_dialog,
+  ._8CMxZG_dialog,
+  .SapO1q_dialog,
+  .eYAgfq_cardSurface,
+  .olCj9W_targetMenu,
+  .olCj9W_workspaceMenu,
+  .olCj9W_zoneMenu {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

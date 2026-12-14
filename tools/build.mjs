@@ -41,6 +41,7 @@ const OPTIONAL_SHEETS = [
   'settings.css',
   'pages.css',
   'workspace.css',
+  'experimental.css',
 ]
 
 /**

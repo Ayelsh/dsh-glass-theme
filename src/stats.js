@@ -354,28 +354,41 @@ function createStats(require, ctx, catalog, shared) {
 				const panelWidth = panel.offsetWidth;
 				const panelHeight = panel.offsetHeight;
 				const gap = 8;
-				const margin = 10;
-				let top = a.top - panelHeight - gap;
-				if (top < margin) top = Math.min(a.bottom + gap, window.innerHeight - panelHeight - margin);
+				const margin = 12;
+				const vw = Math.max(0, Number(window.innerWidth) || 0);
+				const vh = Math.max(0, Number(window.innerHeight) || 0);
+				const maxWidth = vw > margin * 2 ? vw - margin * 2 : vw;
+				const maxHeight = vh > margin * 2 ? vh - margin * 2 : vh;
+				const width = maxWidth > 0 ? Math.min(panelWidth, maxWidth) : panelWidth;
+				const height = maxHeight > 0 ? Math.min(panelHeight, maxHeight) : panelHeight;
+				let top = a.top - height - gap;
+				if (top < margin) top = Math.min(a.bottom + gap, vh - height - margin);
 				/* The trigger hangs off the input box's right edge, so the panel
 				   hangs off the trigger's right edge — right edges ride together,
 				   and the clamps only engage near the window's own margin. */
-				let left = a.right - panelWidth;
-				left = Math.max(margin, Math.min(left, window.innerWidth - margin - panelWidth));
-				const finalTop = Math.round(Math.max(margin, Math.min(top, window.innerHeight - panelHeight - margin)));
+				let left = a.right - width;
+				left = Math.max(margin, Math.min(left, Math.max(margin, vw - width - margin)));
+				const finalTop = Math.round(Math.max(margin, Math.min(top, Math.max(margin, vh - height - margin))));
 
 				/* Which corner the card grows out of: the side of the trigger it landed
 				   on, and the edge it hangs from. CSS turns this into a
 				   transform-origin so the open/close scale reads as emerging FROM the
 				   trigger instead of from one fixed corner. */
-				const vertical = finalTop + panelHeight <= a.top ? 'above' : 'below';
-				const horizontal = Math.abs(left - a.left) < Math.abs(left + panelWidth - a.right) ? 'start' : 'end';
+				const vertical = finalTop + height <= a.top ? 'above' : 'below';
+				const horizontal = Math.abs(left - a.left) < Math.abs(left + width - a.right) ? 'start' : 'end';
 				const nextLeft = Math.round(left);
+				const nextMaxW = Math.round(maxWidth);
+				const nextMaxH = Math.round(maxHeight);
 				const nextSide = vertical + '-' + horizontal;
 				setPlacement((prev) =>
-					prev && prev.top === finalTop && prev.left === nextLeft && prev.side === nextSide
+					prev &&
+					prev.top === finalTop &&
+					prev.left === nextLeft &&
+					prev.maxWidth === nextMaxW &&
+					prev.maxHeight === nextMaxH &&
+					prev.side === nextSide
 						? prev
-						: { top: finalTop, left: nextLeft, side: nextSide }
+						: { top: finalTop, left: nextLeft, maxWidth: nextMaxW, maxHeight: nextMaxH, side: nextSide }
 				);
 			};
 			place();
@@ -523,7 +536,15 @@ function createStats(require, ctx, catalog, shared) {
 				'aria-label': '上下文与用量',
 				ref: panelRef,
 				'data-lg-placement': placement === null ? undefined : placement.side,
-				style: placement === null ? { visibility: 'hidden' } : { top: placement.top + 'px', left: placement.left + 'px' },
+				style:
+					placement === null
+						? { visibility: 'hidden' }
+						: {
+								top: placement.top + 'px',
+								left: placement.left + 'px',
+								...(placement.maxWidth > 0 ? { maxWidth: placement.maxWidth + 'px' } : {}),
+								...(placement.maxHeight > 0 ? { maxHeight: placement.maxHeight + 'px' } : {}),
+							},
 			},
 			h('h2', { className: 'lg-stats-srHeading', ref: headingRef, tabIndex: -1 }, '上下文与用量'),
 			h(
@@ -646,10 +667,12 @@ function createStats(require, ctx, catalog, shared) {
 		   slow poll as the belt to that brace, keeps the margin honest across
 		   window resizes, font swaps, and layout transitions. */
 		const findCard = () =>
-			Array.prototype.find.call(
-				dock.parentElement.children,
-				(el) => el !== dock && el.querySelector('textarea, [contenteditable=true]')
-			);
+			dock.parentElement
+				? Array.prototype.find.call(
+						dock.parentElement.children,
+						(el) => el !== dock && el.querySelector('textarea, [contenteditable=true]')
+				  )
+				: undefined;
 		let lastMargin = -1;
 		const align = () => {
 			const card = findCard();
@@ -657,11 +680,19 @@ function createStats(require, ctx, catalog, shared) {
 			/* The gap rides on the seat as a margin, never as dock padding: the
 			   dock's own rect must stay independent of the value it is used to
 			   measure, or the next pass chases itself and the inset creeps. */
-			const inset = dock.getBoundingClientRect().right - card.getBoundingClientRect().right;
-			const nextMargin = Math.max(0, Math.round(inset));
+			const dockRect = dock.getBoundingClientRect();
+			const cardRect = card.getBoundingClientRect();
+			const rawInset = Math.round(dockRect.right - cardRect.right);
+			const dockWidth = typeof dockRect.width === 'number' ? dockRect.width : Math.max(0, dockRect.right - (dockRect.left || 0));
+			const seatWidth = seat && typeof seat.offsetWidth === 'number' ? seat.offsetWidth : 0;
+			const maxInset = dockWidth > 0 && seatWidth > 0 ? Math.max(0, Math.round(dockWidth - seatWidth)) : Infinity;
+			const nextMargin = Math.max(0, Math.min(Number.isFinite(rawInset) ? rawInset : 0, maxInset));
 			if (nextMargin === lastMargin) return;
 			lastMargin = nextMargin;
-			seat.style.marginInlineEnd = Math.max(0, Math.round(inset)) + 'px';
+			seat.style.marginInlineEnd = nextMargin + 'px';
+			if (dock.style && typeof dock.style.setProperty === 'function') {
+				dock.style.setProperty('--lg-dock-inset', nextMargin + 'px');
+			}
 		};
 		align();
 		/* The card is observed directly — a web-font swap changes its width

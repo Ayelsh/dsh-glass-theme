@@ -152,7 +152,7 @@
    A user message is a raised plate with a tinted edge — the one place in the
    transcript that carries accent colour, so a scan down the page finds the
    turns. Assistant output stays on the page with no container at all. */
-[class*='_bubble_1sgyj'] {
+._0b_jRq_bubble {
   background-color: var(--dsw-specific-bubble);
   border-radius: var(--lg-r-lg);
   border-end-end-radius: var(--lg-r-xs);
@@ -726,38 +726,7 @@ html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   font-family: var(--dsw-font-mono);
 }
 
-/* ---- Native Agent Team (board & command rows) ------------------------- */
-.XNieoq_board {
-  border-radius: var(--lg-r-lg);
-  background-color: var(--lg-glass-tint);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    inset 0 0 0 0.5px var(--lg-hairline);
-}
-
-.XNieoq_title {
-  font-weight: 600;
-  letter-spacing: -0.004em;
-}
-
-.XNieoq_progress {
-  font-variant-numeric: tabular-nums;
-}
-
-.XNieoq_taskRow {
-  border-radius: var(--lg-r-sm);
-  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
-}
-
-.XNieoq_taskRow:hover,
-html[data-lg-input='keyboard'] .XNieoq_taskRow:focus-visible {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.XNieoq_chevron {
-  transition: transform var(--lg-t-fast) var(--lg-ease-out);
-}
-
+/* ---- Native Agent Team (command rows & details) ---------------------- */
 .AtgMta_separator {
   opacity: 0.7;
 }
@@ -791,25 +760,112 @@ html[data-lg-input='keyboard'] .XNieoq_taskRow:focus-visible {
   .hSzSIW_root,
   .hSzSIW_header,
   .hSzSIW_chevron,
-  .hSzSIW_openChevron,
-  .XNieoq_taskRow,
-  .XNieoq_chevron {
+  .hSzSIW_openChevron {
     transition: none;
   }
+}
+
+/* ---- DSH 0.3.0 TeamBoard details, Subagent frame, ExecHost row & ReadAloud ---- */
+.XNieoq_details {
+  color: var(--dsw-alias-label-secondary);
+  border-top: 0.5px solid var(--lg-hairline);
+}
+
+.XNieoq_description {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.XNieoq_owner {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.XNieoq_ownerLabel {
+  font-weight: 500;
+}
+
+.XNieoq_ownerValue {
+  color: var(--dsw-alias-label-primary);
+}
+
+.KNiR_a_frame {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-1);
+  border: none;
+}
+
+.dcrjZG_root {
+  min-width: 0;
+}
+
+.dcrjZG_label {
+  color: var(--dsw-alias-label-primary);
+}
+
+.dcrjZG_currentLabel {
+  color: var(--lg-accent);
+}
+
+.dcrjZG_secondaryLabel,
+.dcrjZG_metrics,
+.dcrjZG_notice {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.dcrjZG_error {
+  color: var(--lg-state-error);
+}
+
+.QcMgNq_place {
+  border-radius: var(--lg-r-xs);
+}
+
+.QcMgNq_name {
+  color: var(--dsw-alias-label-primary);
+}
+
+.QcMgNq_directory {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.UiZv2G_action {
+  border-radius: var(--lg-r-sm);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out), color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.UiZv2G_action:hover:not(:disabled) {
+  background-color: var(--lg-glass-tint);
+  color: var(--dsw-alias-label-primary);
+}
+
+.UiZv2G_action[data-read-aloud='playing'] {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .V4vHZW_toBottom,
   .SNx2jG_frame,
-  .SNx2jG_preview {
+  .SNx2jG_preview,
+  .KNiR_a_frame {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  .KNiR_a_frame {
+    background-color: var(--lg-glass-solid);
   }
 }
 
 @media (prefers-contrast: more) {
   .V4vHZW_toBottom,
-  .SNx2jG_frame {
+  .SNx2jG_frame,
+  .KNiR_a_frame {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

@@ -9,7 +9,7 @@ import { launch } from '../tools/cdp.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tokensCss = readFileSync(resolve(root, 'src/css/tokens.css'), 'utf8')
 
-test('tokens.css honors inline --dsh-font-* preferences and defines DSH 0.2.2 tokens in light and dark modes', async () => {
+test('tokens.css honors inline --dsh-font-* preferences and defines DSH 0.3.0 tokens in light and dark modes', async () => {
   const html = `<!doctype html>
 <html>
   <head>
@@ -55,6 +55,14 @@ test('tokens.css honors inline --dsh-font-* preferences and defines DSH 0.2.2 to
           cardFill: cs.getPropertyValue('--dsw-alias-card-fill').trim(),
           stateDone: cs.getPropertyValue('--dsw-alias-state-done-primary').trim(),
           hovercardBg: cs.getPropertyValue('--dsw-alias-hovercard-bg').trim(),
+          appearanceSelectedBorder: cs.getPropertyValue('--dsw-alias-appearance-selected-border').trim(),
+          appearanceSelectedFill: cs.getPropertyValue('--dsw-alias-appearance-selected-fill').trim(),
+          presentationStage: cs.getPropertyValue('--dsw-alias-bg-presentation-stage').trim(),
+          retiredFillL1: cs.getPropertyValue('--dsw-alias-fill-l1').trim(),
+          retiredFillL2: cs.getPropertyValue('--dsw-alias-fill-l2').trim(),
+          retiredFillTertiary: cs.getPropertyValue('--dsw-alias-fill-tertiary').trim(),
+          retiredHovercardBg: cs.getPropertyValue('--dsw-hovercard-bg').trim(),
+          retiredSidebarNavHover: cs.getPropertyValue('--dsw-specific-sidebar-nav-item-hover').trim(),
           s14Size: cs.getPropertyValue('--dsw-font-s-14-font-size').trim(),
         };
       };
@@ -99,6 +107,14 @@ test('tokens.css honors inline --dsh-font-* preferences and defines DSH 0.2.2 to
       assert.ok(t.cardFill, `${modeName} --dsw-alias-card-fill missing`)
       assert.ok(t.stateDone, `${modeName} --dsw-alias-state-done-primary missing`)
       assert.ok(t.hovercardBg, `${modeName} --dsw-alias-hovercard-bg missing`)
+      assert.ok(t.appearanceSelectedBorder, `${modeName} --dsw-alias-appearance-selected-border missing`)
+      assert.ok(t.appearanceSelectedFill, `${modeName} --dsw-alias-appearance-selected-fill missing`)
+      assert.ok(t.presentationStage, `${modeName} --dsw-alias-bg-presentation-stage missing`)
+      assert.equal(t.retiredFillL1, '', `${modeName} retired --dsw-alias-fill-l1 should be pruned`)
+      assert.equal(t.retiredFillL2, '', `${modeName} retired --dsw-alias-fill-l2 should be pruned`)
+      assert.equal(t.retiredFillTertiary, '', `${modeName} retired --dsw-alias-fill-tertiary should be pruned`)
+      assert.equal(t.retiredHovercardBg, '', `${modeName} retired --dsw-hovercard-bg should be pruned`)
+      assert.equal(t.retiredSidebarNavHover, '', `${modeName} retired --dsw-specific-sidebar-nav-item-hover should be pruned`)
       assert.equal(t.s14Size, '14px', `${modeName} split font size mismatch`)
     }
 

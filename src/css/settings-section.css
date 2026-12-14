@@ -667,3 +667,49 @@ html[data-lg-input='keyboard'] .lg-settings-check:focus-visible {
     box-shadow: inset 0 0 0 1px var(--dsw-alias-label-primary);
   }
 }
+
+/* ---- Responsive & touch ergonomics ----------------------------------- */
+@media (max-width: 768px) {
+  .lg-settings-head,
+  .lg-settings-viewHead {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lg-settings-row,
+  .lg-settings-groupRow,
+  .lg-settings-cmdRow {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lg-settings-head,
+  .lg-settings-row {
+    padding-inline: 10px;
+  }
+
+  .lg-settings-viewTools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (pointer: coarse) {
+  .lg-settings-row,
+  .lg-settings-groupRow,
+  .lg-settings-model,
+  .lg-settings-tool,
+  .lg-settings-back,
+  .lg-settings-reset {
+    min-height: 44px;
+  }
+
+  .lg-settings-check,
+  .lg-settings-modelDoor {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+

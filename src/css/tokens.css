@@ -192,7 +192,6 @@ body {
   --dsw-specific-sidebar-glass-hover: rgba(255, 255, 255, 0.56);
   --dsw-specific-sidebar-nav-item-active: rgba(255, 255, 255, 0.82);
   --dsw-specific-sidebar-nav-item-active-accent: var(--lg-accent-soft);
-  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 255, 0.5);
   --dsw-specific-sidebar-right-flash: var(--lg-accent);
   --dsw-specific-sidebar-tint: var(--lg-glass-tint);
   --dsw-specific-sidebar-wash-bottom: rgba(143, 137, 184, 0.09);
@@ -326,7 +325,6 @@ body[data-ds-dark-theme] {
   --dsw-specific-sidebar-glass-collapsed-fill: var(--dsw-specific-sidebar-glass-fill);
   --dsw-specific-sidebar-glass-collapsed-hover: var(--dsw-specific-sidebar-glass-hover);
   --dsw-specific-sidebar-nav-item-active: rgba(255, 255, 255, 0.1);
-  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 255, 0.055);
   --dsw-specific-sidebar-wash-bottom: rgba(143, 137, 184, 0.07);
   --dsw-specific-sidebar-wash-top: rgba(122, 155, 240, 0.08);
   --dsw-specific-tip: rgba(255, 255, 255, 0.08);
@@ -493,7 +491,6 @@ body {
   --dsw-menu-backdrop-filter: var(--lg-blur-popover);
   --dsw-alias-menu-group-header-fill: rgba(244, 247, 251, 0.92);
   --dsw-alias-menu-icon: var(--dsw-static-neutral-bluish-700);
-  --dsw-hovercard-bg: rgba(255, 255, 255, 0.86);
 
   /* Sheets, dialogs, onboarding, settings cards. */
   --dsw-alias-settings-card-fill: var(--lg-surface-raised);
@@ -509,6 +506,9 @@ body {
   --dsw-alias-turn-trigger-bg-hover: var(--dsw-alias-interactive-bg-hover);
   --dsw-alias-bg-multi-select: var(--dsw-static-neutral-bluish-60);
   --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-60);
+  --dsw-alias-appearance-selected-border: var(--lg-accent);
+  --dsw-alias-appearance-selected-fill: var(--lg-accent-soft);
+  --dsw-alias-bg-presentation-stage: var(--dsw-static-neutral-1000);
   --dsw-alias-bg-document-preview: var(--lg-surface-sunken);
   --dsw-alias-label-document-preview: var(--dsw-static-neutral-bluish-700);
   --dsw-alias-bg-document-selection: color-mix(in srgb, var(--lg-accent) 32%, transparent);
@@ -968,7 +968,6 @@ body[data-ds-dark-theme] {
   --dsw-menu-surface-fill: rgba(30, 34, 44, 0.96);
   --dsw-alias-menu-group-header-fill: rgba(38, 43, 54, 0.92);
   --dsw-alias-menu-icon: var(--dsw-alias-label-primary-dimmed);
-  --dsw-hovercard-bg: rgba(28, 32, 42, 0.92);
 
   --dsw-alias-settings-card-fill: var(--lg-surface-raised);
   --dsw-alias-settings-card-stroke: var(--lg-hairline);
@@ -982,6 +981,9 @@ body[data-ds-dark-theme] {
   --dsw-alias-turn-trigger-bg-hover: var(--dsw-alias-interactive-bg-active);
   --dsw-alias-bg-multi-select: var(--dsw-static-neutral-850);
   --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-appearance-selected-border: var(--lg-accent);
+  --dsw-alias-appearance-selected-fill: var(--lg-accent-soft);
+  --dsw-alias-bg-presentation-stage: var(--dsw-static-neutral-1000);
   --dsw-alias-bg-document-preview: var(--lg-surface-sunken);
   --dsw-alias-label-document-preview: var(--dsw-static-neutral-bluish-300);
   --dsw-alias-border-inverted: rgba(255, 255, 255, 0.06);
@@ -1048,9 +1050,6 @@ body {
   --dsw-alias-chart-messages: var(--dsw-static-blue-450);
   --dsw-alias-chart-system: var(--dsw-static-neutral-bluish-400);
   --dsw-alias-chart-tools: var(--dsw-static-violet-400);
-  --dsw-alias-fill-l1: rgba(16, 22, 40, 0.055);
-  --dsw-alias-fill-l2: rgba(16, 22, 40, 0.075);
-  --dsw-alias-fill-tertiary: rgba(16, 22, 40, 0.09);
   --dsw-alias-fill-tsp-secondary: rgba(16, 22, 40, 0.06);
   --dsw-alias-hovercard-bg: var(--dsw-static-neutral-bluish-850);
   --dsw-alias-hovercard-label-primary: var(--dsw-static-neutral-bluish-00);
@@ -1099,9 +1098,6 @@ body[data-ds-dark-theme] {
   --dsw-alias-chart-messages: var(--dsw-static-blue-450);
   --dsw-alias-chart-system: var(--dsw-static-neutral-bluish-400);
   --dsw-alias-chart-tools: var(--dsw-static-violet-400);
-  --dsw-alias-fill-l1: rgba(255, 255, 255, 0.07);
-  --dsw-alias-fill-l2: rgba(255, 255, 255, 0.09);
-  --dsw-alias-fill-tertiary: rgba(255, 255, 255, 0.12);
   --dsw-alias-fill-tsp-secondary: rgba(255, 255, 255, 0.08);
   --dsw-alias-hovercard-bg: var(--dsw-static-neutral-bluish-850);
   --dsw-alias-hovercard-label-primary: var(--dsw-static-neutral-bluish-00);

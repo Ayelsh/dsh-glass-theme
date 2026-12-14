@@ -39,15 +39,19 @@ The model list SHALL expose grouped single-selection semantics, keyboard movemen
 
 ### Requirement: Only the top owned layer handles dismissal
 
-For nested skin-owned layers, one Escape or outside-dismissal gesture SHALL dismiss at most the top eligible layer. Lower layers SHALL retain their view state and focus context. Unloading a layer SHALL remove its dismissal handling.
+For nested skin-owned layers, one Escape or outside-dismissal gesture SHALL dismiss at most the top eligible layer and SHALL stop Escape propagation once consumed so underlying host dialogs or active streams are not interrupted. Lower layers SHALL retain their view state and focus context.
 
 #### Scenario: The all-providers card is above the main picker
-- **WHEN** the user presses Escape with the all-providers card open
-- **THEN** only that card closes and focus returns to its opener in the main picker
+- **WHEN** the user presses Escape while inside the pushed all-providers view of the model picker
+- **THEN** the picker pops back to the primary quick-providers view, restores focus to the "所有供应商" trigger, leaves the picker open, and stops Escape from propagating to the host
+
+#### Scenario: A model-option detail pane is active inside the picker
+- **WHEN** the user presses Escape or activates the back button while viewing a `conversation.input.model.pane` detail view
+- **THEN** the picker pops back to the primary view, restores focus to the originating `[data-model-menu-pane="<key>"]` button (or safe fallback if absent), leaves the picker open, and stops Escape from propagating to the host
 
 #### Scenario: An action dialog is above item details
 - **WHEN** the user presses Escape in a workspace action dialog opened from item details
-- **THEN** the action dialog closes while the underlying item details remain open and receive the appropriate return focus
+- **THEN** the action dialog closes while the underlying item details remain open, receive return focus, and Escape does not propagate to host shortcuts
 
 #### Scenario: A panel is removed with a layer open
 - **WHEN** the workspace is disabled or the skin is unloaded while one of its layers is open
@@ -55,11 +59,11 @@ For nested skin-owned layers, one Escape or outside-dismissal gesture SHALL dism
 
 ### Requirement: Modal and nonmodal layers have different focus boundaries
 
-A skin-owned modal layer SHALL have an accessible title, contain keyboard focus, and make underlying content unavailable until it closes. Nonmodal picker and statistics panels SHALL allow keyboard users to leave them without a focus trap.
+A skin-owned modal layer SHALL portal to a top-level document container with siblings outside the modal marked `inert`, SHALL maintain a stable layer registration across React re-renders, SHALL contain keyboard focus, and SHALL expose an accessible title. Nonmodal picker and statistics panels SHALL allow keyboard users to leave them without a focus trap.
 
 #### Scenario: Focus cycles inside a modal action dialog
-- **WHEN** the user presses Tab or Shift+Tab at either end of a workspace action dialog
-- **THEN** focus remains within the dialog and background controls cannot be activated
+- **WHEN** a workspace modal action dialog is open and the user presses Tab or Shift+Tab or the workspace re-renders asynchronously
+- **THEN** underlying application siblings remain marked `inert`, the modal layer does not tear down or steal focus during re-renders, and keyboard focus cycles strictly inside the dialog
 
 #### Scenario: The user leaves a nonmodal picker
 - **WHEN** the user tabs beyond a nonmodal picker
@@ -67,15 +71,15 @@ A skin-owned modal layer SHALL have an accessible title, contain keyboard focus,
 
 #### Scenario: A narrow inspector blocks the page with a scrim
 - **WHEN** the workspace inspector is presented as a blocking sheet over the page
-- **THEN** its accessible title and focus boundary match that modal presentation until it is closed
+- **THEN** its accessible title, background `inert` state, and focus boundary match that modal presentation until it is closed
 
 ### Requirement: Settings drill-down returns to a live control
 
-Entering the provider-model settings view SHALL focus its heading or return control. Leaving that view SHALL restore focus to the newly rendered control for the originating provider, or to a safe settings target if that provider is no longer available, without changing existing draft-save behavior.
+Entering the provider-model settings view SHALL focus its heading or return control. Leaving that view SHALL restore focus to the newly rendered control for the originating provider, or to a safe settings target if that provider is no longer available, while keeping every checkbox change immediately persisted.
 
 #### Scenario: A user returns without saving
-- **WHEN** the user opens a provider's model settings, edits the local draft, and returns without saving
-- **THEN** the draft is discarded and focus returns to that provider's current control on the provider board
+- **WHEN** the user opens a provider's model settings, adjusts model checkboxes, and activates the back control
+- **THEN** all changes remain immediately persisted without a separate save step and focus returns to that provider's current control on the provider list
 
 #### Scenario: The provider disappears during editing
 - **WHEN** the originating provider is no longer present when the user returns
@@ -105,19 +109,19 @@ Switch knobs, segmented-control selection thumbs, and floating menus or modals t
 - **THEN** the travelling thumb (`.lg-picker-seg-thumb`, `.lgwsp-segmented-plate`) settles smoothly onto the target segment without overshooting past the segment or pill boundary
 
 #### Scenario: Opening a modal, menu, or popover settles without spring bounce
-- **WHEN** a host modal (`AnXs9G_panel`), menu (`pc3rQa_menu`), toast (`_toast_l6cvn`), model picker card (`.lg-picker-card`), or stats panel (`.lg-stats-panel`) opens from a click or keypress
+- **WHEN** a host modal (`AnXs9G_panel`, `YND1Ca_dialog`), menu (`pc3rQa_menu`, `i9XceG_root`), hover card (`KGxpjW_card`), toast (`IeL-4W_toast`), session panel (`_2ImnHa_panel`), model picker card (`.lg-picker-card`), or stats panel (`.lg-stats-panel`) opens from a click or keypress
 - **THEN** its entrance animation uses a critically damped or gentle deceleration curve rather than a 40%-overshoot spring
 
 ### Requirement: Interactive triggers and list rows provide immediate pointer-down tactile feedback
-Interactive triggers, menu items, and navigation rows across the skin SHALL respond on pointer-down (`:active`) within `60ms–70ms` using a subtle inward scale (`0.97` to `0.99`) and downward or neutral translation, releasing smoothly over `120ms–160ms`.
+Interactive triggers, menu items, and navigation rows across the skin SHALL respond on pointer-down (`:active`) with a consistent `60ms` transition using a subtle inward scale (`0.97` to `0.99`) and neutral translation, releasing smoothly over `120ms–160ms`, and disabling scale transforms under `prefers-reduced-motion: reduce`.
 
 #### Scenario: Pressing model picker, stats, sidebar, and menu controls
-- **WHEN** the user presses and holds (pointer-down `:active`) `.lg-picker-trigger`, `.lg-picker-option`, `.lg-picker-more`, `.lg-picker-seg-item`, `.lg-stats-trigger`, `[class~='wtg9ga_panelRow']`, `[class~='AnXs9G_navCell']`, or `[class~='pc3rQa_item']`
-- **THEN** the control immediately compresses inward via `transform: scale(...)` with a `<= 70ms` transition duration
+- **WHEN** the user presses and holds (pointer-down `:active`) `.lg-picker-trigger`, `.lg-picker-option`, `.lg-picker-more`, `.lg-picker-seg-item`, `.lg-stats-trigger`, sidebar panel rows, settings nav cells, or menu items
+- **THEN** the control compresses inward via `transform: scale(...)` with a `60ms` transition duration and suppresses scale when reduced motion is enabled
 
 #### Scenario: Pressing the composer primary send button
-- **WHEN** the user presses `:active` on an enabled composer send button (`[class~='GRgSLq_primary']:active:not(:disabled)`)
-- **THEN** the button compresses with `scale(0.95)` without lifting upward (`translateY(-1px)` is not applied)
+- **WHEN** the user presses `:active` on an enabled composer send button
+- **THEN** the button compresses with `scale(0.95)` over `60ms` without lifting upward
 
 ### Requirement: Floating popovers anchor transform-origin to their resolved trigger placement
 Portalled popovers for the model picker (`.lg-picker-card`) and session stats (`.lg-stats-panel`) SHALL expose their resolved vertical and horizontal placement (`data-lg-placement`) and anchor `transform-origin` to the corner or edge nearest the trigger that opened them.
@@ -136,3 +140,18 @@ Navigating between the provider list and a single provider's model checklist in 
 #### Scenario: Drilling into a provider's model list and returning
 - **WHEN** the user opens a provider's model checklist (`.lg-settings-view`) or clicks the back button (`.lg-settings-back`) while `prefers-reduced-motion` is not active
 - **THEN** the incoming view enters with a directional horizontal slide-and-fade transition that is disabled under `prefers-reduced-motion: reduce`
+
+### Requirement: Model picker uses single-frame push navigation instead of side-by-side popovers
+The model picker SHALL present pinned providers, the all-providers directory, and host-contributed `conversation.input.model.pane` detail views within a single floating popover frame using in-place horizontal push/pop navigation rather than opening a second sibling floating popover beside the first.
+
+#### Scenario: User drills into all providers from the model picker
+- **WHEN** the user activates the "所有供应商" row inside the model picker
+- **THEN** the picker transitions in place within the same 360px popover frame to the all-providers view with a "‹ 快捷供应商" back bar, without spawning a second floating card
+
+#### Scenario: User drills into a host-contributed model option detail pane
+- **WHEN** a `conversation.input.model.options` entry calls `openPane({ key, title })` (such as `agent-team`)
+- **THEN** the picker transitions in place within the same popover frame to a detail view displaying a back bar titled with `pane.title` and rendering the matching keyed `conversation.input.model.pane` entry
+
+#### Scenario: User clicks outside while viewing all providers
+- **WHEN** the user is inside the pushed all-providers view or a host detail pane and clicks outside the popover
+- **THEN** the single popover closes completely in one click without requiring a second outside click

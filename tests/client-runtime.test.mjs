@@ -96,6 +96,8 @@ function loadBundleSandbox({ debug = false, withSlotsInDom = false } = {}) {
 
   let hasPickerSlot = withSlotsInDom
   let hasStatsDock = withSlotsInDom
+  const presentSurfaces = new Set()
+  let surfaceQueryCalls = 0
   const pickerSlotEl = makeEl('div')
   pickerSlotEl.isConnected = true
   const statsDockEl = makeEl('div')
@@ -116,7 +118,12 @@ function loadBundleSandbox({ debug = false, withSlotsInDom = false } = {}) {
       if (sel === '.lg-picker') return pickerSlotEl.children.find((c) => c.className === 'lg-picker') || null
       if (sel === '.lg-stats') return statsDockEl.children.find((c) => c.className === 'lg-stats') || null
       const m = /^style\[data-plugin-css="(.+)"\]$/.exec(sel)
-      return m ? headChildren.find((el) => el.dataset.pluginCss === m[1]) ?? null : null
+      if (m) return headChildren.find((el) => el.dataset.pluginCss === m[1]) ?? null
+      surfaceQueryCalls += 1
+      for (const token of String(sel).split(',')) {
+        if (presentSurfaces.has(token.trim())) return makeEl('div')
+      }
+      return null
     },
     querySelectorAll(sel) {
       const byOwner = /^style\[data-plugin="(.+)"\]$/.exec(sel)
@@ -140,8 +147,9 @@ function loadBundleSandbox({ debug = false, withSlotsInDom = false } = {}) {
       this.disconnected = false
       observers.push(this)
     }
-    observe(target) {
+    observe(target, options) {
       this.target = target
+      this.options = options
     }
     disconnect() {
       this.disconnected = true
@@ -257,6 +265,21 @@ function loadBundleSandbox({ debug = false, withSlotsInDom = false } = {}) {
     timeoutCallbacks,
     observers,
     fetchCalls,
+    document,
+    mountedSheetIds: () => headChildren.filter((el) => el.tagName === 'STYLE').map((el) => el.dataset.pluginCss),
+    addSurface(sel) {
+      presentSurfaces.add(sel)
+    },
+    triggerNestedMutation() {
+      const fakeEl = makeEl('div')
+      fakeEl.nodeType = 1
+      for (const obs of observers) {
+        if (obs.options && obs.options.subtree === true) {
+          obs.trigger([{ addedNodes: [fakeEl], removedNodes: [] }])
+        }
+      }
+    },
+    get surfaceQueryCalls() { return surfaceQueryCalls },
     get computedStyleCalls() { return computedStyleCalls },
     get reactRequired() { return reactRequired },
     get regExpConstructions() { return regExpConstructions },
@@ -348,5 +371,243 @@ describe('Event-driven client runtime & cleanup (Task 6.1)', () => {
 
     for (const stop of cleanups) if (typeof stop === 'function') stop()
     assert.equal(env.activeTimeouts.size, 0)
+  })
+
+  it('keeps experimental.css absent on cold boot and injects lazily on nested 0.3.0 / experimental mounts with O(1) short-circuiting (Task 5.2)', () => {
+    const env = loadBundleSandbox({ debug: false, withSlotsInDom: true })
+    const cleanups = []
+    const ctx = { effect: (fn) => cleanups.push(fn()), get: () => null }
+    env.exported.apply(ctx)
+
+    // Cold boot: only core.css is injected
+    assert.deepEqual(env.mountedSheetIds(), ['dsh-glass-theme/core.css'])
+    assert.equal(env.activeTimeouts.size, 0)
+
+    // Hidden document short-circuits nested surface checks in O(1) without queueing a timer
+    env.document.visibilityState = 'hidden'
+    const hiddenQueries = env.surfaceQueryCalls
+    env.addSurface('.ZvNmUa_list')
+    env.triggerNestedMutation()
+    assert.equal(env.activeTimeouts.size, 0)
+    assert.equal(env.surfaceQueryCalls, hiddenQueries)
+    env.document.visibilityState = 'visible'
+
+    // Nested experimental surface triggers coalesced slotObserver check -> experimental.css mounts lazily
+    env.triggerNestedMutation()
+    assert.equal(env.activeTimeouts.size, 1)
+    env.flushTimeouts()
+    assert.deepEqual(env.mountedSheetIds(), ['dsh-glass-theme/core.css', 'dsh-glass-theme/experimental.css'])
+
+    // Nested 0.3.0 Connectors surface triggers pages.css + settings.css lazily
+    env.addSurface('.GgDvFW_section')
+    env.triggerNestedMutation()
+    assert.equal(env.activeTimeouts.size, 1)
+    env.flushTimeouts()
+    assert.deepEqual(env.mountedSheetIds(), [
+      'dsh-glass-theme/core.css',
+      'dsh-glass-theme/settings.css',
+      'dsh-glass-theme/pages.css',
+      'dsh-glass-theme/experimental.css',
+    ])
+
+    // Activate remaining optional sheets; subsequent nested mutations short-circuit in O(1)
+    env.addSurface('.lgwsp-workspace-shell')
+    env.addSurface('.lg-settings')
+    env.triggerNestedMutation()
+    env.flushTimeouts()
+    assert.deepEqual(env.mountedSheetIds(), [
+      'dsh-glass-theme/core.css',
+      'dsh-glass-theme/settings-section.css',
+      'dsh-glass-theme/settings.css',
+      'dsh-glass-theme/pages.css',
+      'dsh-glass-theme/workspace.css',
+      'dsh-glass-theme/experimental.css',
+    ])
+
+    const queriesAtSteadyState = env.surfaceQueryCalls
+    env.triggerNestedMutation()
+    assert.equal(env.activeTimeouts.size, 0, 'all optional sheets active -> O(1) short-circuit, zero timers')
+    assert.equal(env.surfaceQueryCalls, queriesAtSteadyState, 'all optional sheets active -> zero surface querySelector scans')
+
+    for (const stop of cleanups) if (typeof stop === 'function') stop()
+    assert.equal(env.activeTimeouts.size, 0)
+  })
+
+  it('clamps model picker popover width, height, and x/y coordinates within 12px safe viewport insets on narrow screens (Task 6.1)', () => {
+    const pickerSrc = readFileSync(resolve(root, 'src', 'picker.js'), 'utf8')
+    const catalogSrc = readFileSync(resolve(root, 'src', 'catalog.js'), 'utf8')
+
+    let hooks = []
+    let hookIdx = 0
+    let effects = []
+    let mountedComp = null
+    let lastTree = null
+    const slotEl = {
+      firstElementChild: { setAttribute() {}, removeAttribute() {} },
+      querySelector: () => null,
+      appendChild() {},
+    }
+    const sandbox = {
+      Math,
+      Object,
+      Array,
+      Number,
+      String,
+      Promise,
+      Set,
+      Map,
+      RegExp,
+      console,
+      window: {
+        innerWidth: 340,
+        innerHeight: 360,
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      document: {
+        documentElement: { lang: 'zh-CN' },
+        body: { appendChild() {}, removeChild() {} },
+        querySelector: (s) => (s === '[data-slot="conversation.input.model"]' ? slotEl : null),
+        createElement: () => ({ className: '', querySelector: () => null, appendChild() {}, parentNode: { removeChild() {} } }),
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      ResizeObserver: class { observe() {} disconnect() {} },
+      Node: class {},
+      Element: class {},
+      requestAnimationFrame: (fn) => { fn(); return 1 },
+      cancelAnimationFrame() {},
+      setTimeout: (fn) => { fn(); return 1 },
+      clearTimeout() {},
+      setInterval: () => 1,
+      clearInterval() {},
+    }
+
+    const attachRefs = (node) => {
+      if (!node || typeof node !== 'object') return
+      if (node.props && node.props.ref && typeof node.props.ref === 'object') {
+        const cls = String(node.props.className || '')
+        if (cls.includes('lg-picker-card')) {
+          node.props.ref.current = {
+            offsetWidth: 360,
+            offsetHeight: 460,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            focus() {},
+            contains: () => false,
+          }
+        } else if (cls === 'lg-picker') {
+          node.props.ref.current = {
+            getBoundingClientRect: () => ({ left: 12, right: 160, top: 310, bottom: 342, width: 148, height: 32 }),
+            contains: () => false,
+          }
+        }
+      }
+      for (const c of Array.isArray(node.children) ? node.children : []) attachRefs(c)
+    }
+
+    const flush = () => {
+      if (!mountedComp) return
+      hookIdx = 0
+      lastTree = mountedComp()
+      attachRefs(lastTree)
+      for (const eff of effects) {
+        if (eff.pending) {
+          eff.pending = false
+          if (typeof eff.cleanup === 'function') eff.cleanup()
+          eff.cleanup = eff.fn()
+        }
+      }
+    }
+
+    const MockReact = {
+      createElement: (type, props, ...children) => ({
+        type,
+        props: props || {},
+        children: children.flat(16).filter((c) => c !== null && c !== undefined && c !== false && c !== true),
+      }),
+      useState(init) {
+        const i = hookIdx++
+        if (!(i in hooks)) hooks[i] = typeof init === 'function' ? init() : init
+        const set = (up) => {
+          const next = typeof up === 'function' ? up(hooks[i]) : up
+          if (Object.is(hooks[i], next)) return
+          hooks[i] = next
+          flush()
+        }
+        return [hooks[i], set]
+      },
+      useRef(init) {
+        const i = hookIdx++
+        if (!(i in hooks)) hooks[i] = { current: init }
+        return hooks[i]
+      },
+      useEffect(fn, deps) {
+        const i = hookIdx++
+        const prev = hooks[i]
+        const changed = !prev || !deps || deps.length !== prev.deps?.length || deps.some((d, j) => !Object.is(d, prev.deps[j]))
+        if (changed) {
+          const entry = prev || { cleanup: null }
+          entry.deps = deps
+          entry.fn = fn
+          entry.pending = true
+          hooks[i] = entry
+          if (!effects.includes(entry)) effects.push(entry)
+        }
+      },
+      useLayoutEffect(fn, deps) {
+        return MockReact.useEffect(fn, deps)
+      },
+    }
+
+    vm.createContext(sandbox)
+    const catalog = vm.runInContext(`(${catalogSrc})`, sandbox)
+    const createPicker = vm.runInContext(`${pickerSrc}\ncreatePicker`, sandbox)
+    const snapshot = {
+      status: 'ready',
+      pending: null,
+      error: null,
+      failures: [],
+      routable: true,
+      current: { provider: 'DeepSeek Account', model: 'deepseek-chat', reasoningEffort: null },
+      groups: [{ id: 'DeepSeek Account', name: 'DeepSeek Account', models: [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }] }],
+    }
+    const dir = { store: { getSnapshot: () => snapshot, subscribe: () => () => {} }, load() {}, async select() {} }
+    const ctx = {
+      get: (k) => (k === 'modelDirectories' ? { directoryFor: () => dir } : k === 'uiSession' ? { current: { getSnapshot: () => ({ key: 's1' }), subscribe: () => () => {} } } : null),
+    }
+    const req = (id) => {
+      if (id === 'react') return MockReact
+      if (id === 'react-dom') return { createPortal: (ch) => ({ type: 'portal', props: {}, children: [ch] }) }
+      if (id === 'react-dom/client') return { createRoot: () => ({ render: (el) => { mountedComp = el.type; flush() }, unmount() {} }) }
+      throw new Error('unexpected require: ' + id)
+    }
+
+    const api = createPicker(req, ctx, catalog, { key: 'dsh-glass-theme:quick-providers', max: 4 })
+    const stop = api.mount()
+    const findNode = (node, pred) => {
+      if (!node || typeof node !== 'object') return null
+      if (pred(node)) return node
+      for (const c of Array.isArray(node.children) ? node.children : []) {
+        const hit = findNode(c, pred)
+        if (hit) return hit
+      }
+      return null
+    }
+    try {
+      const trigger = findNode(lastTree, (n) => n.props && n.props['aria-label'] === '选择模型')
+      assert.ok(trigger, 'picker trigger renders')
+      trigger.props.onClick()
+
+      const card = findNode(lastTree, (n) => n.props && n.props.role === 'dialog')
+      assert.ok(card, 'picker card opens')
+      assert.equal(card.props.style.maxWidth, '316px')
+      assert.equal(card.props.style.maxHeight, '336px')
+      assert.equal(card.props.style.left, '12px')
+      assert.equal(card.props.style.top, '12px')
+    } finally {
+      if (typeof stop === 'function') stop()
+    }
   })
 })

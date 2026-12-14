@@ -18,8 +18,8 @@
 
 /* The material primitive every menu, popover and select shares.
 
-   `_surface_1w4el_*` is the anchor host and carries `isolation: isolate`.
-   `_material_1w4el_*` is an absolutely-positioned fill layer behind the content
+   `_4xPJAW_surface` is the anchor host and carries `isolation: isolate`.
+   `_4xPJAW_material` is an absolutely-positioned fill layer behind the content
    (z-index:-1, inset:0) carrying the shipped fill AND the shipped blur.
 
    Those two facts cancel each other out. `isolation: isolate` makes the surface
@@ -36,7 +36,7 @@
    The fill is also raised well above the shipped 76%: a popover is opaque
    enough that whatever it covers never shows through as text. Vibrancy is a
    property of the EDGE and the blur, not of letting the page read through. */
-[class*='_material_1w4el'] {
+._4xPJAW_material {
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
     inset 0 -0.5px 0 var(--lg-edge-bottom),
@@ -46,7 +46,7 @@
 /* The darwin backing plate exists to keep macOS vibrancy from showing through a
    menu. With our own material painted on top it is redundant, and it is opaque,
    so it would defeat the blur on the platform that has the most to gain. */
-[class*='_backing_1w4el'] {
+._4xPJAW_backing {
   display: none;
 }
 
@@ -55,9 +55,12 @@
 ._9r0rkG_menu,
 [class*='dsh-menu-skeleton'],
 .pc3rQa_viewport,
-.pc3rQa_menu[class*='_surface_1w4el'] {
+._4xPJAW_surface,
+.i9XceG_list,
+.i9XceG_submenu,
+.pc3rQa_menu._4xPJAW_surface {
   border-radius: var(--lg-r-lg);
-  /* The fill lives on `_material_1w4el`; a second one here would double it. */
+  /* The fill lives on `_4xPJAW_material`; a second one here would double it. */
   background-color: transparent;
   backdrop-filter: var(--lg-blur-popover);
   -webkit-backdrop-filter: var(--lg-blur-popover);
@@ -80,6 +83,7 @@
 
 /* Menu items: rounded rows, hover plate, and a check that slides in. */
 .pc3rQa_item,
+.i9XceG_item,
 ._9r0rkG_option,
 ._9r0rkG_cell {
   border-radius: var(--lg-r-md);
@@ -91,11 +95,13 @@
 }
 
 .pc3rQa_item:hover,
+.i9XceG_item:hover,
 ._9r0rkG_option:hover {
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-.pc3rQa_item:active {
+.pc3rQa_item:active,
+.i9XceG_item:active {
   transform: scale(0.99);
   transition-duration: 60ms;
 }
@@ -108,6 +114,8 @@
 /* Active item: accent plate. This is the menu equivalent of the travelling
    selection pill — the pointer moves, the plate follows it. */
 .pc3rQa_item.pc3rQa_active,
+.i9XceG_item.i9XceG_selected,
+.i9XceG_item.i9XceG_selectedFill,
 ._9r0rkG_option._9r0rkG_optionActive,
 ._9r0rkG_option._9r0rkG_selected {
   background-color: var(--lg-accent-soft);
@@ -127,7 +135,8 @@
 }
 
 .pc3rQa_groupTitle,
-.pc3rQa_sectionTitle {
+.pc3rQa_sectionTitle,
+.NnxF4a_heading {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -137,6 +146,7 @@
 }
 
 .pc3rQa_itemName,
+.i9XceG_itemLabel,
 ._9r0rkG_modelName {
   font-weight: 500;
   letter-spacing: -0.002em;
@@ -156,7 +166,8 @@
 
 /* Menu search field: sunken, so it reads as an input inside the floating card. */
 ._9r0rkG_search,
-._9r0rkG_searchRow {
+._9r0rkG_searchRow,
+.i9XceG_search {
   border-radius: var(--lg-r-md);
   background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
   box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.05);
@@ -307,6 +318,7 @@
 
 /* ---- Generic dialog ---------------------------------------------------
    Feedback, sign-in, host prompts, directory pickers: all use the same base. */
+.YND1Ca_dialog,
 .cS6V_W_dialog,
 .J8V0KW_dialog,
 .IunAUa_dialog,
@@ -329,6 +341,7 @@
   animation: lg-materialize var(--lg-t-base) var(--lg-ease-out) both;
 }
 
+.YND1Ca_header,
 .J8V0KW_header,
 ._3zXc5G_header,
 .m2i3Fa_dialogBody,
@@ -336,6 +349,7 @@
   padding-inline: 20px;
 }
 
+.YND1Ca_title,
 .J8V0KW_title,
 ._3zXc5G_title,
 .TLFO4W_title,
@@ -345,10 +359,25 @@
   letter-spacing: -0.016em;
 }
 
+.YND1Ca_footer,
 ._3zXc5G_footerBar,
 .J8V0KW_actions {
   border-top: 0.5px solid var(--lg-hairline);
   padding-top: 12px;
+}
+
+/* ---- Hover cards ------------------------------------------------------ */
+.KGxpjW_card {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
 }
 
 .guikTG_copy {
@@ -362,12 +391,8 @@
 
 /* ---- Toasts ------------------------------------------------------------
    A toast is a capsule that floats above the app. It must never block the
-   composer, so it enters from the bottom with travel, not from the top.
-
-   `_toast_af3m1_*` is the real toast element; the `_toastSuccess` /
-   `_toastError` classes that look related belong to the shortcuts settings
-   rows and only set a text colour, so they are not part of this rule. */
-[class*='_toast_af3m1'] {
+   composer, so it enters from the bottom with travel, not from the top. */
+.IeL-4W_toast {
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-glass-2);
   backdrop-filter: var(--lg-blur-popover);
@@ -376,7 +401,7 @@
     inset 0 0.5px 0 var(--lg-edge-top),
     var(--lg-shadow-2);
   border: none;
-  animation: lg-toast-in var(--lg-t-slow) var(--lg-ease-spring) both;
+  animation: lg-toast-in var(--lg-t-slow) var(--lg-ease-settle) both;
 }
 
 @keyframes lg-toast-in {
@@ -390,11 +415,11 @@
   }
 }
 
-[class*='_toast_af3m1'] [class*='_icon_af3m1'] {
+.IeL-4W_toast .IeL-4W_icon {
   color: var(--dsw-alias-state-warn-primary);
 }
 
-[class*='_toast_af3m1'] [class*='_success_af3m1'] {
+.IeL-4W_toast .IeL-4W_icon.IeL-4W_success {
   color: var(--dsw-alias-state-success-primary);
 }
 
@@ -464,6 +489,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .AnXs9G_panel,
+  .YND1Ca_dialog,
   .cS6V_W_dialog,
   .J8V0KW_dialog,
   .IunAUa_dialog,
@@ -474,7 +500,7 @@
   .Wsg8iW_dialog,
   .guikTG_dialog,
   .mwbuSa_mask > *,
-  [class*='_toast_af3m1'],
+  .IeL-4W_toast,
   .ZG377q_card,
   .ApsVga_panelButton,
   .j99sVW_card {
@@ -487,18 +513,225 @@
   }
 
   .pc3rQa_item:active,
+  .i9XceG_item:active,
   .AnXs9G_navCell:active,
   .AnXs9G_close:active {
     transform: none;
   }
 }
 
+/* ---- DSH 0.3.0 Floating Overlays, Session Panel & Menus ---------------- */
+._2ImnHa_panel {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-2);
+  border: none;
+}
+
+._2ImnHa_panel[data-session-panel='overlay'],
+._2ImnHa_dragPreview {
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+}
+
+._2ImnHa_section {
+  border-top-color: var(--lg-hairline);
+}
+
+._2ImnHa_head {
+  border-radius: var(--lg-r-sm);
+}
+
+._2ImnHa_title {
+  color: var(--dsw-alias-label-secondary);
+}
+
+._2ImnHa_badgeTotal {
+  background: var(--lg-glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.bHt3XG_trigger {
+  border-radius: var(--lg-r-pill);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out), color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.bHt3XG_trigger[aria-expanded='true'] {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+.bHt3XG_glow {
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
+}
+
+.bHt3XG_part > :before {
+  background: var(--lg-hairline);
+}
+
+/* Subagent catalog trigger & floating tree menu */
+.dcrjZG_switcherTrigger {
+  border-radius: var(--lg-r-sm);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out), color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.dcrjZG_menu {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.dcrjZG_clickarea {
+  border-radius: var(--lg-r-md);
+}
+
+.dcrjZG_row:focus-visible > .dcrjZG_clickarea,
+.dcrjZG_clickarea:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+.dcrjZG_children:before,
+.dcrjZG_children > .dcrjZG_node:before,
+.dcrjZG_children > .dcrjZG_node > .dcrjZG_row:before {
+  border-color: var(--lg-hairline);
+}
+
+.dcrjZG_refresh:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+/* Dockkit floating window, menu & drop zones */
+.qBtc6G_float {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.qBtc6G_menu {
+  border-radius: var(--lg-r-md);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.qBtc6G_menuItem {
+  border-radius: var(--lg-r-sm);
+}
+
+.qBtc6G_menuItem:hover {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+.qBtc6G_dockScrim {
+  background: color-mix(in srgb, var(--lg-glass-1) 76%, transparent);
+  backdrop-filter: var(--lg-blur-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+}
+
+.qBtc6G_dockHintCard {
+  border-radius: var(--lg-r-lg);
+  border-color: var(--lg-hairline-strong);
+  background-color: var(--lg-glass-tint);
+}
+
+.qBtc6G_dockHint[data-dockkit-drop-active] .qBtc6G_dockHintCard {
+  border-color: var(--lg-accent);
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+/* Exec host floating switcher menu & option trigger */
+._R3yva_option {
+  border-radius: var(--lg-r-sm);
+}
+
+._R3yva_menu {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+._R3yva_status {
+  color: var(--dsw-alias-label-secondary);
+}
+
+._R3yva_refusal {
+  color: var(--lg-state-error);
+}
+
+/* Message quote selection floating capsule */
+.U4oBDW_bar {
+  border-radius: var(--lg-r-pill);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.U4oBDW_action:hover,
+.U4oBDW_action:focus-visible {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .pc3rQa_menu,
+  ._4xPJAW_surface,
+  ._4xPJAW_material,
+  .i9XceG_list,
+  .i9XceG_submenu,
   ._9r0rkG_menu,
   [class*='dsh-menu-skeleton'],
   .pc3rQa_viewport,
   .AnXs9G_panel,
+  .YND1Ca_mask,
+  .YND1Ca_dialog,
   .cS6V_W_dialog,
   .J8V0KW_dialog,
   .IunAUa_dialog,
@@ -509,20 +742,47 @@
   .Wsg8iW_dialog,
   .guikTG_dialog,
   .mwbuSa_mask > *,
-  [class*='_toast_af3m1'],
+  .KGxpjW_card,
+  .IeL-4W_toast,
   .ZG377q_card,
   .ApsVga_panelButton,
   .j99sVW_viewport,
-  .j99sVW_card {
+  .j99sVW_card,
+  ._2ImnHa_panel,
+  ._2ImnHa_dragPreview,
+  .dcrjZG_menu,
+  .qBtc6G_float,
+  .qBtc6G_menu,
+  .qBtc6G_dockScrim,
+  ._R3yva_menu,
+  .U4oBDW_bar {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  .YND1Ca_dialog,
+  .KGxpjW_card,
+  .IeL-4W_toast,
+  .AnXs9G_panel,
+  ._2ImnHa_panel,
+  ._2ImnHa_dragPreview,
+  .dcrjZG_menu,
+  .qBtc6G_float,
+  .qBtc6G_menu,
+  ._R3yva_menu,
+  .U4oBDW_bar {
+    background-color: var(--lg-glass-solid);
   }
 }
 
 @media (prefers-contrast: more) {
   .pc3rQa_menu,
+  ._4xPJAW_surface,
+  .i9XceG_list,
+  .i9XceG_submenu,
   ._9r0rkG_menu,
   .AnXs9G_panel,
+  .YND1Ca_dialog,
   .cS6V_W_dialog,
   .J8V0KW_dialog,
   .IunAUa_dialog,
@@ -532,9 +792,18 @@
   .m2i3Fa_dialog,
   .Wsg8iW_dialog,
   .guikTG_dialog,
+  .KGxpjW_card,
+  .IeL-4W_toast,
   .ZG377q_card,
   .ApsVga_panelButton,
-  .j99sVW_card {
+  .j99sVW_card,
+  ._2ImnHa_panel,
+  ._2ImnHa_dragPreview,
+  .dcrjZG_menu,
+  .qBtc6G_float,
+  .qBtc6G_menu,
+  ._R3yva_menu,
+  .U4oBDW_bar {
     box-shadow: inset 0 0 0 1px var(--lg-hairline);
   }
 }

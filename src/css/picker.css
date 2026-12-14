@@ -153,7 +153,7 @@ html[data-lg-input='keyboard'] .lg-picker-trigger:focus-visible {
   overflow: hidden;
   outline: none;
   transform-origin: 100% 100%;
-  animation: lg-picker-in 240ms var(--lg-ease-spring) both;
+  animation: lg-picker-in 240ms var(--lg-ease-settle) both;
 }
 
 @keyframes lg-picker-in {
@@ -639,10 +639,18 @@ html[data-lg-input='keyboard'] .lg-picker-back:focus-visible {
 
 .lg-picker-subhead-title {
   margin-inline-start: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
+}
+
+.lg-picker-detail-body {
+  padding: 8px 9px 10px;
 }
 
 .lg-picker-option {
@@ -706,8 +714,11 @@ html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
 /* The reseller ratio plate rides along on the filled row as a translucent
    white chip, so it survives the accent fill instead of fighting it. */
 .lg-picker-option[aria-checked='true'] .lg-picker-mult,
-.lg-picker-option[aria-selected='true'] .lg-picker-mult {
+.lg-picker-option[aria-selected='true'] .lg-picker-mult,
+.lg-picker-option[aria-checked='true'] .lg-picker-model-badge,
+.lg-picker-option[aria-selected='true'] .lg-picker-model-badge {
   background-color: color-mix(in srgb, var(--lg-selection-label) 16%, transparent);
+  border-color: color-mix(in srgb, var(--lg-selection-label) 28%, transparent);
   color: var(--lg-selection-label);
 }
 
@@ -744,6 +755,65 @@ html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
   line-height: 17px;
   font-variant-numeric: tabular-nums;
   vertical-align: 1px;
+}
+
+/* Native catalog model.badge ({ text, tone }): semantically toned capsule,
+   distinct from the reseller multiplier chip and the provider peak badge. */
+.lg-picker-model-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: var(--lg-r-pill);
+  border: 0.5px solid transparent;
+  background-color: var(--lg-glass-tint);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.lg-picker-trigger .lg-picker-model-badge {
+  margin-inline-start: 0;
+}
+
+.lg-picker-model-badge[data-lg-tone='outline'] {
+  background-color: transparent;
+  border-color: var(--lg-hairline-strong);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lg-picker-model-badge[data-lg-tone='solid'] {
+  background-color: var(--dsw-alias-label-primary);
+  color: var(--lg-surface);
+}
+
+.lg-picker-model-badge[data-lg-tone='quiet'] {
+  background-color: transparent;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lg-picker-model-badge[data-lg-tone='success'] {
+  background-color: var(--lg-state-success-soft);
+  color: var(--lg-state-success);
+}
+
+.lg-picker-model-badge[data-lg-tone='info'] {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent-strong);
+}
+
+.lg-picker-model-badge[data-lg-tone='warning'] {
+  background-color: var(--lg-state-warn-soft);
+  color: var(--lg-state-warn);
+}
+
+.lg-picker-model-badge[data-lg-tone='danger'] {
+  background-color: var(--lg-state-error-soft);
+  color: var(--lg-state-error);
 }
 
 .lg-picker-desc {
@@ -915,22 +985,34 @@ html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
   opacity: 0.68;
 }
 
-/* ---- Host model options slot (TeamModeToggle, etc.) -------------------- */
-.lg-picker-slot-options {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 0.5px solid var(--lg-hairline);
+/* ---- Host model options & detail pane slot (TeamModeToggle/Pane, etc.) ---- */
+._64OBAq_summary {
+  border-radius: calc(var(--lg-r-lg) - 6px);
+  min-height: 34px;
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
-.lg-picker-slot-options:empty {
-  display: none;
+._64OBAq_summary:hover:not(:disabled),
+html[data-lg-input='keyboard'] ._64OBAq_summary:focus-visible {
+  background-color: var(--lg-hairline);
+}
+
+._64OBAq_state {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+._64OBAq_chevron {
+  color: var(--dsw-alias-label-caption);
+  transition: transform var(--lg-t-fast) var(--lg-ease-out);
+}
+
+._64OBAq_pane {
+  gap: 6px;
 }
 
 ._64OBAq_row {
-  border-radius: var(--lg-r-sm);
+  border-radius: calc(var(--lg-r-lg) - 6px);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
 
@@ -939,18 +1021,48 @@ html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
   color: var(--dsw-alias-label-primary);
 }
 
-._64OBAq_infoButton {
-  min-width: 24px;
-  min-height: 24px;
-  border-radius: var(--lg-r-xs);
-  color: var(--dsw-alias-label-tertiary);
-  transition:
-    color var(--lg-t-fast) var(--lg-ease-out),
-    background-color var(--lg-t-fast) var(--lg-ease-out);
+._64OBAq_description {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
 }
 
-._64OBAq_infoButton:hover,
-html[data-lg-input='keyboard'] ._64OBAq_infoButton:focus-visible {
-  color: var(--dsw-alias-label-primary);
-  background-color: var(--lg-hairline);
+/* ---- Responsive & touch ergonomics ----------------------------------- */
+@media (max-width: 768px) {
+  .lg-picker-card {
+    max-width: calc(100vw - 24px);
+    max-height: min(520px, calc(100dvh - 24px));
+  }
 }
+
+@media (max-width: 480px) {
+  .lg-picker-trigger {
+    max-width: min(240px, 58vw);
+  }
+
+  .lg-picker-card {
+    width: min(360px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .lg-picker-search,
+  .lg-picker-subhead,
+  .lg-picker-effort-bar,
+  .lg-picker-foot {
+    flex-shrink: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .lg-picker-trigger,
+  .lg-picker-option,
+  .lg-picker-seg-item,
+  .lg-picker-more,
+  .lg-picker-back,
+  ._64OBAq_summary,
+  ._64OBAq_row {
+    min-height: 40px;
+  }
+}
+

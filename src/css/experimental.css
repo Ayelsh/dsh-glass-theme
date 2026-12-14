@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Liquid Glass — Lazy Experimental UI Surfaces (DSH 0.3.0)
+   ==========================================================================
+   Loaded lazily by client.js ONLY when an experimental package mounts in the
+   DOM. Covers outer glass panels, modals, floating layers, toolbars, notices,
+   and reduced-transparency / high-contrast fallbacks across all 10
+   experimental UI packages while staying lightweight (< 10 KB minified).
+   ========================================================================== */
+
+/* ---- 1. dsh-cua -------------------------------------------------------- */
+._0gbsCq_root {
+  min-width: 0;
+}
+
+._0gbsCq_ioCard {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-surface-sunken);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  border: none;
+}
+
+._0gbsCq_summary[data-tone='error'] {
+  color: var(--lg-state-error);
+}
+
+.Fqi13q_panel,
+.Fqi13q_card {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.Fqi13q_caution {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-state-warn-soft);
+  border: 0.5px solid var(--lg-state-warn-border);
+}
+
+.Fqi13q_dangerNotice {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-state-error-soft);
+  border: 0.5px solid var(--lg-state-error-border);
+}
+
+/* ---- 2. dsh-app-cast --------------------------------------------------- */
+.m2ldKG_surface {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+}
+
+.m2ldKG_caption,
+.m2ldKG_notice {
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.m2ldKG_close {
+  border-radius: var(--lg-r-pill);
+}
+
+/* ---- 3. dsh-client-ui-office-frame-forwarding -------------------------- */
+._5hIrkG_editor {
+  background-color: transparent;
+}
+
+._5hIrkG_viewControls,
+._5hIrkG_playbackControls {
+  border-radius: var(--lg-r-pill);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-1);
+}
+
+._5hIrkG_notice {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.RYrv1G_button:hover,
+.eAjkFW_tab:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+.ajpybG_selectionOutline {
+  border-color: var(--lg-accent);
+}
+
+/* ---- 4. dsh-client-ui-slot-inspector ----------------------------------- */
+._i1n9a_root {
+  background-color: transparent;
+}
+
+._i1n9a_toolbar,
+._i1n9a_detailsHeader {
+  border-bottom: 0.5px solid var(--lg-hairline);
+}
+
+._i1n9a_detailsPane {
+  background-color: var(--lg-glass-1);
+  border-left: 0.5px solid var(--lg-hairline);
+}
+
+._i1n9a_activeBadge {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+  border-radius: var(--lg-r-pill);
+}
+
+._i1n9a_shadowedBadge {
+  background-color: var(--lg-state-warn-soft);
+  color: var(--lg-state-warn);
+  border-radius: var(--lg-r-pill);
+}
+
+._i1n9a_row:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+/* ---- 5. dsh-experimental-client-ui-forge ------------------------------- */
+.ZvNmUa_cards,
+._acXkG_activityComposer,
+.UWRiWW_card,
+.n75qPq_card {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline);
+  border: none;
+}
+
+.ZvNmUa_row:hover,
+._acXkG_actions button:hover {
+  background-color: var(--lg-glass-tint);
+}
+
+._99u7qW_modal,
+._1MMlEa_menu,
+.OXZsEa_menu,
+.Z-LocG_menu,
+.mtc7-a_menu {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+/* ---- 6. dsh-experimental-client-ui-stats ------------------------------- */
+.O9N_wq_toolbar {
+  border-top: 0.5px solid var(--lg-hairline);
+}
+
+.O9N_wq_block {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.O9N_wq_pill {
+  background-color: var(--lg-glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.O9N_wq_chipOn {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+}
+
+/* ---- 7. dsh-experimental-client-ui-voice-input ------------------------- */
+.fD5ZVa_trigger {
+  border-radius: var(--lg-r-pill);
+  transition: background-color var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.fD5ZVa_settingsCard,
+.fD5ZVa_preparation {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-1);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline);
+  border: none;
+}
+
+.fD5ZVa_downloadFailure {
+  color: var(--lg-state-error);
+}
+
+/* ---- 8. dsh-experimental-client-ui-cot-translation --------------------- */
+.iy1EbG_toolbar {
+  gap: 6px;
+}
+
+.iy1EbG_viewToggle {
+  border-radius: var(--lg-r-sm);
+}
+
+.iy1EbG_viewToggle:hover:not(:disabled) {
+  background-color: var(--lg-glass-tint);
+}
+
+.iy1EbG_notice {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.iy1EbG_failure {
+  color: var(--lg-state-error);
+}
+
+/* ---- 9. dsh-experimental-liveshare ------------------------------------- */
+.QzlEZq_modal,
+.QzlEZq_panel {
+  border-radius: var(--lg-r-xl);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-modal);
+  -webkit-backdrop-filter: var(--lg-blur-modal);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+.QzlEZq_subjectChip {
+  background-color: var(--lg-accent-soft);
+  color: var(--lg-accent);
+  border-radius: var(--lg-r-pill);
+}
+
+.HF8JXW_trigger {
+  border-radius: var(--lg-r-pill);
+  background-color: var(--lg-glass-1);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+.DV-DMW_banner {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow: inset 0 0 0 0.5px var(--lg-hairline), var(--lg-shadow-2);
+  border: none;
+}
+
+/* ---- 10. dsh-experimental-session-inspector ---------------------------- */
+.-vOKNW_root {
+  background-color: transparent;
+}
+
+.-vOKNW_toolbar {
+  border-bottom: 0.5px solid var(--lg-hairline);
+}
+
+.-vOKNW_table th {
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+}
+
+.-vOKNW_details {
+  background-color: var(--lg-glass-1);
+  border-top: 0.5px solid var(--lg-hairline);
+}
+
+.-vOKNW_typeFilterPanel {
+  border-radius: var(--lg-r-lg);
+  background-color: var(--lg-glass-2);
+  backdrop-filter: var(--lg-blur-popover);
+  -webkit-backdrop-filter: var(--lg-blur-popover);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 -0.5px 0 var(--lg-edge-bottom),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-3);
+  border: none;
+}
+
+/* ---- Reduced transparency & high contrast ------------------------------ */
+@media (prefers-reduced-transparency: reduce) {
+  .m2ldKG_surface,
+  .m2ldKG_caption,
+  .m2ldKG_notice,
+  ._5hIrkG_viewControls,
+  ._5hIrkG_playbackControls,
+  ._99u7qW_modal,
+  ._1MMlEa_menu,
+  .OXZsEa_menu,
+  .Z-LocG_menu,
+  .mtc7-a_menu,
+  .QzlEZq_modal,
+  .QzlEZq_panel,
+  .DV-DMW_banner,
+  .-vOKNW_table th,
+  .-vOKNW_typeFilterPanel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--lg-glass-solid);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .Fqi13q_panel,
+  .Fqi13q_card,
+  .m2ldKG_surface,
+  ._5hIrkG_viewControls,
+  ._5hIrkG_playbackControls,
+  ._99u7qW_modal,
+  ._1MMlEa_menu,
+  .OXZsEa_menu,
+  .Z-LocG_menu,
+  .mtc7-a_menu,
+  .O9N_wq_block,
+  .fD5ZVa_settingsCard,
+  .QzlEZq_modal,
+  .QzlEZq_panel,
+  .DV-DMW_banner,
+  .-vOKNW_typeFilterPanel {
+    box-shadow: inset 0 0 0 1px var(--lg-hairline);
+  }
+}

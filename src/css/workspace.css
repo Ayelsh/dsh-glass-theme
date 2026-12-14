@@ -1611,4 +1611,57 @@ html[data-lg-input='keyboard'] .lgws-rowButton:focus-visible {
       .lgwsp-space-rail, .lgwsp-workspace-main, .lgwsp-inspector, .lgwsp-item-list, .lgwsp-focus-card, .lgwsp-project-trigger, .lgwsp-project-menu { box-shadow: inset 0 0 0 1.5px var(--lg-hairline-strong); }
       .lgwsp-item-title, .lgwsp-detail-title { color: var(--dsw-alias-label-primary); }
     }
+
+    @media (max-width: 768px) {
+      .lgwsp-toolbar { flex-wrap: wrap; gap: 8px; }
+      .lgwsp-toolbar-right { flex-wrap: wrap; gap: 6px; }
+      [data-slot='main'] .lgwsp-main-inner { padding: 18px 16px 40vh; }
+      [data-slot='main'] .lgwsp-workspace-shell.lgwsp-has-inspector .lgwsp-inspector {
+        position: fixed;
+        inset: auto 0 0;
+        width: 100%;
+        max-width: 100vw;
+        height: min(88dvh, 720px);
+        max-height: 88dvh;
+        border-radius: 26px 26px 0 0;
+        z-index: 60;
+      }
+      [data-slot='main'] .lgwsp-workspace-shell.lgwsp-has-inspector .lgwsp-inspector-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: block;
+        border: 0;
+        background: rgba(11, 14, 22, 0.25);
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .lgwsp-focus-grid { grid-template-columns: 1fr; }
+      .lgwsp-segmented { overflow-x: auto; scrollbar-width: none; }
+      .lgwsp-main-inner { padding: 14px 12px 44vh; }
+    }
+
+    @media (pointer: coarse) {
+      .lgwsp-item-row,
+      .lgwsp-toolbar-utility,
+      .lgwsp-project-trigger,
+      .lgwsp-segment,
+      .lgwsp-primary-button,
+      .lgwsp-detail-action,
+      .lgwsp-menu-option,
+      .lgwsp-cli-option {
+        min-height: 40px;
+      }
+
+      .lgwsp-inspector-close {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+      }
+    }
+
   

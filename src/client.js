@@ -261,37 +261,56 @@ window.__ModuleLoader__.load({
 			}
 		};
 
+		const hasPendingOptionalSheets = () => owned() && activeIds.size < sheets.length;
+
 		const ensureSheet = (id) => {
 			if (owned() === false || sheetIndex(id) < 0) return;
 			if (!activeIds.has(id)) activeIds.add(id);
 			raise(true);
 		};
-		if (shared) shared.ensureSheet = ensureSheet;
+
+		const OPTIONAL_SURFACE_SELECTORS = {
+			settings: '[data-slot="settings.section"], .AnXs9G_panel, .AnXs9G_overlay',
+			pages: '[data-global-panel], .V7pFBG_page, .olCj9W_page, .jrmgQW_section, .xeixwq_table, .St8tea_dialog, .J8V0KW_dialog, .GgDvFW_section, .-PnIza_page, .aSUjUq_dialog, .IaANiq_section, ._8CMxZG_section, .eYAgfq_section, .SapO1q_dialog',
+			workspace: '.lgwsp-workspace-shell, .lgws-page',
+			settingsSection: '.lg-settings',
+			experimental: '._0gbsCq_root, .Fqi13q_panel, .m2ldKG_layer, ._5hIrkG_editor, ._i1n9a_root, .ZvNmUa_list, ._acXkG_root, ._99u7qW_modal, .O9N_wq_root, .fD5ZVa_trigger, .iy1EbG_toolbar, .QzlEZq_modal, .DV-DMW_banner, .-vOKNW_root',
+		};
 
 		const checkOptionalSurfaces = () => {
-			if (owned() === false || activeIds.size === sheets.length || typeof document.querySelector !== 'function') return;
+			if (!hasPendingOptionalSheets() || typeof document.querySelector !== 'function') return;
 			try {
 				if (!activeIds.has('dsh-glass-theme/settings.css') &&
-					document.querySelector('[data-slot="settings.section"], .AnXs9G_panel, .AnXs9G_overlay')) {
+					document.querySelector(OPTIONAL_SURFACE_SELECTORS.settings)) {
 					ensureSheet('dsh-glass-theme/settings.css');
 				}
 				if (!activeIds.has('dsh-glass-theme/pages.css') &&
-					document.querySelector('[data-global-panel], .V7pFBG_page, .olCj9W_page, .jrmgQW_section, .xeixwq_table, .St8tea_dialog, .J8V0KW_dialog')) {
+					document.querySelector(OPTIONAL_SURFACE_SELECTORS.pages)) {
 					ensureSheet('dsh-glass-theme/pages.css');
 					ensureSheet('dsh-glass-theme/settings.css');
 				}
 				if (!activeIds.has('dsh-glass-theme/workspace.css') &&
-					document.querySelector('.lgwsp-workspace-shell, .lgws-page')) {
+					document.querySelector(OPTIONAL_SURFACE_SELECTORS.workspace)) {
 					ensureSheet('dsh-glass-theme/workspace.css');
 				}
 				if (!activeIds.has('dsh-glass-theme/settings-section.css') &&
-					document.querySelector('.lg-settings')) {
+					document.querySelector(OPTIONAL_SURFACE_SELECTORS.settingsSection)) {
 					ensureSheet('dsh-glass-theme/settings-section.css');
+				}
+				if (!activeIds.has('dsh-glass-theme/experimental.css') &&
+					document.querySelector(OPTIONAL_SURFACE_SELECTORS.experimental)) {
+					ensureSheet('dsh-glass-theme/experimental.css');
 				}
 			} catch (error) {
 				/* stub document without complex selectors */
 			}
 		};
+
+		if (shared) {
+			shared.ensureSheet = ensureSheet;
+			shared.checkOptionalSurfaces = checkOptionalSurfaces;
+			shared.hasPendingOptionalSheets = hasPendingOptionalSheets;
+		}
 
 		/* One scheduled repair at a time: frames first, a timeout as the
 		 * scheduler of last resort. */
@@ -1224,6 +1243,20 @@ window.__ModuleLoader__.load({
 			let slotObserver = null;
 			let slotRoot = null;
 			let slotDebounce = null;
+			const hasAddedElements = (records) => {
+				if (!Array.isArray(records) || records.length === 0) return false;
+				for (let i = 0; i < records.length; i++) {
+					const added = records[i] && records[i].addedNodes;
+					if (!added || typeof added.length !== 'number') continue;
+					for (let j = 0; j < added.length; j++) {
+						const node = added[j];
+						if (node !== null && node !== undefined && (node.nodeType === 1 || node.nodeType === undefined)) {
+							return true;
+						}
+					}
+				}
+				return false;
+			};
 			const flushSlotWatchers = () => {
 				slotDebounce = null;
 				for (const watcher of slotWatchers) {
@@ -1233,9 +1266,13 @@ window.__ModuleLoader__.load({
 						/* watcher isolated */
 					}
 				}
+				if (typeof shared.checkOptionalSurfaces === 'function' && (!shared.hasPendingOptionalSheets || shared.hasPendingOptionalSheets())) {
+					shared.checkOptionalSurfaces();
+				}
 			};
 			const scheduleSlotWatchers = () => {
-				if (slotDebounce !== null || slotWatchers.size === 0) return;
+				if (slotDebounce !== null) return;
+				if (slotWatchers.size === 0 && (!shared.hasPendingOptionalSheets || !shared.hasPendingOptionalSheets())) return;
 				if (typeof setTimeout === 'function') slotDebounce = setTimeout(flushSlotWatchers, 80);
 				else flushSlotWatchers();
 			};
@@ -1251,7 +1288,7 @@ window.__ModuleLoader__.load({
 						/* already disconnected */
 					}
 				} else {
-					slotObserver = new MutationObserver(() => {
+					slotObserver = new MutationObserver((records) => {
 						if (document.visibilityState === 'hidden') return;
 						const nextTarget = document.body || document.documentElement;
 						if (nextTarget !== slotRoot) {
@@ -1264,6 +1301,9 @@ window.__ModuleLoader__.load({
 								scheduleSlotWatchers();
 								return;
 							}
+						}
+						if (typeof shared.hasPendingOptionalSheets === 'function' && shared.hasPendingOptionalSheets() && hasAddedElements(records)) {
+							scheduleSlotWatchers();
 						}
 					});
 				}

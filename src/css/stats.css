@@ -362,3 +362,40 @@ html[data-lg-input='keyboard'] .lg-stats-srHeading:focus-visible {
     transform: none;
   }
 }
+
+/* ---- Responsive & touch ergonomics ----------------------------------- */
+@media (max-width: 768px) {
+  .lg-stats-panel {
+    width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 480px) {
+  .lg-stats-trigger {
+    gap: 5px;
+    max-width: 100%;
+  }
+
+  .lg-stats-panel {
+    width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 12px 13px 13px;
+  }
+
+  .lg-stats-grid {
+    gap: 8px 10px;
+  }
+}
+
+@media (pointer: coarse) {
+  .lg-stats-trigger {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+}
+

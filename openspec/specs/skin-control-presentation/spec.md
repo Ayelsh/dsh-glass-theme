@@ -35,11 +35,11 @@ Settings provider rows SHALL use their switch position and state as the primary 
 
 ### Requirement: Decorative settings effects remain subordinate to content
 
-The settings board SHALL retain its edge highlight and depth cues while using reduced ambient color, colored outer shadow, and grain compared with the previous presentation. Decorative effects SHALL NOT compromise the readability or state recognition of its text and switches.
+The Liquid Glass settings section SHALL render as calm macOS System Settings grouped inset lists using elevated surfaces and crisp 0.5px hairlines, without decorative multi-orb neon glows, colored outer shadows, SVG fractal-noise grain, or multi-hundred-millisecond cascading entrance staggers.
 
 #### Scenario: The ordinary settings board is shown in either theme
 - **WHEN** the user opens settings in the light or dark host theme
-- **THEN** its controls remain visually foregrounded and its ambient color, grain, and colored outer shadow use the reduced presentation defined by the change design
+- **THEN** its grouped inset lists and controls remain visually foregrounded immediately on open with no ambient glow orbs, no SVG noise grain, and no cascading row stagger delay
 
 ### Requirement: Display preferences preserve control meaning
 
@@ -80,30 +80,55 @@ Nested interactive rows and footer buttons inside rounded cards SHALL use inner 
 - **THEN** each child row radius matches the container radius minus the container inset padding (within 1px), avoiding pinched or flared corner gaps
 
 ### Requirement: Host overlay and chrome sheets honor reduced-transparency and increased-contrast preferences
-All floating glass surfaces styled across host overlays, composer cards, conversation floating controls, settings popovers, and secondary pages SHALL disable `backdrop-filter` and use opaque surface tokens when `prefers-reduced-transparency: reduce` is active, and SHALL render explicit 1px structural borders when `prefers-contrast: more` is active.
+All floating glass surfaces styled across host overlays, composer cards, conversation floating controls, the floating Session Panel, DockKit floating windows, settings popovers, secondary pages, and lazy-mounted experimental overlays SHALL disable `backdrop-filter` and use opaque surface tokens when `prefers-reduced-transparency: reduce` is active, and SHALL render explicit 1px structural borders when `prefers-contrast: more` is active.
 
 #### Scenario: Host dialogs, menus, composer, and popovers under reduced transparency
 - **WHEN** `prefers-reduced-transparency: reduce` is active in either Light or Dark theme
-- **THEN** host modals (`AnXs9G_panel`, `cS6V_W_dialog`, `Wsg8iW_dialog`, `J8V0KW_dialog`, `St8tea_dialog`), menus (`pc3rQa_menu`, `Ag-ohG_menu`, `-4GESq_menu`, `js5r2G_root`), composer glass (`GRgSLq_card::before`, `F07MqG_panel`), conversation floating controls (`SNx2jG_frame`, `SNx2jG_preview`, `V4vHZW_toBottom`), and stat/context popovers (`xXe6ja_panel`, `A6Bq1a_panel`) resolve `backdrop-filter: none` over an opaque surface fill
+- **THEN** host modals (`AnXs9G_panel`, `YND1Ca_dialog`, `cS6V_W_dialog`, `Wsg8iW_dialog`, `J8V0KW_dialog`, `St8tea_dialog`), menus (`pc3rQa_menu`, `_4xPJAW_surface`, `-4GESq_menu`, `js5r2G_root`), toasts (`IeL-4W_toast`), Session Panel (`_2ImnHa_panel`), DockKit floats (`qBtc6G_float`), composer glass (`GRgSLq_card::before`, `F07MqG_panel`), quote bar (`U4oBDW_bar`), conversation floating controls (`SNx2jG_frame`, `SNx2jG_preview`, `V4vHZW_toBottom`), stat/context popovers (`xXe6ja_panel`, `A6Bq1a_panel`), and any mounted experimental modal/floating layer resolve `backdrop-filter: none` over an opaque surface fill
 
 #### Scenario: Host dialogs, menus, composer, and popovers under increased contrast
 - **WHEN** `prefers-contrast: more` is active in either Light or Dark theme
 - **THEN** those floating surfaces and interactive pills render an explicit 1px border or inset box-shadow using high-contrast border tokens
 
 ### Requirement: Scoped focus and reduced-motion rules do not leak globally across stylesheets
-Component-specific stylesheets (including `workspace.css`) MUST scope focus-ring and reduced-motion rules to their own root container so they do not override the skin's global keyboard-gated focus ring (`html[data-lg-input='keyboard']`) or global `120ms` reduced-motion opacity/color fade.
+All component-specific stylesheets MUST scope focus-ring and reduced-motion rules to their own root container and gate keyboard focus outlines on `html[data-lg-input='keyboard']` so pointer clicks never paint focus rings and global reduced-motion opacity/color transitions remain intact.
 
 #### Scenario: Pointer click on a non-workspace button does not trigger an unscoped focus outline
-- **WHEN** the user clicks a button outside the Workspace panel using a pointer (`html[data-lg-input='pointer']`)
-- **THEN** no unscoped `button:focus-visible` rule from `workspace.css` applies a 3px focus outline
+- **WHEN** the user clicks any button inside or outside Settings, Picker, Stats, or Workspace using a pointer (`html[data-lg-input='pointer']`)
+- **THEN** no focus outline paints on the clicked control
 
 #### Scenario: Reduced motion preserves non-spatial opacity and color transitions globally
 - **WHEN** `prefers-reduced-motion: reduce` is active
-- **THEN** no unscoped `*` rule in `workspace.css` forces `transition-duration: 1ms !important` on global elements outside the Workspace container
+- **THEN** no stylesheet forces `transition-duration: 1ms !important` across global elements, and all dialog, menu, and button active transforms are disabled while keeping smooth state fades
 
 ### Requirement: Cross-stylesheet selector ownership avoids conflicting material rules
-Each host component selector decorated by the skin SHALL have a single authoritative material and radius definition without conflicting overrides across `overlays.css`, `settings.css`, `pages.css`, and `widgets.css`.
+Each host component selector decorated by the skin SHALL have a single authoritative material, shadow, and radius definition without conflicting overrides across `overlays.css`, `composer.css`, `settings.css`, `pages.css`, and `widgets.css`.
 
 #### Scenario: Ask-question card and goal bar retain consistent material definitions
-- **WHEN** `[class~='ZG377q_card']` or `[class~='Gc24Bq_bar']` renders in the conversation or composer dock
-- **THEN** its background, border-radius, and backdrop-filter come from one consistent rule set rather than being partially overwritten by a later stylesheet
+- **WHEN** `[class~='ZG377q_card']`, `[class~='Gc24Bq_bar']`, or shared dialogs (`J8V0KW_dialog`, `Wsg8iW_dialog`) render
+- **THEN** their background, border-radius, specular rim box-shadow, and backdrop-filter come from one authoritative rule set without being stripped by a later stylesheet
+
+### Requirement: Primary actions, semantic badges, and dark L2 glass meet AA contrast
+All filled primary CTA buttons, alert notes, and semantic item badges SHALL use dedicated light/dark tokens that achieve at least 4.5:1 text contrast in both themes, and dark L2 glass surfaces SHALL maintain a smoked-glass fill progression between L1 chrome and L3 dialogs.
+
+#### Scenario: Primary buttons and alert notes render in Dark Mode
+- **WHEN** a filled primary action button (composer send, settings add, workspace action) or a model-picker failure/unconfirmed banner renders in Dark Mode
+- **THEN** its foreground text achieves at least 4.5:1 contrast against both resting and hovered button/banner fills using unified semantic accent and state tokens
+
+#### Scenario: Dark L2 glass surfaces transition smoothly without flash
+- **WHEN** a user focuses the composer card or views a toast, hover preview, or command palette in Dark Mode
+- **THEN** `--lg-glass-2` renders with a legible smoked-glass fill (`rgba(32, 36, 48, 0.62)` range) so legibility holds over bright content and focusing does not flash harshly into L3
+
+### Requirement: Modal dimming scrims avoid double backdrop blur
+Dimming backdrop scrims behind blurred modal panels and dialogs SHALL use clean translucent dimming fills without applying a second `backdrop-filter: blur(...)` beneath an already-blurred sheet.
+
+#### Scenario: Settings dialog or workspace modal opens over the application
+- **WHEN** `AnXs9G_mask`, `mwbuSa_mask`, or `.lgws-dialogScrim` displays behind a blurred modal dialog
+- **THEN** the scrim resolves `backdrop-filter: none` so only the floating modal panel blurs underlying content once
+
+### Requirement: Typography weights, tabular numerals, and hit targets follow Apple desktop hierarchy
+Skin stylesheets SHALL use a four-step font weight scale (`400`, `500`, `600`, `700`), a single shared monospace stack token, `font-variant-numeric: tabular-nums` on all dynamic counters and timestamps, and at least 28 CSS pixels comfortable (24 CSS pixels minimum) interactive hit targets.
+
+#### Scenario: Live counters and custom controls render across themes and DPI scales
+- **WHEN** picker countdowns, workspace item IDs/sync timestamps, or settings/picker interactive controls render in Light or Dark mode
+- **THEN** numeric readouts align with `tabular-nums`, text uses standard 4-step weights without fractional-weight jitter, and interactive buttons meet the minimum target size
