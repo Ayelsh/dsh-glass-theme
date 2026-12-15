@@ -1101,8 +1101,18 @@ html[data-lg-input='keyboard'] .y1LYyG_details:focus-visible {
 }
 
 /* ---- Goal bar & bubble ------------------------------------------------ */
-.Gc24Bq_bar,
+/* `dock` is only a layout wrapper: the host sizes it to the full column width
+   minus clearances, with NO max-width — the capped object is `bar`. Painting
+   the dock drew an empty glass strip running edge to edge behind the composer
+   column. Only the bar carries material; the dock stays transparent. */
 .Gc24Bq_dock {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.Gc24Bq_bar {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-1);
   backdrop-filter: var(--lg-blur-popover);
