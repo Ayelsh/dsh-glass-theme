@@ -178,4 +178,6 @@ npm test                                # 运行 tests/*.test.mjs 下全部单�
 
 ## 开源协议
 
-[MIT](LICENSE) © 2026 Ayelsh。模型选择器与合并用量面板的设计与移植思路基于 `dsh-claude-style`（MIT, Copyright © 2026 Nwflower；参见 [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)）。
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE License，`LicenseRef-MITNC-1.0`）© 2026 Ayelsh。模型选择器与合并用量面板的设计与移植思路基于 `dsh-claude-style`（MIT, Copyright © 2026 Nwflower；参见 [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)）。

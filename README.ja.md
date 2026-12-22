@@ -177,4 +177,6 @@ npm test                                # tests/*.test.mjs の全テストを実
 
 ## ライセンス
 
-[MIT](LICENSE) © 2026 Ayelsh。モデルピッカーと統合使用量パネルの設計は `dsh-claude-style`（MIT, Copyright © 2026 Nwflower; [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)）をベースに移植・発展させたものです。
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[MITNC-1.0](LICENSE)（MIT + NO CLAUDE License、`LicenseRef-MITNC-1.0`）© 2026 Ayelsh。モデルピッカーと統合使用量パネルの設計は `dsh-claude-style`（MIT, Copyright © 2026 Nwflower; [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)）をベースに移植・発展させたものです。

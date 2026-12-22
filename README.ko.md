@@ -177,4 +177,6 @@ npm test                                # tests/*.test.mjs 전체 단위 테스�
 
 ## 라이선스
 
-[MIT](LICENSE) © 2026 Ayelsh. 모델 피커와 통합 사용량 패널은 `dsh-claude-style`(MIT, Copyright © 2026 Nwflower; [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt) 참고)의 아이디어를 기반으로 이식 및 발전되었습니다.
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE License, `LicenseRef-MITNC-1.0`) © 2026 Ayelsh. 모델 피커와 통합 사용량 패널은 `dsh-claude-style`(MIT, Copyright © 2026 Nwflower; [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt) 참고)의 아이디어를 기반으로 이식 및 발전되었습니다.

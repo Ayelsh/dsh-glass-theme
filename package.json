@@ -3,7 +3,7 @@
   "version": "0.6.1",
   "private": true,
   "description": "Apple Liquid Glass material system for the DeepSeek Harness Web UI. A pure-CSS skin that redraws every surface: floating glass chrome over an ambient light field.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Ayelsh",
   "repository": {
     "type": "git",

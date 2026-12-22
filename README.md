@@ -178,4 +178,6 @@ All skin-owned floating surfaces register with the shared coordinator in `src/la
 
 ## License
 
-[MIT](LICENSE) © 2026 Ayelsh. The model picker and merged usage panel build on ideas ported from `dsh-claude-style` (MIT, Copyright © 2026 Nwflower; see [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)).
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE License, `LicenseRef-MITNC-1.0`) © 2026 Ayelsh. The model picker and merged usage panel build on ideas ported from `dsh-claude-style` (MIT, Copyright © 2026 Nwflower; see [vendor/LICENSE-reference.txt](vendor/LICENSE-reference.txt)).
