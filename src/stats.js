@@ -62,7 +62,7 @@ function createStats(require, ctx, catalog, shared) {
 	   already uses, so a reader who has seen the host panel recognises them. */
 	const BUCKETS = [
 		{ key: 'systemTokens', label: '系统提示词', tint: 'var(--dsw-static-neutral-bluish-400)' },
-		{ key: 'toolsTokens', label: '工具定义', tint: '#a78bfa' },
+		{ key: 'toolsTokens', label: '工具定义', tint: 'var(--dsw-alias-chart-tools)' },
 		{ key: 'messageTokens', label: '对话消息', tint: 'var(--dsw-static-blue-450)' },
 	];
 

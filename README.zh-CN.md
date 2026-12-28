@@ -44,8 +44,8 @@
 
 - **全面适配 DSH `0.3.0-rc.1+` 令牌与界面（`src/css/tokens.css`）**：在 `body` 与 `body[data-ds-dark-theme]` 上重新定义 `--dsw-*` 语义、调色板、侧栏玻璃（`--dsw-specific-sidebar-glass-*`）与拆分排版令牌，同时完整保留宿主用户的字体族与字号覆盖（`--dsh-font-family-text`、`--dsh-font-family-code`、`--dsh-font-family-terminal`、`--dsh-content-font-size`、`--dsh-code-font-size`）。
 - **16 张样式表的分层架构与合并惰性挂载**：
-  - **11 张核心样式表**（`tokens`、`base`、`shell`、`sidebar`、`conversation`、`composer`、`overlays`、`picker`、`stats`、`widgets`、`motion`）在构建时合并压缩为单一 `dsh-glass-theme/core.css`（`143.8 KB`），冷启动即挂载。
-  - **5 张惰性可选样式表**（`settings-section.css` `11.7 KB`、`settings.css` `11.2 KB`、`pages.css` `19.1 KB`、`workspace.css` `51.6 KB`、`experimental.css` `5.6 KB`）通过合并防抖的 `slotObserver` 在目标视图挂载前按需注入（流式输出期间保持 `O(1)` 快速跳过）。
+  - **11 张核心样式表**（`tokens`、`base`、`shell`、`sidebar`、`conversation`、`composer`、`overlays`、`picker`、`stats`、`widgets`、`motion`）在构建时合并压缩为单一 `dsh-glass-theme/core.css`（`149.9 KB`），冷启动即挂载。
+  - **5 张惰性可选样式表**（`settings-section.css` `11.7 KB`、`settings.css` `11.6 KB`、`pages.css` `19.6 KB`、`workspace.css` `52.3 KB`、`experimental.css` `5.6 KB`）通过合并防抖的 `slotObserver` 在目标视图挂载前按需注入（流式输出期间保持 `O(1)` 快速跳过）。
   - 全面覆盖 DSH `0.3.0` 提取的 CSS-Module 原语（`dsh-client-ui-primitives`、`dsh-client-ui-dockkit`）、`dsh-client-ui-session-panel`、`dsh-client-ui-plugin-manager`、`dsh-client-ui-connectors`、`dsh-client-ui-connector-account`、`dsh-client-remote-connection`、`dsh-client-ui-exec-host`、`dsh-client-ui-read-aloud`、`dsh-message-quotes`、`dsh-session-auto-resume`、`dsh-deepseek-chat-import`、移动端抽屉侧栏（`[data-sidebar-drawer]`），以及全部 10 个 `0.3.0-rc.1` 实验性 UI 包的外层容器与浮层（`dsh-cua`、`dsh-app-cast`、`dsh-client-ui-office-frame-forwarding`、`dsh-client-ui-slot-inspector`、`dsh-experimental-client-ui-forge`、`dsh-experimental-client-ui-stats`、`dsh-experimental-client-ui-voice-input`、`dsh-experimental-client-ui-cot-translation`、`dsh-experimental-liveshare`、`dsh-experimental-session-inspector`）。
 - **定制模型选择器与原生插槽透传（`src/picker.js`、`src/catalog.js`）**：
   - 接管 `conversation.input.model` 触发席位，提供分组供应商列表、单行模型说明、多语言 `model.badge` 徽章、渠道倍率标记（`· xN.NN`），以及基于 `O(days)` 边界算法实时计算的**当前选中模型所属供应商**高峰/空闲状态徽标（DeepSeek：工作日北京时间 9:00–12:00 与 14:00–18:00 扣除 2026 年中国法定节假日，≈2×；智谱：工作日 14:00–18:00，≈2×；无公布时段规则的供应商不显示）。
@@ -113,7 +113,7 @@ src/stats.js              响应式合并上下文与用量面板（ResizeObserv
 src/settings-section.js   Liquid Glass 设置页与即时生效模型清单下钻
 src/workspace.js          工作空间工作台（TAPD + 企微 CLI 集成）
 src/host/                 7 个异步 ESM 宿主模块（DSH_HOME 路径解析、受围栏 /ws/* 执行器与代理）
-lib/client.js             压缩构建产物（464.7 KB：143.8 KB core.css + 5 个惰性表 + 运行时）
+lib/client.js             压缩构建产物（472.3 KB：149.9 KB core.css + 5 个惰性表 + 运行时）
 lib/host/                 src/host/ 的分发副本（7 个 ESM 模块）
 locale/                   清单元数据多语言（en.json、zh.json）
 icon.svg                  package.json 引用的插件矢量图标
@@ -139,8 +139,8 @@ node tools/ws-render.mjs                # 工作空间组件渲染与 CLI 1.0 �
 node tools/ws-rich-check.mjs            # 详情面板富文本消毒、Markdown 解析与图片代理校验
 node tools/picker-feedback-check.mjs    # 27 项模型选择器生命周期、思考强度、搜索与扩展槽位检查
 node tools/interaction-check.mjs        # 22 项无头浏览器交互测试：浮层栈、Tab 限制、Escape 与响应式布局
-node tools/ws-package-check.mjs dsh-glass-theme-0.6.0.tgz  # 校验发布 tarball 完整性
-npm test                                # 运行 tests/*.test.mjs 下全部单元测试（19 项）
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # 校验发布 tarball 完整性
+npm test                                # 运行 tests/*.test.mjs 下全部单元测试（23 项）
 ```
 
 > **关于 `verify.mjs` 宿主清单：** `verify.mjs` 依赖从本地已安装的 DeepSeek Harness `app.asar` 提取的 `../research/shipped-class-map.json`（兼容 DSH `0.3.0+` 的 Rolldown 样式映射）以及可选第三方插件清单。安装或升级 DSH 后请执行：

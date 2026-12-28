@@ -140,8 +140,7 @@ html[data-lg-input='keyboard'] .lg-picker-trigger:focus-visible {
   border: none;
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-3);
-  background-image: linear-gradient(145deg, var(--lg-edge-top), transparent 46%);
-  background-blend-mode: soft-light;
+  background-image: var(--lg-glass-sheen);
   -webkit-backdrop-filter: var(--lg-blur-popover);
   backdrop-filter: var(--lg-blur-popover);
   box-shadow:
@@ -208,8 +207,10 @@ html[data-lg-input='keyboard'] .lg-picker-trigger:focus-visible {
   border: none;
   /* Concentric with the card: 18px rim − 9px row padding = 9px. */
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  background-color: var(--lg-control-bg);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-inset);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -223,6 +224,7 @@ html[data-lg-input='keyboard'] .lg-picker-trigger:focus-visible {
 html[data-lg-input='keyboard'] .lg-picker-search input:focus-visible {
   box-shadow:
     inset 0 0 0 0.5px var(--lg-hairline-strong),
+    var(--lg-shadow-inset),
     0 0 0 2px var(--lg-accent-ring);
 }
 
@@ -239,7 +241,7 @@ html[data-lg-input='keyboard'] .lg-picker-search input:focus-visible {
   height: 22px;
   padding: 0 7px;
   border-radius: var(--lg-r-pill);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
@@ -333,7 +335,9 @@ html[data-lg-input='keyboard'] .lg-picker-search input:focus-visible {
   padding: 2px;
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-inset);
 }
 
 /* ONE thumb, translated by whole segments (the inline style sets its width and
@@ -347,10 +351,12 @@ html[data-lg-input='keyboard'] .lg-picker-search input:focus-visible {
   left: 2px;
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-surface-raised);
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    var(--lg-shadow-1);
+  box-shadow: var(--lg-shadow-tab-active);
   transition: transform 240ms var(--lg-ease-settle);
+}
+
+body[data-ds-dark-theme] .lg-picker-seg-thumb {
+  background-color: var(--dsw-alias-bg-layer-3);
 }
 
 .lg-picker-seg-item {
@@ -899,6 +905,7 @@ html[data-lg-input='keyboard'] .lg-picker-option:focus-visible,
   .lg-picker-card,
   .lg-picker-heading {
     background-color: var(--lg-surface-raised);
+    background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

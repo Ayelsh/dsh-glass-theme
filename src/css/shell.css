@@ -72,7 +72,9 @@
   border-radius: var(--lg-r-xl);
   background-color: var(--lg-surface);
   background-image: var(--lg-surface-light-1), var(--lg-surface-light-2);
-  box-shadow: var(--lg-shadow-1);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    var(--lg-shadow-1);
   overflow: hidden;
 }
 
@@ -178,7 +180,7 @@
 
 /* ---- Responsive & mobile drawer chrome (DSH 0.3.0) -------------------- */
 .mP3x-q_frame[data-sidebar-drawer] .mP3x-q_drawerMask {
-  background: rgba(11, 14, 22, 0.24);
+  background: var(--lg-scrim-soft);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -193,8 +195,14 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  [data-windows-titlebar] .mP3x-q_frame::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--lg-glass-solid) !important;
+  }
+
   .mP3x-q_frame[data-sidebar-drawer] .mP3x-q_drawerMask {
-    background: rgba(11, 14, 22, 0.38);
+    background: var(--lg-scrim-strong);
   }
 }
 

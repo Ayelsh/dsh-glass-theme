@@ -18,7 +18,7 @@ Every host class selector and attribute hook authored in the skin stylesheets SH
 - **THEN** the active sidebar entry displays the filled selection plate, overlays and toasts render with Liquid Glass materials without opaque backing plates, and user bubbles, code blocks, pills, reference chips, and tables receive the skin's styling
 
 ### Requirement: Skin preserves host user font preferences and defines current DSH theme tokens
-The skin's token layer SHALL preserve user-configured host font family and font size overrides (`--dsh-font-family-text`, `--dsh-font-family-code`, `--dsh-font-family-terminal`, `--dsh-content-font-size`, `--dsh-code-font-size`), SHALL define current DSH 0.3.0+ semantic tokens in both light and dark modes, and SHALL prune tokens removed from DSH 0.3.0+.
+The skin's token layer SHALL preserve user-configured host font family and font size overrides (`--dsh-font-family-text`, `--dsh-font-family-code`, `--dsh-font-family-terminal`, `--dsh-content-font-size`, `--dsh-code-font-size`), SHALL define current DSH 0.3.0+ semantic tokens in both light and dark modes (including macOS `darwin` platform dark-theme specificity), and SHALL prune tokens removed from DSH 0.3.0+.
 
 #### Scenario: User changes text or code font family in DSH Settings
 - **WHEN** the user configures a custom text or code font family in DSH's native appearance/font settings while the skin is active
@@ -31,6 +31,10 @@ The skin's token layer SHALL preserve user-configured host font family and font 
 #### Scenario: Native DSH sidebar glass and split typography tokens resolve
 - **WHEN** a DSH 0.3.0+ component references `--dsw-alias-appearance-selected-border`, `--dsw-alias-appearance-selected-fill`, `--dsw-alias-bg-presentation-stage`, `--dsw-specific-sidebar-glass-*`, or split `--dsw-font-*-font-*` tokens in light or dark mode
 - **THEN** each referenced token resolves to a valid skin-coherent value
+
+#### Scenario: macOS Dark Mode platform selectors do not override skin menu or sidebar tokens
+- **WHEN** the host runs with `html[data-platform="darwin"]` and `body[data-ds-dark-theme]` active simultaneously
+- **THEN** `--dsw-specific-menu`, `--dsw-specific-sidebar-glass-fill`, `--dsw-specific-sidebar-glass-hover`, `--dsw-specific-sidebar-glass-collapsed-fill`, and `--dsw-specific-sidebar-glass-collapsed-hover` resolve to the skin's Dark Mode tokens rather than being overridden by higher-specificity host darwin declarations
 
 ### Requirement: Model picker preserves host model-options slot extensions
 Because the skin's model picker replaces the host model trigger in `conversation.input.model`, the picker SHALL render the host's `conversation.input.model.options` slot with `{ locked, dismiss, reportFailure, openPane }` and SHALL render host-registered keyed `conversation.input.model.pane` detail views in place so native extensions — including DSH 0.3.0+'s `TeamModeToggle` and `TeamModePane` — remain discoverable and operable.

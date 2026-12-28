@@ -97,19 +97,40 @@
 }
 
 /* ---- View tabs (conversation / trajectory) -----------------------------
-   A segmented control: the track is a sunken capsule, the active segment is a
-   lit plate. This is the shipped "tabs" row, restyled as one control. */
+   A compact Apple segmented control: the track shrink-wraps its tab items as a
+   sunken capsule, the active segment is a lit raised plate, and the host's
+   negative hit-area margins and bottom underline are neutralized. */
 .an3WzG_tabs {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0.5px 0 var(--lg-edge-bottom);
+  background-color: var(--lg-control-bg);
+  box-shadow:
+    var(--lg-shadow-inset),
+    inset 0 0 0 0.5px var(--lg-hairline);
+}
+
+@media (max-width: 767px) {
+  html:not([data-platform]) .an3WzG_tabs {
+    padding-left: 3px;
+  }
+}
+
+.an3WzG_viewTabs {
+  gap: 2px;
+  min-height: 0;
+  align-items: center;
 }
 
 .an3WzG_tab {
-  border-radius: calc(var(--lg-r-md) - 2px);
+  margin: 0;
+  min-height: 28px;
+  border-radius: calc(var(--lg-r-md) - 3px);
   padding: 4px 12px;
   font-size: 13px;
   font-weight: 500;
@@ -120,6 +141,12 @@
     box-shadow var(--lg-t-base) var(--lg-ease-out);
 }
 
+.an3WzG_tab::after,
+.an3WzG_tab.an3WzG_tabActive::after {
+  display: none;
+  content: none;
+}
+
 .an3WzG_tab:hover {
   color: var(--dsw-alias-label-primary);
 }
@@ -128,9 +155,18 @@
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    0 1px 2px rgba(16, 22, 40, 0.07);
+  box-shadow: var(--lg-shadow-tab-active);
+}
+
+body[data-ds-dark-theme] .an3WzG_tab.an3WzG_tabActive {
+  background-color: var(--dsw-alias-bg-layer-3);
+}
+
+.an3WzG_viewsMore {
+  margin-top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--lg-r-md) - 3px);
 }
 
 /* ---- Scroll body ------------------------------------------------------- */
@@ -158,10 +194,18 @@
   border-end-end-radius: var(--lg-r-xs);
   padding: 10px 15px;
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     0 0 0 0.5px var(--lg-hairline);
   letter-spacing: -0.003em;
   line-height: 1.58;
+}
+
+body[data-ds-dark-theme] ._0b_jRq_bubble {
+  background-color: color-mix(in srgb, var(--lg-accent) 9%, var(--lg-surface-raised));
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    0 0 0 0.5px color-mix(in srgb, var(--lg-accent) 18%, var(--lg-hairline)),
+    var(--lg-shadow-card);
 }
 
 .LOmM4q_userRow {
@@ -297,7 +341,7 @@
   border-radius: var(--lg-r-md);
   background-color: var(--dsw-alias-markdown-code-block);
   box-shadow:
-    inset 0 1px 2px rgba(16, 22, 40, 0.05),
+    var(--lg-shadow-inset),
     0 0 0 0.5px var(--lg-hairline);
   margin-block: 4px 8px;
 }
@@ -472,12 +516,7 @@
   padding: 3px;
   border-radius: var(--lg-r-pill);
   background-color: var(--lg-glass-3);
-  background-image: linear-gradient(
-    145deg,
-    var(--lg-edge-top),
-    transparent 48%
-  );
-  background-blend-mode: soft-light;
+  background-image: var(--lg-glass-sheen);
   backdrop-filter: var(--lg-blur-popover);
   -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
@@ -586,12 +625,7 @@ html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   --turn-preview-height: 114px;
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-2);
-  background-image: linear-gradient(
-    145deg,
-    var(--lg-edge-top),
-    transparent 52%
-  );
-  background-blend-mode: soft-light;
+  background-image: var(--lg-glass-sheen);
   backdrop-filter: var(--lg-blur-popover);
   -webkit-backdrop-filter: var(--lg-blur-popover);
   box-shadow:
@@ -688,7 +722,7 @@ html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow:
-    inset 0 1px 2px rgba(16, 22, 40, 0.05),
+    var(--lg-shadow-inset),
     inset 0 0 0 0.5px var(--lg-hairline);
   font-family: var(--dsw-font-mono);
 }
@@ -698,7 +732,7 @@ html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-tint);
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
@@ -736,7 +770,7 @@ html[data-lg-input='keyboard'] .SNx2jG_mark:focus-visible::before {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-sunken);
   box-shadow:
-    inset 0 1px 2px rgba(16, 22, 40, 0.05),
+    var(--lg-shadow-inset),
     inset 0 0 0 0.5px var(--lg-hairline);
   font-family: var(--dsw-font-mono);
 }

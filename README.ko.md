@@ -44,8 +44,8 @@
 
 - **DSH `0.3.0-rc.1+` 토큰 및 표면 전면 대응 (`src/css/tokens.css`)**: `body` 및 `body[data-ds-dark-theme]`에 `--dsw-*` 시맨틱 토큰, 팔레트, 사이드바 글래스(`--dsw-specific-sidebar-glass-*`), 분리된 타이포그래피 토큰을 재정의하면서도 호스트의 사용자 글꼴 및 크기 설정(`--dsh-font-family-text`, `--dsh-font-family-code`, `--dsh-font-family-terminal`, `--dsh-content-font-size`, `--dsh-code-font-size`)을 그대로 보존합니다.
 - **16개 시트 계층 구조 및 병합 지연 마운트**:
-  - **11개 코어 시트**(`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`)를 단일 압축 파일인 `dsh-glass-theme/core.css`(`143.8 KB`)로 묶어 시작 시 마운트합니다.
-  - **5개 지연 선택 시트**(`settings-section.css` `11.7 KB`, `settings.css` `11.2 KB`, `pages.css` `19.1 KB`, `workspace.css` `51.6 KB`, `experimental.css` `5.6 KB`)는 병합 디바운스된 `slotObserver`를 통해 해당 뷰가 마운트되기 직전에 지연 주입됩니다(스트리밍 중 `O(1)` 빠른 경로 유지).
+  - **11개 코어 시트**(`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`)를 단일 압축 파일인 `dsh-glass-theme/core.css`(`149.9 KB`)로 묶어 시작 시 마운트합니다.
+  - **5개 지연 선택 시트**(`settings-section.css` `11.7 KB`, `settings.css` `11.6 KB`, `pages.css` `19.6 KB`, `workspace.css` `52.3 KB`, `experimental.css` `5.6 KB`)는 병합 디바운스된 `slotObserver`를 통해 해당 뷰가 마운트되기 직전에 지연 주입됩니다(스트리밍 중 `O(1)` 빠른 경로 유지).
   - DSH `0.3.0`에서 분리된 CSS 모듈 프리미티브(`dsh-client-ui-primitives`, `dsh-client-ui-dockkit`), `dsh-client-ui-session-panel`, `dsh-client-ui-plugin-manager`, `dsh-client-ui-connectors`, `dsh-client-ui-connector-account`, `dsh-client-remote-connection`, `dsh-client-ui-exec-host`, `dsh-client-ui-read-aloud`, `dsh-message-quotes`, `dsh-session-auto-resume`, `dsh-deepseek-chat-import`, 모바일 사이드바 드로어(`[data-sidebar-drawer]`), 그리고 10개 `0.3.0-rc.1` 실험적 UI 패키지(`dsh-cua`, `dsh-app-cast`, `dsh-client-ui-office-frame-forwarding`, `dsh-client-ui-slot-inspector`, `dsh-experimental-client-ui-forge`, `dsh-experimental-client-ui-stats`, `dsh-experimental-client-ui-voice-input`, `dsh-experimental-client-ui-cot-translation`, `dsh-experimental-liveshare`, `dsh-experimental-session-inspector`)의 외곽 글래스 셸을 모두 지원합니다.
 - **커스텀 모델 피커 & 네이티브 슬롯 패스스루 (`src/picker.js`, `src/catalog.js`)**:
   - `conversation.input.model`의 호스트 트리거를 대체하여 공급자별 그룹, 한 줄 설명, 다국어 `model.badge` 태그, 리셀러 배율 배지(`· xN.NN`), 그리고 **선택된 모델**의 공급자에 따라 `O(days)` 경계 연산으로 실시간 계산되는 피크/오프피크 상태 칩(DeepSeek: 평일 베이징 시간 09:00–12:00 및 14:00–18:00, 2026년 중국 공휴일 제외 ≈2×; Zhipu: 평일 14:00–18:00 ≈2×; 시간표가 없는 공급자는 미표시)을 렌더링합니다.
@@ -112,7 +112,7 @@ src/stats.js              반응형 통합 컨텍스트·사용량 패널 (Resiz
 src/settings-section.js   Liquid Glass 설정 페이지 및 즉시 저장 모델 드릴다운
 src/workspace.js          工作空间 워크벤치 (TAPD + WeCom CLI 통합)
 src/host/                 7개 비동기 ESM 호스트 모듈 (DSH_HOME 경로, 보안 /ws/* CLI 실행기 및 프록시)
-lib/client.js             압축 빌드 번들 (464.7 KB: 143.8 KB core.css + 지연 5개 시트 + 런타임)
+lib/client.js             압축 빌드 번들 (472.3 KB: 149.9 KB core.css + 지연 5개 시트 + 런타임)
 lib/host/                 src/host/ 배포 사본 (7개 ESM 모듈)
 locale/                   매니페스트 메타데이터 다국어 (en.json, zh.json)
 icon.svg                  package.json에서 참조하는 플러그인 벡터 아이콘
@@ -138,8 +138,8 @@ node tools/ws-render.mjs                # 워크스페이스 컴포넌트 렌더
 node tools/ws-rich-check.mjs            # 상세 패널 리치 HTML 새니타이저, 마크다운 및 이미지 프록시 검증
 node tools/picker-feedback-check.mjs    # 피커 수명 주기, 사고 강도, 검색, 페인/옵션 슬롯 27개 항목 검증
 node tools/interaction-check.mjs        # 헤드리스 Chrome 검증: 레이어 스택, 모달 Tab 트랩, Escape, 반응형 (22개)
-node tools/ws-package-check.mjs dsh-glass-theme-0.6.0.tgz  # 패키징된 tarball 무결성 검증
-npm test                                # tests/*.test.mjs 전체 단위 테스트 실행 (19개 테스트)
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # 패키징된 tarball 무결성 검증
+npm test                                # tests/*.test.mjs 전체 단위 테스트 실행 (23개 테스트)
 ```
 
 > **`verify.mjs` 인벤토리 안내:** `verify.mjs`는 설치된 DeepSeek Harness `app.asar`(DSH `0.3.0+` Rolldown 스타일시트 맵 포함)와 선택적 서드파티 플러그인에서 추출한 `../research/shipped-class-map.json`을 기준으로 검증합니다. DSH 설치 또는 업그레이드 후 아래 명령으로 재생성하세요:

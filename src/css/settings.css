@@ -107,9 +107,11 @@
   background-color: var(--lg-surface-raised);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
-  box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
-    0 1px 2px rgba(16, 22, 40, 0.07);
+  box-shadow: var(--lg-shadow-tab-active);
+}
+
+body[data-ds-dark-theme] .V7pFBG_pageTabList > *[data-active='true'] {
+  background-color: var(--dsw-alias-bg-layer-3);
 }
 
 /* ---- Grouped card lists ----------------------------------------------
@@ -119,8 +121,9 @@
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
   box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline),
-    0 1px 2px rgba(16, 22, 40, 0.04);
+    var(--lg-shadow-card);
   overflow: hidden;
   margin-bottom: 18px;
   /* Concentric radius: 18px outer radius - 6px padding = 12px row radius */
@@ -206,7 +209,7 @@
   border-radius: var(--lg-r-md);
   border: 0.5px solid var(--lg-hairline);
   background-color: var(--lg-glass-tint);
-  box-shadow: inset 0 0.5px 0 var(--lg-edge-top);
+  box-shadow: inset 0 0.5px 0 var(--lg-card-edge-top);
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -265,7 +268,7 @@
   border: none;
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
-    0 1px 2px rgba(16, 22, 40, 0.16);
+    var(--lg-shadow-control);
   font-weight: 600;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
@@ -313,7 +316,7 @@
 .V7pFBG_infoButton:hover {
   background-color: var(--dsw-alias-button-floating-hover);
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     0 0 0 0.5px var(--lg-hairline);
 }
 
@@ -335,7 +338,10 @@
 .V7pFBG_wizard {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-card);
 }
 
 .V7pFBG_wizardTitle {
@@ -352,8 +358,10 @@
 .V7pFBG_installField,
 .V7pFBG_registryCustomField {
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
-  box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.05);
+  background-color: var(--lg-control-bg);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-inset);
   border: none;
   transition: box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
@@ -361,7 +369,7 @@
 .V7pFBG_installField:focus-within,
 .V7pFBG_registryCustomField:focus-within {
   box-shadow:
-    inset 0 1px 2px rgba(16, 22, 40, 0.05),
+    var(--lg-shadow-inset),
     0 0 0 3px var(--lg-accent-ring);
 }
 
@@ -425,7 +433,10 @@
 .m2i3Fa_card {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-card);
   transition:
     box-shadow var(--lg-t-base) var(--lg-ease-out),
     transform var(--lg-t-base) var(--lg-ease-out);
@@ -434,8 +445,9 @@
 .m2i3Fa_card:hover {
   transform: translateY(-1px);
   box-shadow:
-    inset 0 0 0 0.5px var(--lg-hairline),
-    0 6px 18px -6px rgba(16, 22, 40, 0.16);
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline-strong),
+    var(--lg-shadow-control-hover);
 }
 
 .m2i3Fa_marketName {
@@ -484,7 +496,7 @@
 
 ._1jfq5W_selector {
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
@@ -501,7 +513,7 @@
 ._6S0qQW_selector {
   border: none;
   border-radius: var(--lg-r-md);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   transition: background-color var(--lg-t-fast) var(--lg-ease-out);
 }
@@ -513,7 +525,10 @@
 ._6S0qQW_panel {
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-card);
 }
 
 ._6S0qQW_panel > * + ._6S0qQW_panelField {
@@ -528,7 +543,10 @@
 .GZFzRG_section {
   border-radius: var(--lg-r-md);
   background-color: var(--lg-surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
+  box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
+    inset 0 0 0 0.5px var(--lg-hairline),
+    var(--lg-shadow-card);
 }
 
 .GZFzRG_heading,

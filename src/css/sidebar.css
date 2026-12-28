@@ -97,20 +97,22 @@
   background-color: var(--dsw-alias-button-elevated-fill);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
-    0 1px 2px rgba(16, 22, 40, 0.06);
+    var(--lg-shadow-control);
   font-weight: 600;
   letter-spacing: -0.004em;
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
+    border-color var(--lg-t-fast) var(--lg-ease-out),
     box-shadow var(--lg-t-fast) var(--lg-ease-out),
     transform var(--lg-t-fast) var(--lg-ease-out);
 }
 
 .wtg9ga_newSession:hover {
   background-color: var(--dsw-alias-button-floating-hover);
+  border-color: var(--lg-hairline-strong);
   box-shadow:
     inset 0 0.5px 0 var(--lg-edge-top),
-    0 2px 6px rgba(16, 22, 40, 0.09);
+    var(--lg-shadow-control-hover);
 }
 
 .wtg9ga_newSession:active {
@@ -118,9 +120,18 @@
   box-shadow: inset 0 0.5px 0 var(--lg-edge-bottom);
 }
 
+body[data-ds-dark-theme] .wtg9ga_newSession {
+  border-color: var(--lg-hairline-strong);
+}
+
 .wtg9ga_newSessionShortcut {
   font-variant-numeric: tabular-nums;
   opacity: 0.55;
+}
+
+body[data-ds-dark-theme] .wtg9ga_newSessionShortcut {
+  opacity: 1;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* ---- Panel rail (the top-level destinations) ---------------------------
@@ -155,9 +166,17 @@
 .wtg9ga_panelEntryActive {
   background-color: var(--lg-selection-fill);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 40%, transparent);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
+    var(--lg-shadow-control),
+    0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 32%, transparent);
   color: var(--lg-selection-label);
+}
+
+body[data-ds-dark-theme] .wtg9ga_panelEntryActive {
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    var(--lg-shadow-control);
 }
 
 .wtg9ga_panelEntryActive .wtg9ga_panelRow {
@@ -286,8 +305,16 @@
 .wnFoaW_sessionRow.wnFoaW_selected {
   background-color: var(--lg-selection-fill);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 40%, transparent);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
+    var(--lg-shadow-control),
+    0 1px 2px color-mix(in srgb, var(--lg-selection-fill) 32%, transparent);
+}
+
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected {
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    var(--lg-shadow-control);
 }
 
 .wnFoaW_sessionRow.wnFoaW_selected:hover {
@@ -305,6 +332,18 @@
 .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_meta,
 .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_slot {
   color: color-mix(in srgb, var(--lg-selection-label) 74%, transparent);
+}
+
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_time,
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_meta,
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_slot {
+  color: color-mix(in srgb, var(--lg-selection-label) 94%, transparent);
+}
+
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected:hover .wnFoaW_time,
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected:hover .wnFoaW_meta,
+body[data-ds-dark-theme] .wnFoaW_sessionRow.wnFoaW_selected:hover .wnFoaW_slot {
+  color: var(--lg-selection-label);
 }
 
 .wnFoaW_sessionRow.wnFoaW_selected .wnFoaW_dot {
@@ -382,19 +421,44 @@
   border-radius: var(--lg-r-md);
 }
 
-.GAkraW_searchInput {
-  background-color: var(--lg-glass-tint);
-  border: 0.5px solid var(--lg-hairline);
-  box-shadow: inset 0 1px 2px rgba(16, 22, 40, 0.04);
+.GAkraW_search.GAkraW_searchExpanded {
+  background-color: var(--lg-control-bg);
+  border-color: var(--lg-hairline);
+  box-shadow: var(--lg-shadow-inset);
   transition:
     background-color var(--lg-t-fast) var(--lg-ease-out),
+    border-color var(--lg-t-fast) var(--lg-ease-out),
+    box-shadow var(--lg-t-fast) var(--lg-ease-out);
+}
+
+.GAkraW_search.GAkraW_searchExpanded:focus-within {
+  background-color: var(--dsw-alias-bg-layer-1);
+  border-color: color-mix(in srgb, var(--lg-accent) 45%, var(--lg-hairline));
+  box-shadow: 0 0 0 3px var(--lg-accent-ring);
+}
+
+.GAkraW_searchInput {
+  background-color: var(--lg-control-bg);
+  border: 0.5px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-inset);
+  transition:
+    background-color var(--lg-t-fast) var(--lg-ease-out),
+    border-color var(--lg-t-fast) var(--lg-ease-out),
     box-shadow var(--lg-t-fast) var(--lg-ease-out);
 }
 
 .GAkraW_searchInput:focus,
 .GAkraW_searchInput:focus-within {
   background-color: var(--dsw-alias-bg-layer-1);
+  border-color: color-mix(in srgb, var(--lg-accent) 45%, var(--lg-hairline));
   box-shadow: 0 0 0 3px var(--lg-accent-ring);
+}
+
+.GAkraW_searchExpanded .GAkraW_searchInput,
+.GAkraW_searchExpanded .GAkraW_searchInput:focus {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .wnFoaW_searchResultRow {

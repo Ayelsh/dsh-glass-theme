@@ -44,8 +44,8 @@ Nothing in the shipped DeepSeek Harness binary is patched. `dsh-glass-theme` loa
 
 - **Full DSH `0.3.0-rc.1+` Token & Surface Adaptation (`src/css/tokens.css`)**: Re-keys `--dsw-*` semantic, palette, sidebar-glass (`--dsw-specific-sidebar-glass-*`), and split typography tokens on `body` and `body[data-ds-dark-theme]` while preserving host user font-family and font-size overrides (`--dsh-font-family-text`, `--dsh-font-family-code`, `--dsh-font-family-terminal`, `--dsh-content-font-size`, `--dsh-code-font-size`).
 - **16-Sheet Layered Architecture with Coalesced Lazy Mounting**:
-  - **11 core sheets** (`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`) compiled into one minified `dsh-glass-theme/core.css` (`143.8 KB`) on startup.
-  - **5 lazy optional sheets** (`settings-section.css` `11.7 KB`, `settings.css` `11.2 KB`, `pages.css` `19.1 KB`, `workspace.css` `51.6 KB`, `experimental.css` `5.6 KB`) injected right before their views mount via coalesced `slotObserver` detection (`O(1)` fast path during streaming).
+  - **11 core sheets** (`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`) compiled into one minified `dsh-glass-theme/core.css` (`149.9 KB`) on startup.
+  - **5 lazy optional sheets** (`settings-section.css` `11.7 KB`, `settings.css` `11.6 KB`, `pages.css` `19.6 KB`, `workspace.css` `52.3 KB`, `experimental.css` `5.6 KB`) injected right before their views mount via coalesced `slotObserver` detection (`O(1)` fast path during streaming).
   - Covers DSH `0.3.0` extracted CSS-module primitives (`dsh-client-ui-primitives`, `dsh-client-ui-dockkit`), `dsh-client-ui-session-panel`, `dsh-client-ui-plugin-manager`, `dsh-client-ui-connectors`, `dsh-client-ui-connector-account`, `dsh-client-remote-connection`, `dsh-client-ui-exec-host`, `dsh-client-ui-read-aloud`, `dsh-message-quotes`, `dsh-session-auto-resume`, `dsh-deepseek-chat-import`, mobile sidebar drawers (`[data-sidebar-drawer]`), and outer shells for all 10 `0.3.0-rc.1` experimental UI packages (`dsh-cua`, `dsh-app-cast`, `dsh-client-ui-office-frame-forwarding`, `dsh-client-ui-slot-inspector`, `dsh-experimental-client-ui-forge`, `dsh-experimental-client-ui-stats`, `dsh-experimental-client-ui-voice-input`, `dsh-experimental-client-ui-cot-translation`, `dsh-experimental-liveshare`, `dsh-experimental-session-inspector`).
 - **Custom Model Picker & Native Slot Passthrough (`src/picker.js`, `src/catalog.js`)**:
   - Replaces the composer trigger in `conversation.input.model` while rendering grouped providers, one-line descriptions, localized `model.badge` pills, reseller price ratios (`· xN.NN`), and a live peak/off-peak chip computed with `O(days)` boundary arithmetic for the **selected** model's provider (DeepSeek: weekdays 09:00–12:00 & 14:00–18:00 Beijing Time excluding 2026 Chinese public holidays, ≈2×; Zhipu: weekdays 14:00–18:00, ≈2×; providers without a published schedule show no chip).
@@ -113,7 +113,7 @@ src/stats.js              Reactive merged context & usage panel (ResizeObserver 
 src/settings-section.js   Liquid Glass settings page & immediate-apply model drill-down
 src/workspace.js          工作空间 workbench page (TAPD + WeCom CLI integration)
 src/host/                 7 async ESM host modules (DSH_HOME paths, fenced /ws/* CLI executor & proxy)
-lib/client.js             Minified browser bundle (464.7 KB: 143.8 KB core.css + 5 lazy sheets + runtime)
+lib/client.js             Minified browser bundle (472.3 KB: 149.9 KB core.css + 5 lazy sheets + runtime)
 lib/host/                 Shipped copy of src/host/ (7 ESM modules)
 locale/                   Manifest metadata translations (en.json, zh.json)
 icon.svg                  Liquid Glass plugin icon referenced by package.json
@@ -139,8 +139,8 @@ node tools/ws-render.mjs                # Workspace component render & CLI 1.0 a
 node tools/ws-rich-check.mjs            # Workspace rich HTML sanitizer, markdown, and image proxy checks
 node tools/picker-feedback-check.mjs    # 27 picker lifecycle, effort, search, pane & slot-options checks
 node tools/interaction-check.mjs        # 22 headless Chrome checks: layers, modal Tab trap, Escape, responsive UI
-node tools/ws-package-check.mjs dsh-glass-theme-0.6.0.tgz  # Verify packed tarball workbench integrity
-npm test                                # Run all tests under tests/*.test.mjs (19 tests)
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # Verify packed tarball workbench integrity
+npm test                                # Run all tests under tests/*.test.mjs (23 tests)
 ```
 
 > **Note on `verify.mjs` inventories:** `verify.mjs` resolves every selector against `../research/shipped-class-map.json` extracted from your installed DeepSeek Harness `app.asar` (including Rolldown stylesheet maps in DSH `0.3.0+`) and optional third-party plugin inventories. Regenerate them after installing or upgrading DSH:

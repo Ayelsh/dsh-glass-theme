@@ -44,8 +44,8 @@ DeepSeek Harness 本体のバイナリには一切パッチを当てません。
 
 - **DSH `0.3.0-rc.1+` トークン＆サーフェス完全対応（`src/css/tokens.css`）**：`body` および `body[data-ds-dark-theme]` 上で `--dsw-*` セマンティックトークン、カラーパレット、サイドバーガラス（`--dsw-specific-sidebar-glass-*`）、分割タイポグラフィトークンを再定義し、ホスト設定のフォントファミリー・サイズ（`--dsh-font-family-text`、`--dsh-font-family-code`、`--dsh-font-family-terminal`、`--dsh-content-font-size`、`--dsh-code-font-size`）を維持します。
 - **16 シートの階層構造と統合遅延マウント**：
-  - **11 のコアシート**（`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`）を単一の圧縮済み `dsh-glass-theme/core.css`（`143.8 KB`）として起動時にマウントします。
-  - **5 つの遅延オプションシート**（`settings-section.css` `11.7 KB`, `settings.css` `11.2 KB`, `pages.css` `19.1 KB`, `workspace.css` `51.6 KB`, `experimental.css` `5.6 KB`）は、`slotObserver` による統合検知を通じて該当ビューのマウント直前に注入されます（ストリーミング中は `O(1)` でスキップ）。
+  - **11 のコアシート**（`tokens`, `base`, `shell`, `sidebar`, `conversation`, `composer`, `overlays`, `picker`, `stats`, `widgets`, `motion`）を単一の圧縮済み `dsh-glass-theme/core.css`（`149.9 KB`）として起動時にマウントします。
+  - **5 つの遅延オプションシート**（`settings-section.css` `11.7 KB`, `settings.css` `11.6 KB`, `pages.css` `19.6 KB`, `workspace.css` `52.3 KB`, `experimental.css` `5.6 KB`）は、`slotObserver` による統合検知を通じて該当ビューのマウント直前に注入されます（ストリーミング中は `O(1)` でスキップ）。
   - DSH `0.3.0` の CSS モジュールプリミティブ（`dsh-client-ui-primitives`, `dsh-client-ui-dockkit`）、`dsh-client-ui-session-panel`、`dsh-client-ui-plugin-manager`、`dsh-client-ui-connectors`、`dsh-client-ui-connector-account`、`dsh-client-remote-connection`、`dsh-client-ui-exec-host`、`dsh-client-ui-read-aloud`、`dsh-message-quotes`、`dsh-session-auto-resume`、`dsh-deepseek-chat-import`、モバイルドロワー（`[data-sidebar-drawer]`）、および 10 種の `0.3.0-rc.1` 実験的 UI パッケージ（`dsh-cua`, `dsh-app-cast`, `dsh-client-ui-office-frame-forwarding`, `dsh-client-ui-slot-inspector`, `dsh-experimental-client-ui-forge`, `dsh-experimental-client-ui-stats`, `dsh-experimental-client-ui-voice-input`, `dsh-experimental-client-ui-cot-translation`, `dsh-experimental-liveshare`, `dsh-experimental-session-inspector`）の外枠・モーダルに対応します。
 - **カスタムモデルピッカー＆ネイティブスロット透過（`src/picker.js`, `src/catalog.js`）**：
   - `conversation.input.model` のホストトリガーを置き換え、プロバイダー別グループ、1行説明、ローカライズ対応の `model.badge`、リセラー倍率バッジ（`· xN.NN`）、および**選択中モデル**のプロバイダーに応じたリアルタイムのピーク／オフピークチップ（`O(days)` 境界計算：DeepSeek は平日北京時間 9:00–12:00・14:00–18:00［2026年祝日除外］≈2×、Zhipu は平日 14:00–18:00 ≈2×、スケジュール未定義のプロバイダーは非表示）を表示します。
@@ -112,7 +112,7 @@ src/stats.js              リアクティブ統合使用量パネル（ResizeObs
 src/settings-section.js   Liquid Glass 設定ページ＆即時反映モデルドリルダウン
 src/workspace.js          工作空间ワークベンチ（TAPD + WeCom CLI 連携）
 src/host/                 7 本の非同期 ESM ホストモジュール（DSH_HOME パス、/ws/* CLI 実行・プロキシ）
-lib/client.js             圧縮済みクライアントバンドル（464.7 KB：143.8 KB core.css + 遅延 5 シート + ランタイム）
+lib/client.js             圧縮済みクライアントバンドル（472.3 KB：149.9 KB core.css + 遅延 5 シート + ランタイム）
 lib/host/                 src/host/ の配布用コピー（7 ESM モジュール）
 locale/                   マニフェスト用メタデータ翻訳（en.json, zh.json）
 icon.svg                  package.json で参照されるプラグインベクターアイコン
@@ -138,8 +138,8 @@ node tools/ws-render.mjs                # ワークスペース描画および C
 node tools/ws-rich-check.mjs            # 詳細パネルの HTML サニタイズ、Markdown、画像プロキシ検証
 node tools/picker-feedback-check.mjs    # ピッカーのフィードバック、推論強度、検索、ペイン・オプション検証（27 項目）
 node tools/interaction-check.mjs        # ヘッドレス Chrome 検証：レイヤー制御、Tab トラップ、Escape、レスポンシブ（22 項目）
-node tools/ws-package-check.mjs dsh-glass-theme-0.6.0.tgz  # パッケージ済み tarball のワークベンチ検証
-npm test                                # tests/*.test.mjs の全テストを実行（19 テスト）
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # パッケージ済み tarball のワークベンチ検証
+npm test                                # tests/*.test.mjs の全テストを実行（23 テスト）
 ```
 
 > **`verify.mjs` 用インベントリの再生成：** `verify.mjs` はインストール済み DeepSeek Harness の `app.asar`（DSH `0.3.0+` の Rolldown スタイルマップ対応）および外部プラグインから抽出した `../research/shipped-class-map.json` を参照します。DSH のインストール・更新後は次を実行してください：

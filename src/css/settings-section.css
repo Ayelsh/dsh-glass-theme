@@ -69,8 +69,9 @@
   border-radius: 14px;
   background-color: var(--lg-surface-raised);
   box-shadow:
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline),
-    0 1px 2px rgba(0, 0, 0, 0.04);
+    var(--lg-shadow-card);
   overflow: hidden;
 }
 
@@ -104,7 +105,7 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
@@ -138,7 +139,7 @@
   padding: 4px 10px;
   border: 0;
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   color: var(--dsw-alias-label-primary);
   font-family: var(--dsw-font-mono);
@@ -222,7 +223,7 @@ html[data-lg-input='keyboard'] .lg-settings-cmdInput:focus-visible {
   padding: 0;
   border: 0;
   border-radius: var(--lg-r-pill);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-track);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
   cursor: pointer;
   transition:
@@ -460,7 +461,7 @@ html[data-lg-input='keyboard'] .lg-settings-back:focus-visible {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--lg-r-sm);
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline);
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -550,7 +551,7 @@ html[data-lg-input='keyboard'] .lg-settings-check:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background-color: var(--lg-surface-sunken);
+  background-color: var(--lg-control-bg);
   box-shadow: inset 0 0 0 0.5px var(--lg-hairline-strong);
   color: transparent;
   font-size: 11px;

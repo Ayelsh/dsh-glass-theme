@@ -28,7 +28,7 @@
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-1);
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline);
 }
 
@@ -138,7 +138,7 @@
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-1);
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline);
   border: none;
 }
@@ -197,7 +197,7 @@
   border-radius: var(--lg-r-lg);
   background-color: var(--lg-glass-1);
   box-shadow:
-    inset 0 0.5px 0 var(--lg-edge-top),
+    inset 0 0.5px 0 var(--lg-card-edge-top),
     inset 0 0 0 0.5px var(--lg-hairline);
   border: none;
 }
