@@ -26,22 +26,19 @@
    (`AnXs9G_options { padding: 0 24px 24px }`), so the section repeats only the
    VERTICAL rhythm. Adding the same 24px again here would double the left inset
    while the right one stayed clipped — the asymmetry is the tell. */
-/* The plugin manager is a browsing page, not a settings page: its body is a
-   two-column grid of cards. At the settings measure (780px) each card was
-   ~350px inside a 1144px column, so the page read as a narrow ribbon floating
-   in empty space. A card grid earns width the way text does not. */
+/* The plugin manager is a browsing page, not a settings page: its root uses
+   CSS size containment (`container: plugin-page / size`) and full-bleed child
+   widths computed from `100cqw`, so constraining `.V7pFBG_page` with
+   `max-width` + `margin-inline: auto` collapses the entire page to ~padding
+   width in a flex column. Keep the root full-width and raise the inner content
+   measure via `--plugin-page-content-max` instead. */
 .V7pFBG_page {
   box-sizing: border-box;
-  max-width: 1000px;
-  margin-inline: auto;
-  /* The shipped page reserves 28px of top padding on its head instead of on
-     itself, so the page adds none — otherwise the title drops 20px for no
-     reason. */
-  padding: 0 clamp(24px, 3vw, 40px) 48px;
-}
-
-.V7pFBG_page > * {
-  max-width: 100%;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0 var(--plugin-page-inset);
+  --plugin-page-content-max: 1000px;
 }
 
 .AnXs9G_panel .RmVo8q_section {

@@ -462,6 +462,107 @@ describe('Dark Mode CSS integrity, token resolution, darwin precedence, and WCAG
     assert.equal(parseColor(res.winDark.wcoProbeBg).a, 0, `Windows titleBarOverlay probe must resolve to transparent rgba(0, 0, 0, 0) (got ${res.winDark.wcoProbeBg})`)
   })
 
+  it('PluginManager .V7pFBG_page stays full-width under CSS size containment and never clips .V7pFBG_myWorkspace', async () => {
+    const tokensCss = readFileSync(resolve(cssDir, 'tokens.css'), 'utf8')
+    const settingsCss = readFileSync(resolve(cssDir, 'settings.css'), 'utf8')
+
+    // Simulated shipped DSH 0.4.0 PluginManagerPage.module.css rules.
+    const hostPluginCss = `
+      html, body { margin: 0; height: 100%; }
+      .mP3x-q_mainPanel { display: flex; flex-direction: column; width: 1200px; height: 700px; }
+      .V7pFBG_page {
+        --plugin-page-inset: clamp(24px, 4vw, 48px);
+        --plugin-page-content-max: 960px;
+        box-sizing: border-box;
+        height: 100%;
+        padding: 0 var(--plugin-page-inset);
+        flex-direction: column;
+        align-items: center;
+        display: flex;
+        container: V7pFBG_plugin-page / size;
+      }
+      .V7pFBG_page > * { width: 100%; max-width: var(--plugin-page-content-max); flex: none; }
+      .V7pFBG_page > .V7pFBG_pageBody {
+        min-height: 0;
+        width: calc(100% + 2 * var(--plugin-page-inset));
+        max-width: none;
+        margin-inline: calc(-1 * var(--plugin-page-inset));
+        box-sizing: border-box;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden auto;
+      }
+      .V7pFBG_page > .V7pFBG_pageBody:has(> .V7pFBG_myWorkspace) {
+        --plugin-header-compact-height: 52px;
+        align-items: flex-start;
+        padding: 0;
+      }
+      .V7pFBG_pageBody > .V7pFBG_pageBar.V7pFBG_pageBarWorkspace {
+        width: calc(100cqw + 2 * var(--plugin-page-inset));
+        max-width: none;
+        margin-inline: 0;
+        height: 52px;
+      }
+      .V7pFBG_pageBody > .V7pFBG_myWorkspace {
+        width: calc(100cqw + 2 * var(--plugin-page-inset));
+        max-width: none;
+        display: grid;
+        grid-template-columns: 228px minmax(0, 1fr);
+      }
+    `
+
+    const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <style id="host-plugins">${hostPluginCss}</style>
+    <style id="skin-tokens">${tokensCss}</style>
+    <style id="skin-settings">${settingsCss}</style>
+  </head>
+  <body data-ds-dark-theme>
+    <div id="main" class="mP3x-q_mainPanel">
+      <div id="page" class="V7pFBG_page">
+        <div id="body" class="V7pFBG_pageBody">
+          <div id="bar" class="V7pFBG_pageBar V7pFBG_pageBarWorkspace"></div>
+          <div id="ws" class="V7pFBG_myWorkspace">
+            <div id="nav"></div>
+            <div id="content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`
+
+    const res = await withTestPage(html, async (page) => {
+      return await page.evaluate(`(() => {
+        const w = (id) => Math.round(document.getElementById(id).getBoundingClientRect().width);
+        const h = (id) => Math.round(document.getElementById(id).getBoundingClientRect().height);
+        return {
+          mainW: w('main'),
+          pageW: w('page'),
+          pageH: h('page'),
+          mainH: h('main'),
+          bodyW: w('body'),
+          barW: w('bar'),
+          wsW: w('ws'),
+          contentW: w('content'),
+          contentMax: getComputedStyle(document.getElementById('page')).getPropertyValue('--plugin-page-content-max').trim(),
+        };
+      })()`)
+    })
+
+    assert.equal(res.pageW, res.mainW, `.V7pFBG_page must span full panel width (got ${res.pageW} vs ${res.mainW})`)
+    assert.equal(res.pageH, res.mainH, `.V7pFBG_page must span full panel height without extra bottom padding (got ${res.pageH} vs ${res.mainH})`)
+    assert.equal(res.bodyW, res.mainW, `.V7pFBG_pageBody must span full panel width (got ${res.bodyW} vs ${res.mainW})`)
+    assert.equal(res.barW, res.mainW, `.V7pFBG_pageBarWorkspace must span full panel width (got ${res.barW} vs ${res.mainW})`)
+    assert.equal(res.wsW, res.mainW, `.V7pFBG_myWorkspace must span full panel width (got ${res.wsW} vs ${res.mainW})`)
+    assert.equal(res.contentW, res.mainW - 228, `detail column must fill remaining width (got ${res.contentW})`)
+    assert.equal(res.contentMax, '1000px', 'inner content max measure should remain 1000px')
+  })
+
   it('Dark Mode WCAG AA (>= 4.5:1) contrast, control separation, compact header tabs, dark webview, and straight attention bar', async () => {
     const files = getOrderedCssFiles()
     const combinedCss = files.map((f) => readFileSync(resolve(cssDir, f), 'utf8')).join('\n')

@@ -139,7 +139,7 @@ node tools/ws-render.mjs                # 工作空间组件渲染与 CLI 1.0 �
 node tools/ws-rich-check.mjs            # 详情面板富文本消毒、Markdown 解析与图片代理校验
 node tools/picker-feedback-check.mjs    # 27 项模型选择器生命周期、思考强度、搜索与扩展槽位检查
 node tools/interaction-check.mjs        # 22 项无头浏览器交互测试：浮层栈、Tab 限制、Escape 与响应式布局
-node tools/ws-package-check.mjs dsh-glass-theme-0.7.1.tgz  # 校验发布 tarball 完整性
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.2.tgz  # 校验发布 tarball 完整性
 npm test                                # 运行 tests/*.test.mjs 下全部单元测试（23 项）
 ```
 
