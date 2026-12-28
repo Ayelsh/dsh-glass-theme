@@ -37,6 +37,7 @@
 [class*='_sidebarCol'] {
   padding: var(--lg-gutter);
   min-width: 0;
+  background: transparent;
 }
 
 [class*='_rightbarCol'] {

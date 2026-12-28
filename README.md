@@ -139,7 +139,7 @@ node tools/ws-render.mjs                # Workspace component render & CLI 1.0 a
 node tools/ws-rich-check.mjs            # Workspace rich HTML sanitizer, markdown, and image proxy checks
 node tools/picker-feedback-check.mjs    # 27 picker lifecycle, effort, search, pane & slot-options checks
 node tools/interaction-check.mjs        # 22 headless Chrome checks: layers, modal Tab trap, Escape, responsive UI
-node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # Verify packed tarball workbench integrity
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.1.tgz  # Verify packed tarball workbench integrity
 npm test                                # Run all tests under tests/*.test.mjs (23 tests)
 ```
 

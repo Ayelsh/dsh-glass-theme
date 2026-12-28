@@ -359,6 +359,7 @@ html[data-platform='darwin'] body[data-ds-dark-theme] {
   --dsw-specific-input-major: rgba(255, 255, 255, 0.065);
   --dsw-specific-menu: rgba(24, 26, 34, 0.9);
   --dsw-specific-selector: rgba(255, 255, 255, 0.075);
+  --dsw-specific-sidebar-fill: transparent;
   --dsw-specific-sidebar-glass-fill: rgba(255, 255, 255, 0.09);
   --dsw-specific-sidebar-glass-hover: rgba(255, 255, 255, 0.14);
   --dsw-specific-sidebar-glass-collapsed-fill: var(--dsw-specific-sidebar-glass-fill);

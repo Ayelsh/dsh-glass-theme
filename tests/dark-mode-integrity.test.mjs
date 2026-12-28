@@ -406,6 +406,62 @@ describe('Dark Mode CSS integrity, token resolution, darwin precedence, and WCAG
     }
   })
 
+  it('Dark Mode keeps --dsw-specific-sidebar-fill and .mP3x-q_sidebarCol transparent against host dark rules (Windows titleBarOverlay + gutters)', async () => {
+    const tokensCss = readFileSync(resolve(cssDir, 'tokens.css'), 'utf8')
+    const shellCss = readFileSync(resolve(cssDir, 'shell.css'), 'utf8')
+
+    // Simulated shipped DSH host dark rules (dsh-client-ui-theme + AppFrame.module.css).
+    const hostCss = `
+      body[data-ds-dark-theme] {
+        --dsw-static-neutral-bluish-900: rgb(27, 27, 28);
+        --dsw-specific-sidebar-fill: var(--dsw-static-neutral-bluish-900);
+      }
+      [data-windows-titlebar] .mP3x-q_frame {
+        background: var(--dsw-specific-sidebar-fill);
+      }
+      .mP3x-q_sidebarCol {
+        background: var(--dsw-specific-sidebar-fill);
+      }
+    `
+
+    const html = `<!doctype html>
+<html data-windows-titlebar>
+  <head>
+    <meta charset="utf-8">
+    <style id="host-chrome">${hostCss}</style>
+    <style id="skin-tokens">${tokensCss}</style>
+    <style id="skin-shell">${shellCss}</style>
+  </head>
+  <body data-ds-dark-theme>
+    <div id="frame" class="mP3x-q_frame">
+      <div id="sidebar-col" class="mP3x-q_sidebarCol"></div>
+    </div>
+    <span id="wco-probe" style="background-color: var(--dsw-specific-sidebar-fill)"></span>
+  </body>
+</html>`
+
+    const res = await withTestPage(html, async (page) => {
+      return await page.evaluate(`(() => {
+        const read = () => ({
+          token: getComputedStyle(document.body).getPropertyValue('--dsw-specific-sidebar-fill').trim(),
+          frameBg: getComputedStyle(document.getElementById('frame')).backgroundColor,
+          sidebarColBg: getComputedStyle(document.getElementById('sidebar-col')).backgroundColor,
+          wcoProbeBg: getComputedStyle(document.getElementById('wco-probe')).backgroundColor,
+        });
+        const winDark = read();
+        document.documentElement.setAttribute('data-platform', 'darwin');
+        const darwinDarkToken = getComputedStyle(document.body).getPropertyValue('--dsw-specific-sidebar-fill').trim();
+        return { winDark, darwinDarkToken };
+      })()`)
+    })
+
+    assert.equal(res.winDark.token, 'transparent', 'Dark --dsw-specific-sidebar-fill must stay transparent')
+    assert.equal(res.darwinDarkToken, 'transparent', 'Darwin dark --dsw-specific-sidebar-fill must stay transparent')
+    assert.equal(parseColor(res.winDark.frameBg).a, 0, `.mP3x-q_frame background must be transparent (got ${res.winDark.frameBg})`)
+    assert.equal(parseColor(res.winDark.sidebarColBg).a, 0, `.mP3x-q_sidebarCol background must be transparent (got ${res.winDark.sidebarColBg})`)
+    assert.equal(parseColor(res.winDark.wcoProbeBg).a, 0, `Windows titleBarOverlay probe must resolve to transparent rgba(0, 0, 0, 0) (got ${res.winDark.wcoProbeBg})`)
+  })
+
   it('Dark Mode WCAG AA (>= 4.5:1) contrast, control separation, compact header tabs, dark webview, and straight attention bar', async () => {
     const files = getOrderedCssFiles()
     const combinedCss = files.map((f) => readFileSync(resolve(cssDir, f), 'utf8')).join('\n')

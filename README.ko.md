@@ -138,7 +138,7 @@ node tools/ws-render.mjs                # 워크스페이스 컴포넌트 렌더
 node tools/ws-rich-check.mjs            # 상세 패널 리치 HTML 새니타이저, 마크다운 및 이미지 프록시 검증
 node tools/picker-feedback-check.mjs    # 피커 수명 주기, 사고 강도, 검색, 페인/옵션 슬롯 27개 항목 검증
 node tools/interaction-check.mjs        # 헤드리스 Chrome 검증: 레이어 스택, 모달 Tab 트랩, Escape, 반응형 (22개)
-node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # 패키징된 tarball 무결성 검증
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.1.tgz  # 패키징된 tarball 무결성 검증
 npm test                                # tests/*.test.mjs 전체 단위 테스트 실행 (23개 테스트)
 ```
 

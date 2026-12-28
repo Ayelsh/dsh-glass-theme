@@ -138,7 +138,7 @@ node tools/ws-render.mjs                # ワークスペース描画および C
 node tools/ws-rich-check.mjs            # 詳細パネルの HTML サニタイズ、Markdown、画像プロキシ検証
 node tools/picker-feedback-check.mjs    # ピッカーのフィードバック、推論強度、検索、ペイン・オプション検証（27 項目）
 node tools/interaction-check.mjs        # ヘッドレス Chrome 検証：レイヤー制御、Tab トラップ、Escape、レスポンシブ（22 項目）
-node tools/ws-package-check.mjs dsh-glass-theme-0.7.0.tgz  # パッケージ済み tarball のワークベンチ検証
+node tools/ws-package-check.mjs dsh-glass-theme-0.7.1.tgz  # パッケージ済み tarball のワークベンチ検証
 npm test                                # tests/*.test.mjs の全テストを実行（23 テスト）
 ```
 
